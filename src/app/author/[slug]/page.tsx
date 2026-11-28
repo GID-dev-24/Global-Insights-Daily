@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const author = await getAuthorBySlug(slug);
   if (!author) return { title: 'Author Not Found' };
   return {
-    title: `${author.name} — ${author.role}`,
-    description: author.bio,
+    title: `${author.name} — ${author.category.name} Contributor`,
+    description: author.biography,
   };
 }
 
@@ -66,29 +66,31 @@ export default async function AuthorArchivePage({ params }: PageProps) {
                 />
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--bg-subtle)]">
-                    <EditorialImage asset={author.avatar} sizes="80px" priority />
+                    <EditorialImage asset={author.profileImage} sizes="80px" priority />
                   </div>
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
-                      {author.role}
-                    </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+                        {author.role}
+                      </p>
+                    </div>
                     <h1 className="font-display text-2xl font-extrabold text-[var(--ink-primary)] sm:text-3xl">
                       {author.name}
                     </h1>
                     <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                      {author.bio}
+                      {author.biography}
                     </p>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-semibold text-[var(--ink-muted)]">Beats:</span>
-                      {author.expertise.map((beat) => (
-                        <span
-                          key={beat}
-                          className="rounded-[2px] bg-[var(--bg-subtle)] px-2 py-0.5 font-medium text-[var(--ink-secondary)]"
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-[var(--ink-muted)]">Assigned Section:</span>
+                        <Link
+                          href={`/category/${author.category.slug}`}
+                          className="rounded-[2px] bg-[var(--accent-soft)] px-2.5 py-0.5 font-bold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
                         >
-                          {beat}
-                        </span>
-                      ))}
-                      <span className="ml-auto font-bold text-[var(--accent)] tabular-nums">
+                          {author.category.name}
+                        </Link>
+                      </div>
+                      <span className="font-bold text-[var(--ink-primary)] tabular-nums">
                         {articles.length} {articles.length === 1 ? 'Article' : 'Articles'}
                       </span>
                     </div>
@@ -109,7 +111,11 @@ export default async function AuthorArchivePage({ params }: PageProps) {
                   </div>
                 ) : (
                   <p className="text-sm text-[var(--ink-secondary)]">
-                    No published stories yet. <Link href="/" className="text-[var(--accent)] underline">Return home</Link>.
+                    No published stories assigned to this contributor yet.{' '}
+                    <Link href={`/category/${author.category.slug}`} className="text-[var(--accent)] underline">
+                      Explore {author.category.name}
+                    </Link>
+                    .
                   </p>
                 )}
               </div>
@@ -117,7 +123,7 @@ export default async function AuthorArchivePage({ params }: PageProps) {
 
             <div className="space-y-6 lg:col-span-4">
               <TrendingWidget articles={trending} title="Trending Now" />
-              <CategoryDirectoryWidget categories={categories} />
+              <CategoryDirectoryWidget categories={categories} activeSlug={author.category.slug} />
             </div>
           </div>
         </div>

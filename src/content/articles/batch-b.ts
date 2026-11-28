@@ -3,16 +3,17 @@ import type { Article } from '@/types/editorial';
 const FALLBACK = '/images/fallback-editorial.svg';
 
 export const articlesBatchB: Article[] = [
-  // ================= ENTERTAINMENT (3) =================
+  // ================= MIGRATED ENTERTAINMENT & CELEBRITY =================
   {
     id: 'art-ent-1',
     slug: 'independent-cinemas-revive-repertory-programming',
     title: 'How Independent Cinemas Are Reviving Curated Repertory Programming',
     excerpt:
       'Neighborhood film houses are pairing 35mm restorations with director Q&As and themed retrospectives to turn screening nights into civic events.',
-    categorySlug: 'entertainment',
+    categoryId: 'cat-lifestyle',
+    subcategoryId: 'sub-lifestyle__personal-development',
+    authorId: 'auth-henrik-lindqvist',
     tagSlugs: ['independent-film', 'streaming-media'],
-    authorSlug: 'elena-rostova',
     publishedAt: '2026-11-24T17:00:00Z',
     coverImage: {
       id: 'img-ent-1',
@@ -22,11 +23,13 @@ export const articlesBatchB: Article[] = [
       width: 1200,
       height: 800,
     },
-    flags: { isFeatured: true, isTrending: true },
+    flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed Entertainment category; awaiting Lifestyle or Business reassignment.',
     content: [
       {
         type: 'paragraph',
-        text: 'Even as home projection systems grow sharper, neighborhood art-house cinemas are seeing resilient attendance for curated repertory series. Programmers attribute the momentum to shared attention: audiences want an evening framed by historical notes and conversation.',
+        text: 'Even as home projection systems grow sharper, neighborhood art-house cinemas continue experimenting with curated repertory series and shared evening events.',
       },
       {
         type: 'heading',
@@ -36,17 +39,7 @@ export const articlesBatchB: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Partnering with regional film archives allows independent operators to pair lesser-seen international restorations with local historians, musicians, and cinematographers.',
-      },
-      {
-        type: 'heading',
-        id: 'membership-clubs-stabilize-weekday-nights',
-        level: 2,
-        text: 'Membership Clubs Stabilize Weeknights',
-      },
-      {
-        type: 'paragraph',
-        text: 'Annual pass programs smooth out mid-week box office swings, giving theaters predictable cash flow to take risks on debut documentary features.',
+        text: 'Partnering with regional film archives allows independent operators to pair lesser-seen international restorations with local historians and filmmakers.',
       },
     ],
   },
@@ -56,9 +49,10 @@ export const articlesBatchB: Article[] = [
     title: 'The Acoustic Design Renaissance in Mid-Sized Concert Venues',
     excerpt:
       'Timber diffusers and adjustable ceiling canopies are helping 1,200-seat halls host chamber ensembles and touring bands alike.',
-    categorySlug: 'entertainment',
+    categoryId: 'cat-real-estate',
+    subcategoryId: 'sub-real-estate__architecture',
+    authorId: 'auth-arthur-vance',
     tagSlugs: ['architecture', 'craftsmanship'],
-    authorSlug: 'elena-rostova',
     publishedAt: '2026-11-17T14:00:00Z',
     coverImage: {
       id: 'img-ent-2',
@@ -69,10 +63,11 @@ export const articlesBatchB: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
-        text: 'Historically, mid-sized civic auditoriums struggled to bridge unamplified orchestral repertoire and amplified contemporary concerts. Modern motorized acoustic banners let stage engineers tune reverberation time in minutes.',
+        text: 'Historically, mid-sized civic auditoriums struggled to bridge unamplified orchestral repertoire and amplified contemporary concerts. Modern motorized acoustic banners let architects and acousticians tune reverberation time in minutes.',
       },
       {
         type: 'heading',
@@ -92,12 +87,13 @@ export const articlesBatchB: Article[] = [
     title: 'Serialized Audio Drama Finds a Loyal Direct-Supported Audience',
     excerpt:
       'Independent sound designers and playwrights are building sustainable multi-season fiction series outside ad-heavy podcast networks.',
-    categorySlug: 'entertainment',
+    categoryId: 'cat-digital-marketing',
+    subcategoryId: 'sub-digital-marketing__content-marketing',
+    authorId: 'auth-nadia-osei',
     tagSlugs: ['streaming-media', 'independent-film'],
-    authorSlug: 'elena-rostova',
     publishedAt: '2026-11-08T11:15:00Z',
     coverImage: {
-      id: 'img-ent-1',
+      id: 'img-ent-3',
       url: '/images/articles/entertainment-1.jpg',
       fallbackUrl: FALLBACK,
       alt: 'Stage production lighting during a recorded ensemble reading',
@@ -105,10 +101,12 @@ export const articlesBatchB: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed Entertainment category; awaiting review.',
     content: [
       {
         type: 'paragraph',
-        text: 'Rather than chasing broad advertiser reach, boutique audio studios are producing tightly edited six-episode seasons funded by listener memberships and live table-read tours.',
+        text: 'Boutique audio studios are producing tightly edited six-episode seasons funded by listener memberships and live table-read tours.',
       },
       {
         type: 'heading',
@@ -118,21 +116,20 @@ export const articlesBatchB: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Recording dialogue on location rather than in sterile booths lends ambient texture that distinguishes scripted audio from standard interview shows.',
+        text: 'Recording dialogue on location lends ambient texture that distinguishes scripted audio from standard interview shows.',
       },
     ],
   },
-
-  // ================= CELEBRITY (3) =================
   {
     id: 'art-cel-1',
     slug: 'why-screen-actors-are-returning-to-repertory-theater-stages',
     title: 'Why Screen Veterans Are Returning to Limited-Run Theater Stages',
     excerpt:
       'Twelve-week stage residencies offer ensemble rehearsal rigor and immediate audience feedback away from franchise production schedules.',
-    categorySlug: 'celebrity',
+    categoryId: 'cat-lifestyle',
+    subcategoryId: 'sub-lifestyle__personal-development',
+    authorId: 'auth-henrik-lindqvist',
     tagSlugs: ['independent-film', 'longform-profile'],
-    authorSlug: 'elena-rostova',
     publishedAt: '2026-11-23T18:30:00Z',
     coverImage: {
       id: 'img-cel-1',
@@ -142,11 +139,13 @@ export const articlesBatchB: Article[] = [
       width: 1200,
       height: 800,
     },
-    flags: { isTrending: true },
+    flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed Celebrity category.',
     content: [
       {
         type: 'paragraph',
-        text: 'Across London, New York, and Toronto, seasoned film performers are carving out autumn windows for intimate hundred-day theater runs. Actors describe live matinees and evening shows as an essential recalibration of vocal pacing and ensemble timing.',
+        text: 'Seasoned performers often carve out autumn windows for hundred-day theater runs to recalibrate vocal pacing and ensemble timing.',
       },
       {
         type: 'heading',
@@ -156,7 +155,7 @@ export const articlesBatchB: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Unlike disjointed film shoots filmed out of chronological sequence, six weeks around a rehearsal table lets cast members map a character arc from opening line to curtain call.',
+        text: 'Six weeks around a rehearsal table lets cast members map a character arc chronologically from opening line to curtain call.',
       },
     ],
   },
@@ -166,23 +165,26 @@ export const articlesBatchB: Article[] = [
     title: 'How Composer Collectives Are Rethinking Modern Film Scoring',
     excerpt:
       'Boutique scoring teams combine acoustic soloists with custom analog synthesis to give mid-budget features distinctive sonic signatures.',
-    categorySlug: 'celebrity',
+    categoryId: 'cat-lifestyle',
+    subcategoryId: 'sub-lifestyle__personal-development',
+    authorId: 'auth-henrik-lindqvist',
     tagSlugs: ['independent-film', 'craftsmanship'],
-    authorSlug: 'elena-rostova',
     publishedAt: '2026-11-16T15:00:00Z',
     coverImage: {
       id: 'img-cel-2',
       url: '/images/articles/entertainment-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Cinema camera rig and festival press backdrop',
+      alt: 'Cinema auditorium and acoustic space',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed Celebrity category.',
     content: [
       {
         type: 'paragraph',
-        text: 'Directors arriving at autumn festivals increasingly credit small composer collectives early in pre-production rather than commissioning temp-track imitations in post-production.',
+        text: 'Directors arriving at autumn festivals increasingly credit small composer collectives early in pre-production.',
       },
       {
         type: 'heading',
@@ -192,7 +194,7 @@ export const articlesBatchB: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Building bespoke percussive rigs or prepared string motifs gives smaller productions emotional weight without requiring a hundred-piece studio orchestra.',
+        text: 'Building bespoke percussive rigs gives smaller productions distinctive sonic texture.',
       },
     ],
   },
@@ -202,12 +204,13 @@ export const articlesBatchB: Article[] = [
     title: 'Inside the Resurgence of Long-Form Literary Festival Conversations',
     excerpt:
       'Unscripted hour-long onstage interviews are replacing rushed press junkets for authors, filmmakers, and cultural critics.',
-    categorySlug: 'celebrity',
+    categoryId: 'cat-education',
+    subcategoryId: 'sub-education__student-resources',
+    authorId: 'auth-priya-nair',
     tagSlugs: ['longform-profile', 'editorial-notes'],
-    authorSlug: 'julian-ward',
     publishedAt: '2026-11-10T10:30:00Z',
     coverImage: {
-      id: 'img-cel-1',
+      id: 'img-cel-3',
       url: '/images/articles/celebrity-1.jpg',
       fallbackUrl: FALLBACK,
       alt: 'Auditorium stage prepared for an evening conversation',
@@ -215,34 +218,27 @@ export const articlesBatchB: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed Celebrity category.',
     content: [
       {
         type: 'paragraph',
         text: 'Readers weary of three-minute promotional soundbites are filling regional auditoriums for unhurried craft conversations moderated by fellow writers and editors.',
       },
-      {
-        type: 'heading',
-        id: 'depth-builds-lasting-backlist-sales',
-        level: 2,
-        text: 'Depth Builds Lasting Backlist Interest',
-      },
-      {
-        type: 'paragraph',
-        text: 'Publishers note that thoughtful festival appearances drive steady audiobook and paperback discovery months after release week.',
-      },
     ],
   },
 
-  // ================= FASHION (3) =================
+  // ================= FASHION (3 published) =================
   {
     id: 'art-fash-1',
     slug: 'tailored-wool-outerwear-and-quiet-durability-in-menswear',
     title: 'Tailored Wool Outerwear and the Return of Quiet Durability',
     excerpt:
       'Independent mills and small-batch tailors are leaning into heavyweight heritage weaves engineered to age gracefully across decades.',
-    categorySlug: 'fashion',
+    categoryId: 'cat-fashion',
+    subcategoryId: 'sub-fashion__mens-fashion',
+    authorId: 'auth-elena-rostova',
     tagSlugs: ['craftsmanship', 'sustainable-design'],
-    authorSlug: 'elena-rostova',
     publishedAt: '2026-11-25T10:00:00Z',
     coverImage: {
       id: 'img-fash-1',
@@ -253,6 +249,7 @@ export const articlesBatchB: Article[] = [
       height: 800,
     },
     flags: { isEditorsPick: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -276,19 +273,21 @@ export const articlesBatchB: Article[] = [
     title: 'Why Mechanical Watchmaking Returned to Compact Case Proportions',
     excerpt:
       'Collectors and first-time buyers alike are gravitating toward 36mm and 38mm dials that balance everyday legibility with understated wrist presence.',
-    categorySlug: 'fashion',
+    categoryId: 'cat-fashion',
+    subcategoryId: 'sub-fashion__jewelry-accessories',
+    authorId: 'auth-elena-rostova',
     tagSlugs: ['craftsmanship', 'editorial-notes'],
-    authorSlug: 'elena-rostova',
     publishedAt: '2026-11-18T12:00:00Z',
     coverImage: {
       id: 'img-fash-2',
       url: '/images/articles/lifestyle-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Classic mechanical wristwatch with leather strap in warm studio light',
+      alt: 'Warm studio desk showcasing minimalist classic accessories',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -312,12 +311,13 @@ export const articlesBatchB: Article[] = [
     title: 'Traceable Natural Dyes Gain Traction in Independent Ateliers',
     excerpt:
       'Small studios are collaborating with botanical dye houses to achieve muted mineral palettes with lower wastewater treatment overhead.',
-    categorySlug: 'fashion',
+    categoryId: 'cat-fashion',
+    subcategoryId: 'sub-fashion__sustainable-fashion',
+    authorId: 'auth-elena-rostova',
     tagSlugs: ['sustainable-design', 'craftsmanship'],
-    authorSlug: 'elena-rostova',
     publishedAt: '2026-11-09T09:00:00Z',
     coverImage: {
-      id: 'img-fash-1',
+      id: 'img-fash-3',
       url: '/images/articles/fashion-1.jpg',
       fallbackUrl: FALLBACK,
       alt: 'Natural-dyed linen and wool textiles draped in studio daylight',
@@ -325,6 +325,7 @@ export const articlesBatchB: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -343,16 +344,17 @@ export const articlesBatchB: Article[] = [
     ],
   },
 
-  // ================= LIFESTYLE (3) =================
+  // ================= LIFESTYLE (3 published) =================
   {
     id: 'art-life-1',
     slug: 'tactile-home-libraries-and-analog-reading-corners',
     title: 'The Return of Tactile Home Libraries and Distraction-Free Reading Corners',
     excerpt:
-      'Interior architects are carving out screen-free alcoves anchored by warm task lighting, solid timber shelving, and acoustic textiles.',
-    categorySlug: 'lifestyle',
+      'Interior planners are carving out screen-free alcoves anchored by warm task lighting, solid timber shelving, and acoustic textiles.',
+    categoryId: 'cat-lifestyle',
+    subcategoryId: 'sub-lifestyle__home-decor',
+    authorId: 'auth-henrik-lindqvist',
     tagSlugs: ['architecture', 'wellness'],
-    authorSlug: 'henrik-lindqvist',
     publishedAt: '2026-11-24T09:30:00Z',
     coverImage: {
       id: 'img-life-1',
@@ -363,6 +365,7 @@ export const articlesBatchB: Article[] = [
       height: 800,
     },
     flags: { isEditorsPick: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -386,19 +389,21 @@ export const articlesBatchB: Article[] = [
     title: 'Craft Ceramics and the Everyday Ritual of Slow Morning Coffee',
     excerpt:
       'Small-batch potters are shaping stoneware pour-over drippers and thick-walled mugs prized for heat retention and tactile balance.',
-    categorySlug: 'lifestyle',
+    categoryId: 'cat-lifestyle',
+    subcategoryId: 'sub-lifestyle__personal-development',
+    authorId: 'auth-henrik-lindqvist',
     tagSlugs: ['craftsmanship', 'wellness'],
-    authorSlug: 'henrik-lindqvist',
     publishedAt: '2026-11-16T08:00:00Z',
     coverImage: {
       id: 'img-life-2',
       url: '/images/articles/fashion-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Handmade ceramic pour-over vessel and coffee cup on oak table',
+      alt: 'Editorial craft objects arranged in morning daylight',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -422,12 +427,13 @@ export const articlesBatchB: Article[] = [
     title: 'Designing Calm Home Workspaces Without Clinical Clutter',
     excerpt:
       'Concealed cable channels, natural daylight orientation, and acoustic felt panels let home desks blend seamlessly into living spaces.',
-    categorySlug: 'lifestyle',
+    categoryId: 'cat-lifestyle',
+    subcategoryId: 'sub-lifestyle__home-improvement',
+    authorId: 'auth-henrik-lindqvist',
     tagSlugs: ['workplace-culture', 'architecture'],
-    authorSlug: 'henrik-lindqvist',
     publishedAt: '2026-11-07T10:15:00Z',
     coverImage: {
-      id: 'img-life-1',
+      id: 'img-life-3',
       url: '/images/articles/lifestyle-1.jpg',
       fallbackUrl: FALLBACK,
       alt: 'Warm natural-wood interior room with calm desk setup',
@@ -435,6 +441,7 @@ export const articlesBatchB: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -453,50 +460,52 @@ export const articlesBatchB: Article[] = [
     ],
   },
 
-  // ================= HEALTH (3) =================
+  // ================= HEALTH (3 published) =================
   {
     id: 'art-hlth-1',
     slug: 'personalized-preventive-care-and-community-clinic-models',
     title: 'Modern Trends in Personalized Preventive Care and Community Clinics',
     excerpt:
-      'Primary care networks are pairing longitudinal biomarker tracking with neighborhood care coordinators to catch chronic risks earlier.',
-    categorySlug: 'health',
+      'Primary care networks are pairing longitudinal screenings with neighborhood care coordinators to catch chronic risks earlier.',
+    categoryId: 'cat-health',
+    subcategoryId: 'sub-health__healthcare',
+    authorId: 'auth-sophia-alvarez',
     tagSlugs: ['preventive-care', 'wellness'],
-    authorSlug: 'sophia-alvarez',
     publishedAt: '2026-11-26T06:45:00Z',
     coverImage: {
       id: 'img-hlth-1',
       url: '/images/articles/health-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Fresh nutrient-dense whole foods arranged for preventive nutrition research',
+      alt: 'Fresh nutrient-dense whole foods arranged for preventive nutrition guidance',
       width: 1200,
       height: 800,
     },
     flags: { isFeatured: true, isBreaking: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
-        text: 'Healthcare systems facing rising chronic disease burdens are investing in multidisciplinary primary care teams that blend clinical screenings, nutrition counseling, and accessible neighborhood follow-ups.',
+        text: 'Healthcare systems facing rising chronic disease burdens are investing in multidisciplinary primary care teams that blend routine screenings, nutrition guidance, and accessible neighborhood follow-ups. Informational content here does not replace individualized clinical advice.',
       },
       {
         type: 'heading',
         id: 'continuity-improves-adherence',
         level: 2,
-        text: 'Continuity Improves Patient Adherence',
+        text: 'Continuity Improves Patient Follow-Through',
       },
       {
         type: 'paragraph',
-        text: 'Patients matched with consistent care navigators show markedly higher completion rates for routine blood-pressure checks, lipid panels, and physical therapy regimens.',
+        text: 'Public health literature notes that patients matched with consistent primary care teams show stronger completion rates for routine blood-pressure checks and physical therapy regimens.',
       },
       {
         type: 'heading',
         id: 'realistic-habit-interventions',
         level: 2,
-        text: 'Realistic Habit Interventions',
+        text: 'Realistic Habit Adjustments',
       },
       {
         type: 'paragraph',
-        text: 'Clinicians increasingly favor gradual walking targets and fiber-rich meal swaps over restrictive short-term diet protocols.',
+        text: 'Clinicians increasingly favor gradual daily walking goals and fiber-rich meal swaps over restrictive short-term diet protocols.',
       },
     ],
   },
@@ -505,24 +514,26 @@ export const articlesBatchB: Article[] = [
     slug: 'circadian-light-exposure-and-metabolic-sleep-quality',
     title: 'Circadian Light Exposure and the Science of Restorative Sleep',
     excerpt:
-      'Sleep researchers highlight how morning outdoor daylight and consistent wake windows anchor evening melatonin onset more reliably than supplements.',
-    categorySlug: 'health',
+      'Sleep researchers highlight how morning outdoor daylight and consistent wake windows anchor evening melatonin onset.',
+    categoryId: 'cat-health',
+    subcategoryId: 'sub-health__wellness',
+    authorId: 'auth-sophia-alvarez',
     tagSlugs: ['preventive-care', 'wellness'],
-    authorSlug: 'sophia-alvarez',
     publishedAt: '2026-11-18T08:30:00Z',
     coverImage: {
       id: 'img-hlth-2',
       url: '/images/articles/lifestyle-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Clinical researcher examining laboratory samples under a microscope',
+      alt: 'Sunlit morning interior illustrating natural circadian daylight',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
-        text: 'Chronobiology studies consistently demonstrate that twenty minutes of natural morning light sets circadian timing far more potently than indoor ceiling fixtures.',
+        text: 'Chronobiology research shows that twenty minutes of natural morning outdoor light reinforces circadian timing far more potently than standard indoor ceiling fixtures.',
       },
       {
         type: 'heading',
@@ -532,7 +543,7 @@ export const articlesBatchB: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Lowering overhead room illumination ninety minutes before bed reinforces the physiological temperature drop required for deep slow-wave sleep.',
+        text: 'Lowering overhead room illumination ninety minutes before bed supports the natural physiological wind-down needed for deep rest.',
       },
     ],
   },
@@ -541,24 +552,26 @@ export const articlesBatchB: Article[] = [
     slug: 'strength-training-for-longevity-and-joint-resilience',
     title: 'Why Progressive Resistance Training Anchors Healthy Aging',
     excerpt:
-      'Sports medicine clinicians emphasize twice-weekly compound strength sessions to preserve bone density, balance, and metabolic health.',
-    categorySlug: 'health',
+      'Sports medicine guidance emphasizes twice-weekly compound strength sessions to support bone density, balance, and mobility.',
+    categoryId: 'cat-health',
+    subcategoryId: 'sub-health__fitness-exercise',
+    authorId: 'auth-sophia-alvarez',
     tagSlugs: ['preventive-care', 'athletic-science'],
-    authorSlug: 'sophia-alvarez',
     publishedAt: '2026-11-10T07:15:00Z',
     coverImage: {
-      id: 'img-hlth-1',
+      id: 'img-hlth-3',
       url: '/images/articles/health-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Balanced recovery meal supporting metabolic and muscular health',
+      alt: 'Balanced whole-food nutrition supporting physical recovery',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
-        text: 'Maintaining lean muscle mass after age forty protects insulin sensitivity and reduces fall risk dramatically in later decades.',
+        text: 'Maintaining lean muscle mass through adulthood supports joint stability and functional mobility in later decades. Consult a qualified physician before beginning any new exercise program.',
       },
       {
         type: 'heading',
@@ -568,21 +581,22 @@ export const articlesBatchB: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Controlled bodyweight squats, loaded carries, and resistance bands provide safe entry points regardless of prior gym experience.',
+        text: 'Controlled bodyweight squats, loaded carries, and resistance bands provide adaptable entry points across fitness levels.',
       },
     ],
   },
 
-  // ================= SPORTS (4) =================
+  // ================= SPORTS (4 published) =================
   {
     id: 'art-sprt-1',
     slug: 'biomechanics-labs-transform-distance-running-recovery',
     title: 'How Biomechanics Labs Are Transforming Endurance Running Recovery',
     excerpt:
-      'Force-plate gait analysis and individualized load monitoring help marathoners prevent stress injuries across heavy training blocks.',
-    categorySlug: 'sports',
+      'Force-plate gait analysis and individualized load monitoring help marathoners reduce overuse injury risk across heavy training blocks.',
+    categoryId: 'cat-sports',
+    subcategoryId: 'sub-sports__running',
+    authorId: 'auth-maya-patel',
     tagSlugs: ['athletic-science', 'wellness'],
-    authorSlug: 'maya-patel',
     publishedAt: '2026-11-25T13:15:00Z',
     coverImage: {
       id: 'img-sprt-1',
@@ -593,10 +607,11 @@ export const articlesBatchB: Article[] = [
       height: 800,
     },
     flags: { isTrending: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
-        text: 'Elite and club track programs no longer judge readiness by weekly mileage totals alone. Portable force plates and asymmetric ground-contact sensors flag subtle neuromuscular fatigue before tendon pain sets in.',
+        text: 'Distance running programs no longer judge readiness by weekly mileage totals alone. Portable force plates and asymmetric ground-contact sensors flag subtle neuromuscular fatigue before tendon irritation escalates.',
       },
       {
         type: 'heading',
@@ -606,29 +621,31 @@ export const articlesBatchB: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Keeping roughly eighty percent of weekly volume truly conversational leaves athletes fresh enough to execute crisp threshold intervals on key days.',
+        text: 'Keeping roughly eighty percent of weekly volume conversational leaves runners fresh enough to execute crisp threshold intervals on key sessions.',
       },
     ],
   },
   {
     id: 'art-sprt-2',
     slug: 'grand-slam-court-surfaces-and-tactical-rally-evolution',
-    title: 'Court Surface Speeds and the Tactical Evolution of Modern Tennis',
+    title: 'Court Surface Speeds and the Tactical Evolution of Modern Racket Sports',
     excerpt:
       'Subtle shifts in acrylic grit and ball felt density have rewarded all-court transition play alongside baseline power.',
-    categorySlug: 'sports',
+    categoryId: 'cat-sports',
+    subcategoryId: 'sub-sports__sports-technology',
+    authorId: 'auth-maya-patel',
     tagSlugs: ['athletic-science', 'global-markets'],
-    authorSlug: 'maya-patel',
     publishedAt: '2026-11-19T14:30:00Z',
     coverImage: {
       id: 'img-sprt-2',
       url: '/images/articles/sports-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Championship tennis court prepared for tournament play',
+      alt: 'Championship athletics venue prepared for tournament play',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -642,7 +659,7 @@ export const articlesBatchB: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Tracking first-strike depth shows how stepping forward on second-serve returns compresses opponent recovery windows.',
+        text: 'Tracking first-strike depth illustrates how stepping forward on second-serve returns compresses opponent recovery windows.',
       },
     ],
   },
@@ -652,12 +669,13 @@ export const articlesBatchB: Article[] = [
     title: 'How European Youth Academies Balance Classroom Rigor and Sport',
     excerpt:
       'Integrated tutoring schedules and multi-sport sampling reduce early burnout among teenage athletes.',
-    categorySlug: 'sports',
+    categoryId: 'cat-sports',
+    subcategoryId: 'sub-sports__fitness-training',
+    authorId: 'auth-maya-patel',
     tagSlugs: ['higher-education', 'athletic-science'],
-    authorSlug: 'maya-patel',
     publishedAt: '2026-11-13T09:50:00Z',
     coverImage: {
-      id: 'img-sprt-1',
+      id: 'img-sprt-3',
       url: '/images/articles/sports-1.jpg',
       fallbackUrl: FALLBACK,
       alt: 'Athletic training track beside an academic campus',
@@ -665,6 +683,7 @@ export const articlesBatchB: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -688,23 +707,25 @@ export const articlesBatchB: Article[] = [
     title: 'Dedicated Training Facilities Fuel Growth in Women’s Pro Leagues',
     excerpt:
       'Purpose-built club campuses and long-term broadcast partnerships are elevating matchday standards across global team sports.',
-    categorySlug: 'sports',
+    categoryId: 'cat-sports',
+    subcategoryId: 'sub-sports__sports-news',
+    authorId: 'auth-maya-patel',
     tagSlugs: ['global-markets', 'athletic-science'],
-    authorSlug: 'maya-patel',
     publishedAt: '2026-11-04T16:10:00Z',
     coverImage: {
-      id: 'img-sprt-2',
+      id: 'img-sprt-4',
       url: '/images/articles/sports-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Packed stadium stands during an international tournament',
+      alt: 'Athletics stadium prepared for international matchday competition',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
-        text: 'Ownership groups are building standalone sports-science wings, hydrotherapy suites, and family-friendly stadiums tailored directly to women’s clubs.',
+        text: 'Ownership groups are building standalone sports-science wings, recovery suites, and family-friendly stadiums tailored directly to women’s clubs.',
       },
       {
         type: 'heading',

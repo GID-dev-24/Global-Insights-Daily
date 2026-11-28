@@ -150,7 +150,7 @@ export function CategoryDigestGrid({ items }: CategoryDigestGridProps) {
   return (
     <section className="editorial-container mt-8" aria-label="Additional magazine sections">
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
-        <SectionHeading title="Across the Desk — More Sections" href="/sitemap" />
+        <SectionHeading title="Across the Desk — More Sections" href="/sitemap.xml" />
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {items.map(({ category, articles }) => {
             const [lead, ...others] = articles;

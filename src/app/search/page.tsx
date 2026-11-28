@@ -16,32 +16,38 @@ import {
 
 export const metadata: Metadata = {
   title: 'Search Articles',
-  description: 'Search Global Insight Daily reporting by headline, category, tag, or author.',
+  description: 'Search Global Insight Daily articles by headline, category, subcategory, tag, or author.',
+  robots: { index: false, follow: true },
 };
 
 const QUICK_SUGGESTIONS = [
   'Business',
   'Artificial Intelligence',
   'Semiconductors',
-  'Rail',
+  'SEO',
   'Preventive Care',
   'Architecture',
-  'Esports',
+  'Recipes',
 ];
 
 async function SearchResultsView({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; category?: string }>;
 }) {
-  const { q = '' } = await searchParams;
+  const { q = '', category = '' } = await searchParams;
   const trimmed = q.trim();
+  const categoryFilter = category.trim();
 
   const [results, trending, categories] = await Promise.all([
-    trimmed ? searchArticles(trimmed) : Promise.resolve([]),
+    trimmed || categoryFilter
+      ? searchArticles(trimmed, categoryFilter || undefined)
+      : Promise.resolve([]),
     getTrendingArticles(5),
     getCategories(),
   ]);
+
+  const activeCategoryName = categories.find((c) => c.slug === categoryFilter)?.name;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -67,18 +73,36 @@ async function SearchResultsView({
                 name="q"
                 type="search"
                 defaultValue={trimmed}
-                placeholder="Search headlines, categories, tags, or authors…"
+                placeholder="Search headlines, topics, tags, or authors…"
                 className="h-11 w-full rounded-[2px] border border-[var(--border-strong)] bg-white pl-3.5 pr-10 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)]"
               />
               <SearchIcon className="pointer-events-none absolute right-3 top-3.5 h-4 w-4 text-[var(--ink-muted)]" />
             </div>
+
+            <label htmlFor="page-search-category" className="sr-only">
+              Filter by category
+            </label>
+            <select
+              id="page-search-category"
+              name="category"
+              defaultValue={categoryFilter}
+              className="h-11 rounded-[2px] border border-[var(--border-strong)] bg-white px-3 text-xs font-semibold text-[var(--ink-primary)] focus:border-[var(--accent)]"
+            >
+              <option value="">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat.slug} value={cat.slug}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+
             <button
               type="submit"
               className="h-11 rounded-[2px] bg-[var(--accent)] px-5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[var(--accent-hover)]"
             >
               Search
             </button>
-            {trimmed ? (
+            {trimmed || categoryFilter ? (
               <Link
                 href="/search"
                 className="inline-flex h-11 items-center justify-center rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
@@ -102,12 +126,19 @@ async function SearchResultsView({
           </div>
         </section>
 
-        {trimmed ? (
+        {trimmed || categoryFilter ? (
           <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
             <div className="mb-5 flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
               <p className="text-sm font-semibold text-[var(--ink-primary)] tabular-nums">
-                {results.length} {results.length === 1 ? 'result' : 'results'} for{' '}
-                <span className="text-[var(--accent)]">&ldquo;{trimmed}&rdquo;</span>
+                {results.length} {results.length === 1 ? 'result' : 'results'}
+                {trimmed ? (
+                  <>
+                    {' '}for <span className="text-[var(--accent)]">&ldquo;{trimmed}&rdquo;</span>
+                  </>
+                ) : null}
+                {activeCategoryName ? (
+                  <> in <span className="text-[var(--accent)]">{activeCategoryName}</span></>
+                ) : null}
               </p>
             </div>
 
@@ -127,7 +158,7 @@ async function SearchResultsView({
                   No matching articles found
                 </h2>
                 <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-secondary)]">
-                  Try broader keywords such as &ldquo;Business&rdquo;, &ldquo;AI&rdquo;, &ldquo;Architecture&rdquo;, or browse one of our 17 editorial sections.
+                  Try broader keywords such as &ldquo;Business&rdquo;, &ldquo;AI&rdquo;, &ldquo;SEO&rdquo;, or browse one of our 11 editorial sections.
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <Link
@@ -149,7 +180,7 @@ async function SearchResultsView({
         ) : (
           <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 text-center">
             <p className="text-sm text-[var(--ink-secondary)]">
-              Enter a keyword above or select one of the suggested topics to search across all {categories.reduce((sum, c) => sum + c.articleCount, 0)} articles.
+              Enter a keyword or select a category above to search across all {categories.reduce((sum, c) => sum + c.articleCount, 0)} published articles.
             </p>
           </section>
         )}
@@ -157,7 +188,7 @@ async function SearchResultsView({
 
       <div className="space-y-6 lg:col-span-4">
         <TrendingWidget articles={trending} title="Trending Now" />
-        <CategoryDirectoryWidget categories={categories} />
+        <CategoryDirectoryWidget categories={categories} activeSlug={categoryFilter || undefined} />
       </div>
     </div>
   );
@@ -166,7 +197,7 @@ async function SearchResultsView({
 export default function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; category?: string }>;
 }) {
   return (
     <>

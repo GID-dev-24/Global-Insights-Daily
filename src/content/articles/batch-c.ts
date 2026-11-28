@@ -3,16 +3,17 @@ import type { Article } from '@/types/editorial';
 const FALLBACK = '/images/fallback-editorial.svg';
 
 export const articlesBatchC: Article[] = [
-  // ================= TRAVEL (3) =================
+  // ================= TRAVEL (3 published) =================
   {
     id: 'art-trv-1',
     slug: 'scenic-alpine-rail-corridors-for-slow-autumn-travel',
     title: 'Why Scenic Alpine Rail Corridors Lead the Slow-Travel Revival',
     excerpt:
       'Panoramic mountain routes connect historic spa towns and timber villages without airport transfers or highway fatigue.',
-    categorySlug: 'travel',
+    categoryId: 'cat-travel',
+    subcategoryId: 'sub-travel__travel-guides',
+    authorId: 'auth-tomas-herrera',
     tagSlugs: ['slow-travel', 'sustainable-design'],
-    authorSlug: 'henrik-lindqvist',
     publishedAt: '2026-11-24T08:00:00Z',
     coverImage: {
       id: 'img-trv-1',
@@ -23,6 +24,7 @@ export const articlesBatchC: Article[] = [
       height: 800,
     },
     flags: { isEditorsPick: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -46,19 +48,21 @@ export const articlesBatchC: Article[] = [
     title: 'How Mediterranean Coastal Towns Balance Heritage and Visitor Flow',
     excerpt:
       'Timed harbor shuttles and historic guesthouse restorations are protecting fragile cliffside neighborhoods from peak-summer strain.',
-    categorySlug: 'travel',
+    categoryId: 'cat-travel',
+    subcategoryId: 'sub-travel__destination-guides',
+    authorId: 'auth-tomas-herrera',
     tagSlugs: ['slow-travel', 'urban-planning'],
-    authorSlug: 'henrik-lindqvist',
     publishedAt: '2026-11-15T10:00:00Z',
     coverImage: {
       id: 'img-trv-2',
       url: '/images/articles/travel-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Terraced Mediterranean cliffside town overlooking calm blue water',
+      alt: 'Scenic coastal mountain transit corridor',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -82,19 +86,21 @@ export const articlesBatchC: Article[] = [
     title: 'Modular Packing Systems for Two-Week Carry-On Itineraries',
     excerpt:
       'Neutral merino layers, compression cubes, and repairable soft-sided packs eliminate checked-bag delays on multi-leg trips.',
-    categorySlug: 'travel',
+    categoryId: 'cat-travel',
+    subcategoryId: 'sub-travel__travel-tips',
+    authorId: 'auth-tomas-herrera',
     tagSlugs: ['slow-travel', 'craftsmanship'],
-    authorSlug: 'henrik-lindqvist',
     publishedAt: '2026-11-05T09:00:00Z',
     coverImage: {
-      id: 'img-trv-1',
+      id: 'img-trv-3',
       url: '/images/articles/travel-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Rail station platform prepared for light carry-on travel',
+      alt: 'Mountain landscape framed for light carry-on travel',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -113,26 +119,28 @@ export const articlesBatchC: Article[] = [
     ],
   },
 
-  // ================= REAL ESTATE (3) =================
+  // ================= REAL ESTATE (3 published) =================
   {
     id: 'art-re-1',
     slug: 'adaptive-reuse-turns-vacant-office-towers-into-housing',
     title: 'Adaptive Reuse Turns Mid-Century Office Towers Into Urban Housing',
     excerpt:
       'Architects are carving sunlit lightwells into deep commercial floorplates to convert underused downtown offices into residential lofts.',
-    categorySlug: 'real-estate',
+    categoryId: 'cat-real-estate',
+    subcategoryId: 'sub-real-estate__commercial-real-estate',
+    authorId: 'auth-arthur-vance',
     tagSlugs: ['architecture', 'urban-planning'],
-    authorSlug: 'claire-bennett',
     publishedAt: '2026-11-22T09:00:00Z',
     coverImage: {
       id: 'img-re-1',
       url: '/images/articles/business-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Converted urban residential apartment building facade',
+      alt: 'Urban office towers slated for residential adaptive reuse',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -146,7 +154,7 @@ export const articlesBatchC: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Cities that streamline change-of-use reviews and pair conversions with ground-floor retail revitalization are turning quiet business districts into lively twenty-four-hour neighborhoods.',
+        text: 'Cities that streamline change-of-use reviews and pair conversions with ground-floor retail revitalization are turning quiet business districts into lively neighborhoods.',
       },
     ],
   },
@@ -156,9 +164,10 @@ export const articlesBatchC: Article[] = [
     title: 'Passive Envelope Retrofits Slash Residential Heating Demand',
     excerpt:
       'Triple-pane window upgrades, continuous exterior insulation, and heat-recovery ventilation transform older masonry homes.',
-    categorySlug: 'real-estate',
+    categoryId: 'cat-real-estate',
+    subcategoryId: 'sub-real-estate__construction',
+    authorId: 'auth-arthur-vance',
     tagSlugs: ['sustainable-design', 'architecture'],
-    authorSlug: 'henrik-lindqvist',
     publishedAt: '2026-11-14T11:45:00Z',
     coverImage: {
       id: 'img-re-2',
@@ -169,6 +178,7 @@ export const articlesBatchC: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -192,12 +202,13 @@ export const articlesBatchC: Article[] = [
     title: 'Cross-Laminated Timber Mid-Rise Housing Gains Municipal Momentum',
     excerpt:
       'Prefabricated engineered wood panels speed up urban infill construction while sequestering carbon across six-to-ten-story blocks.',
-    categorySlug: 'real-estate',
+    categoryId: 'cat-real-estate',
+    subcategoryId: 'sub-real-estate__architecture',
+    authorId: 'auth-arthur-vance',
     tagSlugs: ['architecture', 'clean-energy'],
-    authorSlug: 'henrik-lindqvist',
     publishedAt: '2026-11-03T10:20:00Z',
     coverImage: {
-      id: 'img-re-2',
+      id: 'img-re-3',
       url: '/images/articles/real-estate-1.jpg',
       fallbackUrl: FALLBACK,
       alt: 'Contemporary timber and glass residential architecture',
@@ -205,6 +216,7 @@ export const articlesBatchC: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -223,16 +235,17 @@ export const articlesBatchC: Article[] = [
     ],
   },
 
-  // ================= EDUCATION (3) =================
+  // ================= EDUCATION (3 published) =================
   {
     id: 'art-edu-1',
     slug: 'technical-apprenticeships-bridge-advanced-manufacturing-skills-gap',
     title: 'Paid Technical Apprenticeships Bridge the Advanced Manufacturing Gap',
     excerpt:
       'Community colleges and regional employers are co-designing paid four-year tracks in mechatronics, metrology, and grid maintenance.',
-    categorySlug: 'education',
+    categoryId: 'cat-education',
+    subcategoryId: 'sub-education__professional-training',
+    authorId: 'auth-priya-nair',
     tagSlugs: ['higher-education', 'workplace-culture'],
-    authorSlug: 'sophia-alvarez',
     publishedAt: '2026-11-21T09:15:00Z',
     coverImage: {
       id: 'img-edu-1',
@@ -243,6 +256,7 @@ export const articlesBatchC: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -266,23 +280,25 @@ export const articlesBatchC: Article[] = [
     title: 'How Humanities Departments Are Reintroducing Oral Seminar Defenses',
     excerpt:
       'Faculty are pairing written research papers with structured twenty-minute faculty-student colloquies to strengthen critical reasoning.',
-    categorySlug: 'education',
+    categoryId: 'cat-education',
+    subcategoryId: 'sub-education__higher-education',
+    authorId: 'auth-priya-nair',
     tagSlugs: ['higher-education', 'editorial-notes'],
-    authorSlug: 'julian-ward',
     publishedAt: '2026-11-12T13:30:00Z',
     coverImage: {
       id: 'img-edu-2',
       url: '/images/articles/biography-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'University lecture hall with tiered wooden desks',
+      alt: 'Academic desk with manuscript pages and reading lamp',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
-        text: 'Instructors seeking deeper engagement with primary texts are reviving Oxford-style tutorial check-ins where students defend their thesis evidence aloud.',
+        text: 'Instructors seeking deeper engagement with primary texts are reviving tutorial check-ins where students defend their thesis evidence aloud.',
       },
       {
         type: 'heading',
@@ -302,12 +318,13 @@ export const articlesBatchC: Article[] = [
     title: 'Open Textbook Consortia Lower Undergraduate Course Material Costs',
     excerpt:
       'Peer-reviewed digital-first textbooks authored by faculty networks save students hundreds of dollars per semester in introductory STEM.',
-    categorySlug: 'education',
+    categoryId: 'cat-education',
+    subcategoryId: 'sub-education__student-resources',
+    authorId: 'auth-priya-nair',
     tagSlugs: ['higher-education', 'public-policy'],
-    authorSlug: 'sophia-alvarez',
     publishedAt: '2026-11-02T11:00:00Z',
     coverImage: {
-      id: 'img-edu-1',
+      id: 'img-edu-3',
       url: '/images/articles/education-1.jpg',
       fallbackUrl: FALLBACK,
       alt: 'Academic reference stacks inside a campus reading room',
@@ -315,6 +332,7 @@ export const articlesBatchC: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -333,16 +351,17 @@ export const articlesBatchC: Article[] = [
     ],
   },
 
-  // ================= BIOGRAPHY (3) =================
+  // ================= ARCHIVED BIOGRAPHY (3 needs_review) =================
   {
     id: 'art-bio-1',
     slug: 'margaret-halstead-cartographer-who-mapped-coastal-watersheds',
     title: 'The Quiet Legacy of Margaret Halstead, Who Mapped Coastal Watersheds',
     excerpt:
       'Over four decades of hand-drafted hydrological surveys, Halstead reshaped how regional planners protect tidal wetlands.',
-    categorySlug: 'biography',
+    categoryId: 'cat-real-estate',
+    subcategoryId: 'sub-real-estate__architecture',
+    authorId: 'auth-arthur-vance',
     tagSlugs: ['longform-profile', 'urban-planning'],
-    authorSlug: 'julian-ward',
     publishedAt: '2026-11-20T14:00:00Z',
     coverImage: {
       id: 'img-bio-1',
@@ -352,21 +371,13 @@ export const articlesBatchC: Article[] = [
       width: 1200,
       height: 800,
     },
-    flags: { isEditorsPick: true },
+    flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed Biography category; fictionalized demo profile held for editorial review.',
     content: [
       {
         type: 'paragraph',
-        text: 'Long before satellite elevation models automated floodplain delineation, surveyor Margaret Halstead walked hundreds of kilometers of tidal marsh with brass transit gear and waterproof field notebooks.',
-      },
-      {
-        type: 'heading',
-        id: 'fieldwork-over-desk-assumptions',
-        level: 2,
-        text: 'Fieldwork Over Desk Assumptions',
-      },
-      {
-        type: 'paragraph',
-        text: 'Her meticulous seasonal charts demonstrated how small culvert alterations upstream redirected winter storm surges across coastal towns.',
+        text: 'Demo long-form profile exploring hand-drafted hydrological coastal surveys and wetland protection practices.',
       },
     ],
   },
@@ -376,33 +387,26 @@ export const articlesBatchC: Article[] = [
     title: 'Kenji Takahashi and Fifty Years of Precision Book Typography',
     excerpt:
       'From lead-type composing rooms to open-source digital fonts, the master typographer treated every margin as architecture.',
-    categorySlug: 'biography',
+    categoryId: 'cat-digital-marketing',
+    subcategoryId: 'sub-digital-marketing__branding',
+    authorId: 'auth-nadia-osei',
     tagSlugs: ['longform-profile', 'craftsmanship'],
-    authorSlug: 'julian-ward',
     publishedAt: '2026-11-11T16:00:00Z',
     coverImage: {
       id: 'img-bio-2',
       url: '/images/articles/blog-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Fountain pen resting beside handwritten editorial manuscript pages',
+      alt: 'Editorial print broadsheet and typography grid',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed Biography category; fictionalized demo profile held for editorial review.',
     content: [
       {
         type: 'paragraph',
-        text: 'Colleagues recall that Takahashi could diagnose uneven line spacing across a galley proof in three seconds flat, insisting that legible prose begins with invisible typographic discipline.',
-      },
-      {
-        type: 'heading',
-        id: 'bridging-print-and-screen-grids',
-        level: 2,
-        text: 'Bridging Print and Screen Grids',
-      },
-      {
-        type: 'paragraph',
-        text: 'His late-career essays on proportional leading and optical kerning remain required reading for digital publication designers.',
+        text: 'Demo essay on proportional leading, optical kerning, and the transition from print composing rooms to digital publication typography.',
       },
     ],
   },
@@ -412,12 +416,13 @@ export const articlesBatchC: Article[] = [
     title: 'Nadia Koury: The Engineer Who Rescued Civic Concert Halls',
     excerpt:
       'Armed with miniature scale models and patience, Koury saved seventeen historic halls from demolition through acoustic retrofits.',
-    categorySlug: 'biography',
+    categoryId: 'cat-real-estate',
+    subcategoryId: 'sub-real-estate__architecture',
+    authorId: 'auth-arthur-vance',
     tagSlugs: ['longform-profile', 'architecture'],
-    authorSlug: 'julian-ward',
     publishedAt: '2026-11-01T12:00:00Z',
     coverImage: {
-      id: 'img-bio-1',
+      id: 'img-bio-3',
       url: '/images/articles/biography-1.jpg',
       fallbackUrl: FALLBACK,
       alt: 'Archival architectural blueprints stored in a reading room',
@@ -425,34 +430,27 @@ export const articlesBatchC: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed Biography category; fictionalized demo profile held for editorial review.',
     content: [
       {
         type: 'paragraph',
-        text: 'Before digital ray-tracing software existed, Nadia Koury tested sound reflections using ultrasonic sparks inside one-tenth-scale mahogany auditorium models.',
-      },
-      {
-        type: 'heading',
-        id: 'preserving-plaster-craft',
-        level: 2,
-        text: 'Preserving Plaster Craft',
-      },
-      {
-        type: 'paragraph',
-        text: 'She proved that nineteenth-century ornamental plasterwork actually scattered high frequencies warmly—if concealed HVAC ducts were isolated properly.',
+        text: 'Demo profile illustrating historical acoustic scale-model testing and ornamental plaster preservation.',
       },
     ],
   },
 
-  // ================= GAMING (3) =================
+  // ================= GAMING -> TECH / GAMING (3 published) =================
   {
     id: 'art-gam-1',
     slug: 'game-preservation-archives-save-classic-source-assets',
     title: 'How Independent Preservation Archives Save Classic Game Source Assets',
     excerpt:
       'Museums and engineering volunteers are imaging deteriorating optical discs and documenting legacy console toolchains before hardware vanishes.',
-    categorySlug: 'gaming',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__gaming',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['esports', 'data-infrastructure'],
-    authorSlug: 'maya-patel',
     publishedAt: '2026-11-22T15:00:00Z',
     coverImage: {
       id: 'img-gam-1',
@@ -463,6 +461,7 @@ export const articlesBatchC: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -476,7 +475,7 @@ export const articlesBatchC: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Preservationists pair raw ROM checksums with scanned design bibles and CRT shader notes so future historians experience accurate timing.',
+        text: 'Preservationists pair raw ROM checksums with scanned design bibles and display shader notes so future historians experience accurate timing.',
       },
     ],
   },
@@ -486,23 +485,25 @@ export const articlesBatchC: Article[] = [
     title: 'Tactical Esports Rosters Adopt Traditional Sports Psychology',
     excerpt:
       'Structured sleep hygiene, wrist ergonomics, and calm comms protocols are replacing marathon late-night scrimmages.',
-    categorySlug: 'gaming',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__gaming',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['esports', 'athletic-science'],
-    authorSlug: 'maya-patel',
     publishedAt: '2026-11-13T17:20:00Z',
     coverImage: {
       id: 'img-gam-2',
       url: '/images/articles/tech-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Classic arcade cabinets and competitive gaming hardware',
+      alt: 'High-precision hardware components used in competitive gaming systems',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
-        text: 'Championship squads now treat reaction consistency like Olympic shooting: hydration, posture checks, and concise voice-channel discipline outweigh sixteen-hour grind sessions.',
+        text: 'Championship squads now treat reaction consistency like precision athletics: hydration, posture checks, and concise voice-channel discipline outweigh sixteen-hour grind sessions.',
       },
       {
         type: 'heading',
@@ -522,12 +523,13 @@ export const articlesBatchC: Article[] = [
     title: 'Why Small Indie Studios Prioritize Focused Ten-Hour Campaigns',
     excerpt:
       'Players fatigued by sprawling checklists are rewarding handcrafted puzzle-adventure games with memorable pacing.',
-    categorySlug: 'gaming',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__gaming',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['esports', 'craftsmanship'],
-    authorSlug: 'maya-patel',
     publishedAt: '2026-11-04T12:40:00Z',
     coverImage: {
-      id: 'img-gam-1',
+      id: 'img-gam-3',
       url: '/images/articles/gaming-1.jpg',
       fallbackUrl: FALLBACK,
       alt: 'Tournament display screens showcasing tactical indie gameplay',
@@ -535,6 +537,7 @@ export const articlesBatchC: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -548,55 +551,38 @@ export const articlesBatchC: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Modest budgets lower break-even thresholds, allowing studios to experiment boldly with art direction and mechanics.',
+        text: 'Modest budgets lower break-even thresholds, allowing studios to experiment thoughtfully with art direction and mechanics.',
       },
     ],
   },
 
-  // ================= BLOG (3) =================
+  // ================= BLOG -> CONTENT MARKETING / NEEDS_REVIEW =================
   {
     id: 'art-blog-1',
     slug: 'editors-desk-how-we-verify-technical-and-market-reporting',
     title: 'From the Editor’s Desk: How We Verify Technical and Market Reporting',
     excerpt:
       'A transparent look at Global Insight Daily’s source-checking standards, primary-document citations, and correction policies.',
-    categorySlug: 'blog',
+    categoryId: 'cat-digital-marketing',
+    subcategoryId: 'sub-digital-marketing__content-marketing',
+    authorId: 'auth-nadia-osei',
     tagSlugs: ['editorial-notes', 'public-policy'],
-    authorSlug: 'julian-ward',
     publishedAt: '2026-11-25T07:00:00Z',
     coverImage: {
       id: 'img-blog-1',
       url: '/images/articles/blog-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Editorial notebook, vintage typewriter, and reference documents on a desk',
+      alt: 'Editorial broadsheet layout and verification notes',
       width: 1200,
       height: 800,
     },
-    flags: { isEditorsPick: true },
+    flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed Blog category; superseded by dedicated /editorial-policy page.',
     content: [
       {
         type: 'paragraph',
-        text: 'Readers turn to an editorial magazine not merely for speed, but for proportion and accuracy. Every feature published on Global Insight Daily passes through a primary-source checklist before layout.',
-      },
-      {
-        type: 'heading',
-        id: 'primary-documents-first',
-        level: 2,
-        text: 'Primary Documents Before Commentary',
-      },
-      {
-        type: 'paragraph',
-        text: 'Whenever reporters cite regulatory filings, engineering whitepapers, or peer-reviewed clinical studies, editors verify quantitative claims directly against the underlying table rather than secondary press summaries.',
-      },
-      {
-        type: 'heading',
-        id: 'clear-corrections-and-updates',
-        level: 2,
-        text: 'Transparent Corrections',
-      },
-      {
-        type: 'paragraph',
-        text: 'When a date, figure, or attribution requires clarification after publication, we append a dated editor’s note so the record stays accountable.',
+        text: 'Editorial note on primary-document citations and source verification workflows.',
       },
     ],
   },
@@ -606,23 +592,25 @@ export const articlesBatchC: Article[] = [
     title: 'Why Print-Inspired Typography Still Wins on Digital Screens',
     excerpt:
       'Measured line lengths, restrained accent colors, and clear section hierarchies help readers stay engaged with long-form journalism.',
-    categorySlug: 'blog',
+    categoryId: 'cat-digital-marketing',
+    subcategoryId: 'sub-digital-marketing__content-marketing',
+    authorId: 'auth-nadia-osei',
     tagSlugs: ['editorial-notes', 'craftsmanship'],
-    authorSlug: 'julian-ward',
     publishedAt: '2026-11-17T08:30:00Z',
     coverImage: {
       id: 'img-blog-2',
-      url: '/images/articles/biography-1.jpg',
+      url: '/images/articles/blog-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Notebook, espresso cup, and laptop on an editorial workspace',
+      alt: 'Editorial broadsheet layout demonstrating readable column spacing',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
-        text: 'Centuries of newspaper and magazine layout taught editors a practical truth: generous whitespace around sixty-five-character prose columns reduces visual fatigue far better than flashy UI chrome.',
+        text: 'Centuries of newspaper and magazine layout taught publishers a practical lesson: generous whitespace around sixty-five-character prose columns reduces visual fatigue and keeps readers moving smoothly through long-form guides.',
       },
       {
         type: 'heading',
@@ -642,33 +630,26 @@ export const articlesBatchC: Article[] = [
     title: 'Reader Letters: What Subscribers Asked Us to Cover Next',
     excerpt:
       'Highlights from reader feedback requesting deeper reporting on municipal infrastructure, vocational education, and digital privacy.',
-    categorySlug: 'blog',
+    categoryId: 'cat-digital-marketing',
+    subcategoryId: 'sub-digital-marketing__content-marketing',
+    authorId: 'auth-nadia-osei',
     tagSlugs: ['editorial-notes', 'public-policy'],
-    authorSlug: 'julian-ward',
     publishedAt: '2026-11-08T09:00:00Z',
     coverImage: {
-      id: 'img-blog-1',
+      id: 'img-blog-3',
       url: '/images/articles/blog-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Printed reader letters beside a fountain pen at the editorial desk',
+      alt: 'Editorial print digest page',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed Blog category; demo reader letter placeholder.',
     content: [
       {
         type: 'paragraph',
-        text: 'Every quarter our editors review reader suggestions submitted through our editorial desk. This season’s strongest themes centered on practical civic engineering and independent technology.',
-      },
-      {
-        type: 'heading',
-        id: 'upcoming-special-series',
-        level: 2,
-        text: 'Upcoming Special Series',
-      },
-      {
-        type: 'paragraph',
-        text: 'Look for upcoming dispatches on regional rail electrification, local library digitization, and open-hardware observability tools.',
+        text: 'Demo reader feedback digest from the removed Blog category.',
       },
     ],
   },

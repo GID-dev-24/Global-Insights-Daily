@@ -1,7 +1,8 @@
-import { SiteFooter } from '@/components/layout/SiteFooter';
-import { SiteHeader } from '@/components/layout/SiteHeader';
+import { AdSlot } from '@/components/ads/AdSlot';
 import { FeaturedGrid } from '@/components/home/FeaturedGrid';
 import { LatestPostsSection } from '@/components/home/LatestPostsSection';
+import { SiteFooter } from '@/components/layout/SiteFooter';
+import { SiteHeader } from '@/components/layout/SiteHeader';
 import { CategoryDigestGrid, CategorySection } from '@/components/sections/CategorySection';
 import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryWidget';
 import { SidebarListWidget } from '@/components/sidebar/SidebarListWidget';
@@ -15,6 +16,7 @@ import {
   getLatestArticles,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { buildOrganizationJsonLd } from '@/lib/seo/metadata';
 
 export default async function HomePage() {
   const [
@@ -24,13 +26,13 @@ export default async function HomePage() {
     categories,
     latestArticles,
     businessArticles,
-    celebrityArticles,
+    marketingArticles,
     lifestyleArticles,
-    newsArticles,
+    healthArticles,
     sportsArticles,
-    aiArticles,
-    entertainmentArticles,
     techArticles,
+    realEstateArticles,
+    foodArticles,
     fashionArticles,
   ] = await Promise.all([
     getHomepageSections(),
@@ -39,13 +41,13 @@ export default async function HomePage() {
     getCategories(),
     getLatestArticles(16),
     getArticlesByCategory('business'),
-    getArticlesByCategory('celebrity'),
+    getArticlesByCategory('digital-marketing'),
     getArticlesByCategory('lifestyle'),
-    getArticlesByCategory('news'),
+    getArticlesByCategory('health'),
     getArticlesByCategory('sports'),
-    getArticlesByCategory('artificial-intelligence'),
-    getArticlesByCategory('entertainment'),
     getArticlesByCategory('tech'),
+    getArticlesByCategory('real-estate'),
+    getArticlesByCategory('food-recipe'),
     getArticlesByCategory('fashion'),
   ]);
 
@@ -61,13 +63,22 @@ export default async function HomePage() {
     (item): item is NonNullable<typeof item> => Boolean(item),
   );
 
+  const organizationJsonLd = buildOrganizationJsonLd();
+
   return (
     <>
       <SiteHeader />
 
       <main id="main-content" className="flex-1 pb-6">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
+
         <div className="editorial-container">
           <FeaturedGrid articles={featuredArticles} />
+
+          <AdSlot id="home-top-leaderboard" placement="homepage-between-sections" />
 
           {/* Row 1: Main 2/3 + Right Sidebar 1/3 */}
           <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -80,9 +91,9 @@ export default async function HomePage() {
               />
 
               <CategorySection
-                title="Celebrity"
-                href="/category/celebrity"
-                articles={celebrityArticles}
+                title="Digital Marketing"
+                href="/category/digital-marketing"
+                articles={marketingArticles}
                 variant="feature-plus-grid"
               />
 
@@ -94,9 +105,9 @@ export default async function HomePage() {
                   variant="dual-compact"
                 />
                 <CategorySection
-                  title="News"
-                  href="/category/news"
-                  articles={newsArticles}
+                  title="Health"
+                  href="/category/health"
+                  articles={healthArticles}
                   variant="dual-compact"
                 />
               </div>
@@ -113,12 +124,12 @@ export default async function HomePage() {
           </div>
         </div>
 
-        {/* Full-Width Band: Artificial Intelligence */}
+        {/* Full-Width Band: Tech */}
         <div className="mt-8">
           <CategorySection
-            title={config.aiBand.title}
-            href={config.aiBand.viewAllHref}
-            articles={aiArticles}
+            title={config.techBand.title}
+            href={config.techBand.viewAllHref}
+            articles={techArticles}
             variant="overlay-pair"
           />
         </div>
@@ -128,16 +139,16 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-8">
               <CategorySection
-                title="Entertainment"
-                href="/category/entertainment"
-                articles={entertainmentArticles}
+                title="Real Estate"
+                href="/category/real-estate"
+                articles={realEstateArticles}
                 variant="split-feature-list"
               />
 
               <CategorySection
-                title="Tech"
-                href="/category/tech"
-                articles={techArticles}
+                title="Food & Recipe"
+                href="/category/food-recipe"
+                articles={foodArticles}
                 variant="wide-plus-three"
               />
 
@@ -155,7 +166,7 @@ export default async function HomePage() {
           </div>
         </div>
 
-        {/* Additional Category Coverage: Crypto, Gaming, Education, Health, Biography, Travel, Real Estate, Blog */}
+        {/* Additional Category Coverage */}
         <CategoryDigestGrid items={validDigest} />
       </main>
 

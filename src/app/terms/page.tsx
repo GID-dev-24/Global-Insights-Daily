@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryWidget';
@@ -7,7 +8,8 @@ import { getCategories, getSiteSettings } from '@/lib/content/repository';
 
 export const metadata: Metadata = {
   title: 'Terms of Use',
-  description: 'Terms of use for the Global Insight Daily editorial publication demonstration.',
+  description:
+    'Terms of use, informational limitations, contributor policies, and advertising disclosures for Global Insight Daily.',
 };
 
 export default async function TermsPage() {
@@ -24,7 +26,7 @@ export default async function TermsPage() {
         <div className="editorial-container">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <article className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8 lg:col-span-8">
-              <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Terms' }]} />
+              <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Terms of Use' }]} />
               <h1 className="font-display text-3xl font-extrabold text-[var(--ink-primary)]">
                 Terms of Use
               </h1>
@@ -34,19 +36,77 @@ export default async function TermsPage() {
 
               <div className="mt-6 space-y-4 text-[15px] leading-relaxed text-[var(--ink-secondary)]">
                 <p>
-                  Welcome to {settings.name}. {settings.demoNotice}
+                  Welcome to {settings.name}. {settings.demoNotice} By accessing or using this
+                  website, you agree to these Terms of Use and our related editorial and privacy
+                  policies.
                 </p>
+
                 <h2 className="pt-2 font-display text-lg font-bold text-[var(--ink-primary)]">
-                  Editorial Demonstration Scope
+                  1. Informational Purpose &amp; No Professional Advice
                 </h2>
                 <p>
-                  Articles, author profiles, and category digests displayed in this edition are original sample materials prepared for editorial design and frontend architecture demonstration. They do not constitute financial, medical, or legal advice.
+                  All articles, guides, and interactive utilities published on {settings.name} are
+                  provided strictly for general informational and demonstration purposes. Nothing on
+                  this site constitutes medical, financial, legal, investment, tax, or real estate
+                  advice. Please review our{' '}
+                  <Link href="/disclaimer" className="font-semibold text-[var(--accent)] hover:underline">
+                    Disclaimer
+                  </Link>{' '}
+                  for full scope limitations.
                 </p>
+
                 <h2 className="pt-2 font-display text-lg font-bold text-[var(--ink-primary)]">
-                  Permitted Evaluation Use
+                  2. Editorial Standards &amp; Contributor Submissions
                 </h2>
                 <p>
-                  Visitors may browse, search, and inspect all routes, category archives, and interactive controls freely. Automated scraping or unauthorized redistribution of assets outside evaluation is prohibited.
+                  Original articles and contributor inquiries are governed by our{' '}
+                  <Link href="/editorial-policy" className="font-semibold text-[var(--accent)] hover:underline">
+                    Editorial Policy
+                  </Link>
+                  ,{' '}
+                  <Link href="/corrections-policy" className="font-semibold text-[var(--accent)] hover:underline">
+                    Corrections Policy
+                  </Link>
+                  , and{' '}
+                  <Link href="/write-for-us" className="font-semibold text-[var(--accent)] hover:underline">
+                    Guest Posting Guidelines
+                  </Link>
+                  . Submitting a pitch does not guarantee publication or link placement.
+                </p>
+
+                <h2 className="pt-2 font-display text-lg font-bold text-[var(--ink-primary)]">
+                  3. Interactive Demo Utilities
+                </h2>
+                <p>
+                  Interactive SEO utilities under <code className="text-xs">/tools</code> operate
+                  with deterministic client-side simulation datasets for demonstration purposes only
+                  and are marked <code className="text-xs">noindex</code>. They must not be relied
+                  upon as live search-engine telemetry or analytics data.
+                </p>
+
+                <h2 className="pt-2 font-display text-lg font-bold text-[var(--ink-primary)]">
+                  4. Privacy, Cookies &amp; Advertising Disclosures
+                </h2>
+                <p>
+                  Information on browser storage, cookies, and optional future advertising (when
+                  explicitly enabled and consented) is detailed in our{' '}
+                  <Link href="/privacy-policy" className="font-semibold text-[var(--accent)] hover:underline">
+                    Privacy Policy
+                  </Link>{' '}
+                  and{' '}
+                  <Link href="/cookie-policy" className="font-semibold text-[var(--accent)] hover:underline">
+                    Cookie Policy
+                  </Link>
+                  .
+                </p>
+
+                <h2 className="pt-2 font-display text-lg font-bold text-[var(--ink-primary)]">
+                  5. Permitted Use &amp; Intellectual Property
+                </h2>
+                <p>
+                  Visitors may read, share links to, and browse all public sections freely.
+                  Automated bulk scraping, unauthorized republication, or misrepresentation of
+                  demonstration outputs is prohibited.
                 </p>
               </div>
             </article>

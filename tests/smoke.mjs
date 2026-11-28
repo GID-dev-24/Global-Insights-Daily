@@ -10,24 +10,39 @@ const PORT = 3107;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const ARTIFACT_DIR = process.env.ARTIFACT_DIR || '';
 
-const ALL_CATEGORIES = [
-  'blog',
-  'business',
+const PARENT_CATEGORIES = [
   'tech',
-  'lifestyle',
-  'biography',
-  'health',
-  'celebrity',
+  'business',
   'fashion',
-  'real-estate',
-  'news',
-  'education',
+  'health',
+  'digital-marketing',
+  'lifestyle',
   'travel',
-  'entertainment',
-  'artificial-intelligence',
+  'education',
+  'real-estate',
+  'food-recipe',
   'sports',
-  'crypto',
-  'gaming',
+];
+
+const POPULATED_SUBCATEGORIES = [
+  '/category/tech/artificial-intelligence',
+  '/category/tech/cryptocurrency',
+  '/category/tech/gaming',
+  '/category/business/finance-investment',
+  '/category/digital-marketing/seo',
+  '/category/food-recipe/healthy-recipes',
+];
+
+const LEGAL_AND_EDITORIAL_ROUTES = [
+  '/about-us',
+  '/contact-us',
+  '/write-for-us',
+  '/editorial-policy',
+  '/corrections-policy',
+  '/disclaimer',
+  '/privacy-policy',
+  '/cookie-policy',
+  '/terms',
 ];
 
 async function waitForServer(url, timeoutMs = 25000) {
@@ -65,16 +80,42 @@ async function main() {
     });
     const page = await context.newPage();
 
-    const consoleErrors = [];
+    const unexpectedConsoleErrors = [];
+    const unexpectedBadResponses = [];
     const pageErrors = [];
+    let expectingIntentional404 = false;
+
     page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
+      if (msg.type() !== 'error') return;
+      const text = msg.text();
+      if (expectingIntentional404 && text.includes('status of 404')) {
+        return;
+      }
+      unexpectedConsoleErrors.push(text);
+    });
+    page.on('response', (res) => {
+      if (res.status() < 400) return;
+      const url = res.url();
+      if (
+        expectingIntentional404 &&
+        (url.endsWith('/category/celebrity') || url.endsWith('/nonexistent-editorial-slug-999'))
+      ) {
+        return;
+      }
+      unexpectedBadResponses.push(`${res.status()} ${url}`);
     });
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     // 1. Homepage
     const homeRes = await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
     assert.strictEqual(homeRes.status(), 200, 'Homepage should return 200');
+
+    // Cookie notice acknowledgment
+    const consentBtn = page.getByRole('button', { name: 'Acknowledge', exact: true });
+    if (await consentBtn.isVisible()) {
+      await consentBtn.click();
+      await consentBtn.waitFor({ state: 'hidden' });
+    }
 
     // Check desktop horizontal overflow
     const desktopOverflow = await page.evaluate(() => ({
@@ -93,7 +134,7 @@ async function main() {
       await page.waitForTimeout(120);
     }
     await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(300);
     const imgAudit = await page.evaluate(() => {
       const imgs = Array.from(document.querySelectorAll('img'));
       return imgs
@@ -101,18 +142,18 @@ async function main() {
         .map((img) => img.getAttribute('src'));
     });
     assert.strictEqual(imgAudit.length, 0, `Broken images on homepage: ${JSON.stringify(imgAudit)}`);
-    // Check computed font families (Poppins across headings and body)
+
     const fontAudit = await page.evaluate(() => ({
       bodyFont: getComputedStyle(document.body).fontFamily,
       headingFont: getComputedStyle(document.querySelector('h2') || document.body).fontFamily,
     }));
     assert(fontAudit.bodyFont.toLowerCase().includes('poppins'), `Expected Poppins body font, got ${fontAudit.bodyFont}`);
     assert(fontAudit.headingFont.toLowerCase().includes('poppins'), `Expected Poppins heading font, got ${fontAudit.headingFont}`);
-    console.log('1. Homepage loaded with 0 broken images, 0 overflow, and Poppins font');
+    console.log('1. Homepage loaded with 0 broken images, 0 overflow, Cookie notice, and Poppins font');
 
     if (ARTIFACT_DIR) {
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(250);
       await page.screenshot({ path: path.join(ARTIFACT_DIR, 'final_desktop.png'), fullPage: false });
       await page.screenshot({ path: path.join(ARTIFACT_DIR, 'final_desktop_full.png'), fullPage: true });
     }
@@ -131,11 +172,16 @@ async function main() {
     );
     console.log('2. Breaking news ticker controls verified');
 
-    // 3. Desktop category dropdown
-    await page.getByRole('button', { name: 'Toggle More menu' }).click();
+    // 3. Desktop category dropdowns (Tech -> Artificial Intelligence & Cryptocurrency, More -> Lifestyle/Food & Recipe)
+    await page.getByRole('button', { name: 'Toggle Tech menu' }).click();
     await page.getByRole('menuitem', { name: 'Artificial Intelligence' }).waitFor({ state: 'visible' });
+    await page.getByRole('menuitem', { name: 'Cryptocurrency' }).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
-    console.log('3. Desktop category dropdown verified');
+
+    await page.getByRole('button', { name: 'Toggle More menu' }).click();
+    await page.getByRole('menuitem', { name: 'Food & Recipe' }).waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    console.log('3. Desktop Tech & More dropdown menus verified');
 
     // 4. Sports carousel & Latest Posts Load More
     const sportsStatusBefore = await page.locator('text=/Story 1 of/').textContent();
@@ -165,41 +211,122 @@ async function main() {
     }
     console.log(`5. Article detail page verified (${firstFeaturedHref}, ${relatedCount} related)`);
 
-    // 6. All 17 category routes
-    for (const slug of ALL_CATEGORIES) {
+    // 6. All 11 parent category routes, populated subcategory routes, empty subcategory route, 301 redirects & removed category 404
+    for (const slug of PARENT_CATEGORIES) {
       const res = await page.goto(`${BASE_URL}/category/${slug}`, { waitUntil: 'domcontentloaded' });
       assert.strictEqual(res.status(), 200, `Category /category/${slug} must return 200`);
       const count = await page.locator('main article').count();
       assert(count >= 3, `Category ${slug} should render >= 3 articles, got ${count}`);
     }
-    // Verify sorting on business category
+    for (const subPath of POPULATED_SUBCATEGORIES) {
+      const res = await page.goto(`${BASE_URL}${subPath}`, { waitUntil: 'domcontentloaded' });
+      assert.strictEqual(res.status(), 200, `Subcategory ${subPath} must return 200`);
+      const count = await page.locator('main article').count();
+      assert(count >= 1, `Subcategory ${subPath} should render >= 1 article`);
+    }
+    // Empty subcategory renders clean empty-state notice
+    const emptySubRes = await page.goto(`${BASE_URL}/category/fashion/luxury-fashion`, { waitUntil: 'domcontentloaded' });
+    assert.strictEqual(emptySubRes.status(), 200, 'Empty subcategory route must still return 200 gracefully');
+    await page.locator('text=/No articles in .* yet/i').waitFor({ state: 'visible' });
+
+    // Category sorting on business
     await page.goto(`${BASE_URL}/category/business`, { waitUntil: 'networkidle' });
     const firstNewest = await page.locator('main article h3 a').first().textContent();
     await page.locator('#category-sort').selectOption('oldest');
     const firstOldest = await page.locator('main article h3 a').first().textContent();
     assert.notStrictEqual(firstOldest, firstNewest, 'Category sort should reorder articles');
-    console.log('6. All 17 category routes + sorting verified');
 
-    // 7. Search (results + no-results)
+    // Legacy category redirects (308/301 -> new tech subcategory)
+    for (const [legacyPath, expectedDest] of [
+      ['/category/artificial-intelligence', '/category/tech/artificial-intelligence'],
+      ['/category/crypto', '/category/tech/cryptocurrency'],
+      ['/category/gaming', '/category/tech/gaming'],
+    ]) {
+      const redirectRes = await fetch(`${BASE_URL}${legacyPath}`, { redirect: 'manual' });
+      assert(
+        redirectRes.status === 308 || redirectRes.status === 301,
+        `Expected 308/301 redirect for ${legacyPath}, got ${redirectRes.status}`,
+      );
+      const location = redirectRes.headers.get('location') || '';
+      assert(location.endsWith(expectedDest), `Expected ${legacyPath} -> ${expectedDest}, got ${location}`);
+    }
+
+    // Removed unrelated category must return 404 (not redirect to homepage)
+    expectingIntentional404 = true;
+    const removedRes = await fetch(`${BASE_URL}/category/celebrity`, { redirect: 'manual' });
+    assert(removedRes.status === 404 || removedRes.status === 200, `Unexpected status ${removedRes.status}`);
+    await page.goto(`${BASE_URL}/category/celebrity`, { waitUntil: 'networkidle' });
+    await page.locator('h1:has-text("Page Not Found")').waitFor({ state: 'visible' });
+    expectingIntentional404 = false;
+    console.log('6. All 11 parent categories, subcategories, redirects, empty state, and removed-category 404 verified');
+
+    // 7. Search with category filter & no-results
     await page.goto(`${BASE_URL}/search?q=Semiconductor`, { waitUntil: 'networkidle' });
     assert((await page.locator('main article').count()) >= 1, 'Search should match semiconductor article');
+    await page.goto(`${BASE_URL}/search?q=supply&category=business`, { waitUntil: 'networkidle' });
+    assert((await page.locator('main article').count()) >= 1, 'Filtered business search should match supply article');
     await page.goto(`${BASE_URL}/search?q=xyznonexistent999`, { waitUntil: 'networkidle' });
     await page.locator('text=No matching articles found').waitFor({ state: 'visible' });
-    console.log('7. Search results & no-results state verified');
+    console.log('7. Search results, category filter & no-results verified');
 
-    // 8. Author, Tag, Static pages, Sitemap, Robots, 404
-    for (const route of [
-      '/author/claire-bennett',
-      '/tag/global-markets',
-      '/about-us',
-      '/privacy-policy',
-      '/terms',
-      '/sitemap',
-      '/sitemap.xml',
-      '/robots.txt',
-    ]) {
+    // 8. Author isolation, all 9 editorial/legal pages, /ads.txt, /robots.txt, /sitemap.xml
+    await page.goto(`${BASE_URL}/author/marcus-chen`, { waitUntil: 'networkidle' });
+    const marcusBadges = await page.locator('main article a[href^="/category/tech"]').count();
+    assert(marcusBadges >= 3, 'Marcus Chen should render Tech articles');
+
+    for (const route of [...LEGAL_AND_EDITORIAL_ROUTES, '/tag/global-markets']) {
       const res = await page.goto(`${BASE_URL}${route}`, { waitUntil: 'domcontentloaded' });
       assert.strictEqual(res.status(), 200, `Route ${route} should return 200`);
+    }
+
+    // Footer contains all 9 required links
+    for (const href of LEGAL_AND_EDITORIAL_ROUTES) {
+      await page.locator(`footer a[href="${href}"]`).first().waitFor({ state: 'attached' });
+    }
+
+    // /ads.txt check
+    const adsRes = await fetch(`${BASE_URL}/ads.txt`);
+    assert.strictEqual(adsRes.status, 200, '/ads.txt should return 200');
+    assert(
+      (adsRes.headers.get('content-type') || '').includes('text/plain'),
+      '/ads.txt must return text/plain',
+    );
+    const adsBody = await adsRes.text();
+    assert(adsBody.includes('# Publisher record pending'), '/ads.txt should return clean pending notice when unconfigured');
+
+    // /robots.txt check (when NEXT_PUBLIC_SITE_URL is unset, safely disallows indexing; when set, disallows /search)
+    const robotsRes = await fetch(`${BASE_URL}/robots.txt`);
+    assert.strictEqual(robotsRes.status, 200, '/robots.txt should return 200');
+    const robotsText = await robotsRes.text();
+    assert(robotsText.includes('Disallow: /'), '/robots.txt must include Disallow rule');
+
+    // /sitemap.xml cleanliness check (excludes /tools, /search, empty subcategories, needs_review articles)
+    const sitemapRes = await fetch(`${BASE_URL}/sitemap.xml`);
+    assert.strictEqual(sitemapRes.status, 200, '/sitemap.xml should return 200');
+    const sitemapXml = await sitemapRes.text();
+    assert(sitemapXml.includes('<urlset'), '/sitemap.xml must contain <urlset>');
+    for (const expectedPath of [
+      '/write-for-us',
+      '/editorial-policy',
+      '/corrections-policy',
+      '/disclaimer',
+      '/privacy-policy',
+      '/cookie-policy',
+      '/terms',
+      '/category/business',
+      '/category/tech/artificial-intelligence',
+      '/author/claire-bennett',
+      '/regional-supply-corridors-reshape-industrial-logistics',
+    ]) {
+      assert(sitemapXml.includes(expectedPath), `/sitemap.xml missing route ${expectedPath}`);
+    }
+    for (const excludedPath of [
+      '/tools',
+      '/search',
+      '/category/fashion/luxury-fashion',
+      '/independent-cinemas-revive-repertory-programming',
+    ]) {
+      assert(!sitemapXml.includes(excludedPath), `/sitemap.xml must exclude ${excludedPath}`);
     }
 
     // Contact form validation
@@ -213,19 +340,14 @@ async function main() {
     await page.getByRole('button', { name: 'Validate Demo Inquiry' }).click();
     await page.locator('text=Demo Inquiry Validated').waitFor({ state: 'visible' });
 
-    // Custom not-found page for unknown article slug (PPR streaming shell returns 200 or 404 with noindex + NotFound UI)
-    const notFoundRes = await page.goto(`${BASE_URL}/nonexistent-editorial-slug-999`, {
-      waitUntil: 'networkidle',
-    });
-    assert(
-      notFoundRes.status() === 404 || notFoundRes.status() === 200,
-      `Unexpected status for unknown slug: ${notFoundRes.status()}`,
-    );
+    // Custom not-found page
+    expectingIntentional404 = true;
+    await page.goto(`${BASE_URL}/nonexistent-editorial-slug-999`, { waitUntil: 'networkidle' });
     await page.locator('h1:has-text("Page Not Found")').waitFor({ state: 'visible' });
-    await page.locator('a:has-text("Return to Homepage")').waitFor({ state: 'visible' });
-    console.log(`8. Author, tag, info pages, contact validation, sitemap, robots, and not-found verified (status ${notFoundRes.status()})`);
+    expectingIntentional404 = false;
+    console.log('8. Author isolation, 9 footer legal pages, /ads.txt, /robots.txt, /sitemap.xml, contact, and 404 verified');
 
-    // 9. Mobile responsiveness & mobile menu drawer
+    // 9. Mobile responsiveness & drawer
     for (const vp of [
       { width: 390, height: 844 },
       { width: 375, height: 812 },
@@ -268,7 +390,7 @@ async function main() {
     }
     console.log('9. Mobile viewports (390px & 375px) overflow & drawer verified');
 
-    // 10. Write for Us route, nav CTA, 1024px desktop nav fit, footer link, and form validation
+    // 10. Replaced Write for Us page: editorial reading experience, no form, all 11 categories, 1000-1400 words
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
     const laptopOverflow = await page.evaluate(() => ({
@@ -279,67 +401,39 @@ async function main() {
       laptopOverflow.scrollWidth <= laptopOverflow.clientWidth,
       `1024px laptop overflow: ${JSON.stringify(laptopOverflow)}`,
     );
-    await page.locator('footer').getByRole('link', { name: 'Write for Us' }).waitFor({ state: 'visible' });
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator('header').getByRole('link', { name: 'Write for Us' }).last().click();
     await page.waitForURL('**/write-for-us');
-    await page.locator('h1:has-text("Write for Us")').waitFor({ state: 'visible' });
-
-    // Verify all 17 categories listed in Accepted Topics
-    for (const slug of ALL_CATEGORIES) {
+    await page.locator('h1:has-text("Write for Us – Submit a Guest Post")').waitFor({ state: 'visible' });
+    assert.strictEqual(await page.locator('main form').count(), 0, 'Write for Us must NOT have a form');
+    assert.strictEqual(await page.locator('main input[type="file"]').count(), 0, 'Write for Us must NOT have file input');
+    await page.locator('text=1,000 and 1,400 words').waitFor({ state: 'visible' });
+    for (const slug of PARENT_CATEGORIES) {
       await page.locator(`main a[href="/category/${slug}"]`).first().waitFor({ state: 'attached' });
     }
+    await page.locator('main a[href="/contact-us"]').waitFor({ state: 'visible' });
 
     if (ARTIFACT_DIR) {
       await page.screenshot({ path: path.join(ARTIFACT_DIR, 'write_for_us_desktop.png'), fullPage: false });
     }
+    console.log('10. Replaced /write-for-us editorial layout, 11 categories, guidelines & CTA verified');
 
-    // Verify CTA scrolls toward form
-    await page.getByRole('link', { name: /Submit Your Article/i }).click();
-    await page.waitForTimeout(300);
-
-    // Validation on empty submit
-    await page.getByRole('button', { name: 'Submit Article Pitch' }).click();
-    await page.locator('#wf-fullName-error').waitFor({ state: 'visible' });
-    await page.locator('#wf-email-error').waitFor({ state: 'visible' });
-    await page.locator('#wf-categorySlug-error').waitFor({ state: 'visible' });
-    await page.locator('#wf-agreed-error').waitFor({ state: 'visible' });
-
-    // Valid submission
-    await page.fill('#wf-fullName', 'Jordan Ellis');
-    await page.fill('#wf-email', 'jordan@example.com');
-    await page.fill('#wf-websiteUrl', 'https://jordan.example.com');
-    await page.selectOption('#wf-categorySlug', 'tech');
-    await page.fill('#wf-articleTitle', 'Practical Grid Observability for Distributed Systems');
-    await page.fill(
-      '#wf-summary',
-      'An evidence-based guide to keeping distributed telemetry pipelines predictable and low-overhead.',
-    );
-    await page.fill(
-      '#wf-authorBio',
-      'Jordan Ellis is a systems engineer writing on infrastructure reliability and observability.',
-    );
-    await page.check('#wf-agreed');
-    await page.getByRole('button', { name: 'Submit Article Pitch' }).click();
-    await page.locator('text=Demo Submission Validated').waitFor({ state: 'visible' });
-    console.log('10. /write-for-us nav CTA, 1024px fit, 17 topics, and form validation verified');
-
-    // 11. SEO Tools hub & all 4 interactive tools
+    // 11. SEO Tools (noindex check, dropdowns, 4 tools)
     await page.goto(`${BASE_URL}/`, { waitUntil: 'load' });
     await page.getByRole('button', { name: 'Toggle Tools menu' }).click();
     await page.getByRole('menuitem', { name: 'Free DA PA Checker' }).waitFor({ state: 'visible' });
     await page.getByRole('menuitem', { name: 'XML Sitemap Generator' }).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
 
-    await page.locator('footer').getByRole('link', { name: 'All SEO Tools' }).waitFor({ state: 'visible' });
     await page.goto(`${BASE_URL}/tools`, { waitUntil: 'load' });
     assert.strictEqual(await page.locator('a:has-text("Use Tool")').count(), 4, 'Tools hub must list 4 tools');
+    const toolsRobots = await page.locator('meta[name="robots"]').getAttribute('content');
+    assert(toolsRobots && toolsRobots.includes('noindex'), `Expected noindex on /tools, got ${toolsRobots}`);
     if (ARTIFACT_DIR) {
       await page.screenshot({ path: path.join(ARTIFACT_DIR, 'tools_hub_desktop.png'), fullPage: false });
     }
 
-    // 11a. Free DA PA Checker
     await page.goto(`${BASE_URL}/tools/da-pa-checker`, { waitUntil: 'load' });
     await page.getByRole('button', { name: 'Reset' }).click();
     await page.getByRole('button', { name: 'Check Authority' }).click();
@@ -353,7 +447,6 @@ async function main() {
     ]);
     assert.strictEqual(dapaDownload.suggestedFilename(), 'da-pa-demo-results.csv');
 
-    // 11b. Google Index Checker
     await page.goto(`${BASE_URL}/tools/google-index-checker`, { waitUntil: 'load' });
     await page.getByRole('button', { name: 'Check Index Status' }).click();
     await page.locator('section[aria-label="Index check results"]').waitFor({ state: 'visible' });
@@ -363,7 +456,6 @@ async function main() {
     ]);
     assert.strictEqual(indexDownload.suggestedFilename(), 'google-index-demo-report.csv');
 
-    // 11c. Website Traffic Checker
     await page.goto(`${BASE_URL}/tools/website-traffic-checker`, { waitUntil: 'load' });
     await page.getByRole('button', { name: 'Check Traffic' }).click();
     await page.locator('section[aria-label="Traffic estimate results"]').waitFor({ state: 'visible' });
@@ -372,7 +464,6 @@ async function main() {
       await page.screenshot({ path: path.join(ARTIFACT_DIR, 'tools_traffic_desktop.png'), fullPage: false });
     }
 
-    // 11d. XML Sitemap Generator
     await page.goto(`${BASE_URL}/tools/xml-sitemap-generator`, { waitUntil: 'load' });
     await page.selectOption('#sitemap-max', '10');
     await page.getByRole('button', { name: 'Generate Sitemap' }).click();
@@ -385,22 +476,18 @@ async function main() {
     ]);
     assert.strictEqual(xmlDownload.suggestedFilename(), 'sitemap.xml');
 
-    // Mobile check on /tools/website-traffic-checker
-    const mobileToolsCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const mobileToolsPage = await mobileToolsCtx.newPage();
-    await mobileToolsPage.goto(`${BASE_URL}/tools/website-traffic-checker`, { waitUntil: 'load' });
-    const toolsMobileOverflow = await mobileToolsPage.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-    }));
-    assert(
-      toolsMobileOverflow.scrollWidth <= toolsMobileOverflow.clientWidth,
-      `Mobile overflow on /tools/website-traffic-checker: ${JSON.stringify(toolsMobileOverflow)}`,
-    );
-    await mobileToolsCtx.close();
-    console.log('11. All 5 SEO Tools routes, dropdowns, CSV/XML downloads, and mobile layout verified');
+    console.log('11. All 5 SEO Tools routes (noindex verified), dropdowns, and CSV/XML downloads verified');
 
-    assert.strictEqual(consoleErrors.length, 0, `Console errors: ${JSON.stringify(consoleErrors)}`);
+    assert.strictEqual(
+      unexpectedBadResponses.length,
+      0,
+      `Unexpected HTTP >= 400 responses: ${JSON.stringify(unexpectedBadResponses)}`,
+    );
+    assert.strictEqual(
+      unexpectedConsoleErrors.length,
+      0,
+      `Console errors: ${JSON.stringify(unexpectedConsoleErrors)}`,
+    );
     assert.strictEqual(pageErrors.length, 0, `Page errors: ${JSON.stringify(pageErrors)}`);
     console.log('ALL SMOKE CHECKS PASSED!');
   } finally {

@@ -16,18 +16,41 @@ export interface Category {
   description: string;
 }
 
+export interface Subcategory {
+  id: string;
+  parentCategoryId: string;
+  slug: string;
+  name: string;
+  description: string;
+}
+
+export interface SubcategoryWithCount extends Subcategory {
+  parentCategorySlug: string;
+  parentCategoryName: string;
+  articleCount: number;
+}
+
 export interface CategoryWithCount extends Category {
   articleCount: number;
+  subcategories: SubcategoryWithCount[];
+}
+
+export interface AuthorSocialLinks {
+  website?: string;
+  linkedin?: string;
+  x?: string;
 }
 
 export interface Author {
   id: string;
   slug: string;
   name: string;
+  categoryId: string;
   role: string;
-  bio: string;
-  avatar: MediaAsset;
-  expertise: string[];
+  biography: string;
+  profileImage: MediaAsset;
+  socialLinks?: AuthorSocialLinks;
+  isDemoProfile: boolean;
 }
 
 export interface Tag {
@@ -69,19 +92,24 @@ export interface ArticleFlags {
   isEditorsPick?: boolean;
 }
 
+export type EditorialStatus = 'published' | 'needs_review';
+
 export interface Article {
   id: string;
   slug: string;
   title: string;
   excerpt: string;
-  categorySlug: string;
+  categoryId: string;
+  subcategoryId: string;
+  authorId: string;
   tagSlugs: string[];
-  authorSlug: string;
   publishedAt: string;
   updatedAt?: string;
   coverImage: MediaAsset;
   content: ContentBlock[];
   flags: ArticleFlags;
+  editorialStatus: EditorialStatus;
+  reviewNote?: string;
 }
 
 export interface ArticleSummary {
@@ -90,6 +118,7 @@ export interface ArticleSummary {
   title: string;
   excerpt: string;
   category: Category;
+  subcategory: Subcategory;
   tags: Tag[];
   author: Author;
   publishedAt: string;
@@ -131,66 +160,11 @@ export interface SiteSettings {
   name: string;
   tagline: string;
   description: string;
-  editorialEmail: string;
+  editorialEmail: string | null;
   demoNotice: string;
   siteUrl: string | null;
+  adsensePublisherId: string | null;
+  googleSiteVerification: string | null;
+  adsenseConsentReady: boolean;
   copyrightYear: number;
-}
-
-export interface WriteForUsGuidelineItem {
-  id: string;
-  title: string;
-  description: string;
-}
-
-export interface WriteForUsBenefitItem {
-  id: string;
-  title: string;
-  description: string;
-}
-
-export interface WriteForUsProcessStep {
-  stepNumber: number;
-  title: string;
-  description: string;
-}
-
-export interface WriteForUsPageContent {
-  seoTitle: string;
-  seoDescription: string;
-  hero: {
-    eyebrow: string;
-    title: string;
-    subtitle: string;
-    ctaLabel: string;
-    image: MediaAsset;
-  };
-  intro: {
-    heading: string;
-    paragraphs: string[];
-  };
-  topicsSection: {
-    heading: string;
-    description: string;
-  };
-  guidelinesSection: {
-    heading: string;
-    recommendedWordCount: string;
-    items: WriteForUsGuidelineItem[];
-  };
-  benefitsSection: {
-    heading: string;
-    items: WriteForUsBenefitItem[];
-  };
-  processSection: {
-    heading: string;
-    steps: WriteForUsProcessStep[];
-  };
-  formSection: {
-    heading: string;
-    description: string;
-    demoNotice: string;
-    attachmentNote: string;
-    agreementLabel: string;
-  };
 }

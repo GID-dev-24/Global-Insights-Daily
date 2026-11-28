@@ -14,7 +14,7 @@ import {
 
 export const metadata: Metadata = {
   title: 'About Us',
-  description: 'About Global Insight Daily, our editorial standards, newsroom contributors, and section coverage.',
+  description: 'About Global Insight Daily, our editorial standards, coverage sections, and contributor profiles.',
 };
 
 export default async function AboutUsPage() {
@@ -45,23 +45,31 @@ export default async function AboutUsPage() {
                 Editorial Standards &amp; Coverage
               </h2>
               <p className="mt-2.5 text-[15px] leading-relaxed text-[var(--ink-secondary)]">
-                Structured across {categories.length} dedicated editorial sections, Global Insight Daily pairs timely industry reporting with deeper analytical features across business, technology, artificial intelligence, public policy, culture, and everyday life.
+                Structured across {categories.length} core editorial categories, Global Insight Daily focuses on clear explainers, practical guides, and source-grounded industry analysis. Read our{' '}
+                <Link href="/editorial-policy" className="font-semibold text-[var(--accent)] underline">
+                  Editorial Policy
+                </Link>{' '}
+                and{' '}
+                <Link href="/corrections-policy" className="font-semibold text-[var(--accent)] underline">
+                  Corrections Policy
+                </Link>{' '}
+                for full details on sourcing and review standards.
               </p>
               <p className="mt-2.5 text-[15px] leading-relaxed text-[var(--ink-secondary)]">
-                {settings.demoNotice}
+                {settings.demoNotice} Contributor profiles listed below are demonstration profiles assigned to single parent categories and should be replaced with verified editorial staff profiles prior to commercial launch.
               </p>
 
               <h2 className="mt-8 font-display text-xl font-bold text-[var(--ink-primary)]">
-                Editorial Contributors
+                Section Contributors (Demo Profiles)
               </h2>
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {authors.map((author) => (
                   <div
-                    key={author.slug}
+                    key={author.id}
                     className="border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4"
                   >
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                      {author.role}
+                      {author.category.name}
                     </p>
                     <h3 className="mt-0.5 font-display text-base font-bold text-[var(--ink-primary)]">
                       <Link href={`/author/${author.slug}`} className="hover:text-[var(--accent)]">
@@ -69,7 +77,7 @@ export default async function AboutUsPage() {
                       </Link>
                     </h3>
                     <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                      {author.bio}
+                      {author.biography}
                     </p>
                   </div>
                 ))}

@@ -4,40 +4,51 @@ import {
   getArticles,
   getAuthors,
   getCategories,
-  getTags,
 } from '@/lib/content/repository';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = (siteSettings.siteUrl ?? 'http://localhost:3000').replace(/\/$/, '');
+  // Uses configured production URL; falls back to an unroutable placeholder in demo mode (where robots.txt disallows crawling)
+  const baseUrl = (siteSettings.siteUrl ?? 'https://example.invalid').replace(/\/$/, '');
 
-  const [articles, categories, authors, tags] = await Promise.all([
+  const [articles, categories, authors] = await Promise.all([
     getArticles(),
     getCategories(),
     getAuthors(),
-    getTags(),
   ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${baseUrl}/`, changeFrequency: 'daily', priority: 1 },
-    { url: `${baseUrl}/about-us`, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${baseUrl}/write-for-us`, changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${baseUrl}/tools`, changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${baseUrl}/tools/da-pa-checker`, changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${baseUrl}/tools/google-index-checker`, changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${baseUrl}/tools/website-traffic-checker`, changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${baseUrl}/tools/xml-sitemap-generator`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${baseUrl}/about-us`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${baseUrl}/contact-us`, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${baseUrl}/privacy-policy`, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${baseUrl}/terms`, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${baseUrl}/sitemap`, changeFrequency: 'weekly', priority: 0.4 },
+    { url: `${baseUrl}/write-for-us`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${baseUrl}/editorial-policy`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${baseUrl}/corrections-policy`, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${baseUrl}/disclaimer`, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/privacy-policy`, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/cookie-policy`, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/terms`, changeFrequency: 'yearly', priority: 0.4 },
   ];
 
-  const categoryRoutes: MetadataRoute.Sitemap = categories.map((cat) => ({
-    url: `${baseUrl}/category/${cat.slug}`,
-    changeFrequency: 'daily',
-    priority: 0.8,
-  }));
+  // Exclude empty categories and subcategories from the indexable sitemap
+  const categoryRoutes: MetadataRoute.Sitemap = categories
+    .filter((cat) => cat.articleCount > 0)
+    .map((cat) => ({
+      url: `${baseUrl}/category/${cat.slug}`,
+      changeFrequency: 'daily',
+      priority: 0.8,
+    }));
 
+  const subcategoryRoutes: MetadataRoute.Sitemap = categories.flatMap((cat) =>
+    cat.subcategories
+      .filter((sub) => sub.articleCount > 0)
+      .map((sub) => ({
+        url: `${baseUrl}/category/${cat.slug}/${sub.slug}`,
+        changeFrequency: 'weekly' as const,
+        priority: 0.7,
+      })),
+  );
+
+  // Published articles only (needs_review excluded inside getArticles)
   const articleRoutes: MetadataRoute.Sitemap = articles.map((article) => ({
     url: `${baseUrl}/${article.slug}`,
     lastModified: new Date(article.updatedAt ?? article.publishedAt),
@@ -45,23 +56,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const authorRoutes: MetadataRoute.Sitemap = authors.map((author) => ({
-    url: `${baseUrl}/author/${author.slug}`,
-    changeFrequency: 'weekly',
-    priority: 0.4,
-  }));
-
-  const tagRoutes: MetadataRoute.Sitemap = tags.map((tag) => ({
-    url: `${baseUrl}/tag/${tag.slug}`,
-    changeFrequency: 'weekly',
-    priority: 0.4,
-  }));
+  // Active authors with at least one published article
+  const authorRoutes: MetadataRoute.Sitemap = authors
+    .filter((author) => author.articleCount > 0)
+    .map((author) => ({
+      url: `${baseUrl}/author/${author.slug}`,
+      changeFrequency: 'weekly',
+      priority: 0.4,
+    }));
 
   return [
     ...staticRoutes,
     ...categoryRoutes,
+    ...subcategoryRoutes,
     ...articleRoutes,
     ...authorRoutes,
-    ...tagRoutes,
   ];
 }

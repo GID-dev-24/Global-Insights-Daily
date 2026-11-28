@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -11,6 +10,25 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async redirects() {
+    return [
+      {
+        source: "/category/artificial-intelligence",
+        destination: "/category/tech/artificial-intelligence",
+        permanent: true,
+      },
+      {
+        source: "/category/crypto",
+        destination: "/category/tech/cryptocurrency",
+        permanent: true,
+      },
+      {
+        source: "/category/gaming",
+        destination: "/category/tech/gaming",
+        permanent: true,
+      },
+    ];
   },
 };
 

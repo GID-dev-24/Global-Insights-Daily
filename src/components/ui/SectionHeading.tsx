@@ -22,12 +22,21 @@ export function SectionHeading({
         ) : null}
         <h2 className="font-display text-[17px] font-bold tracking-tight text-[var(--ink-primary)]">
           {href ? (
-            <Link
-              href={href}
-              className="transition-colors hover:text-[var(--accent)]"
-            >
-              {title}
-            </Link>
+            href.endsWith('.xml') ? (
+              <a
+                href={href}
+                className="transition-colors hover:text-[var(--accent)]"
+              >
+                {title}
+              </a>
+            ) : (
+              <Link
+                href={href}
+                className="transition-colors hover:text-[var(--accent)]"
+              >
+                {title}
+              </Link>
+            )
           ) : (
             title
           )}
@@ -40,13 +49,23 @@ export function SectionHeading({
       <div className="flex items-center gap-2">
         {actionSlot}
         {href ? (
-          <Link
-            href={href}
-            className="inline-flex items-center gap-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
-          >
-            View All
-            <ChevronRightIcon className="h-3.5 w-3.5" />
-          </Link>
+          href.endsWith('.xml') ? (
+            <a
+              href={href}
+              className="inline-flex items-center gap-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
+            >
+              View All
+              <ChevronRightIcon className="h-3.5 w-3.5" />
+            </a>
+          ) : (
+            <Link
+              href={href}
+              className="inline-flex items-center gap-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
+            >
+              View All
+              <ChevronRightIcon className="h-3.5 w-3.5" />
+            </Link>
+          )
         ) : null}
       </div>
     </div>

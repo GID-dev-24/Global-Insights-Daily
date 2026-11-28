@@ -1,138 +1,91 @@
-import type { WriteForUsPageContent } from '@/types/editorial';
+export interface WriteForUsEditorialContent {
+  seoTitle: string;
+  seoDescription: string;
+  title: string;
+  introParagraphs: string[];
+  invitationHeading: string;
+  invitationParagraphs: string[];
+  acceptedTopicsHeading: string;
+  acceptedTopicsIntro: string;
+  guidelinesHeading: string;
+  guidelines: string[];
+  linksHeading: string;
+  linksRequirements: string[];
+  benefitsHeading: string;
+  benefits: string[];
+  notAcceptedHeading: string;
+  notAccepted: string[];
+  howToSubmitHeading: string;
+  howToSubmitSteps: string[];
+  ctaHeading: string;
+  ctaDescription: string;
+  ctaUnavailableNotice: string;
+}
 
-export const writeForUsContent: WriteForUsPageContent = {
-  seoTitle: 'Write for Us — Contributor Guidelines & Pitch Submission',
+export const writeForUsContent: WriteForUsEditorialContent = {
+  seoTitle: 'Write for Us – Submit a Guest Post',
   seoDescription:
-    'Submit guest articles, reported analysis, and specialist commentary to Global Insight Daily across 17 editorial sections.',
-  hero: {
-    eyebrow: 'Contribute to Global Insight Daily',
-    title: 'Write for Us',
-    subtitle:
-      'We welcome journalists, researchers, industry practitioners, and thoughtful essayists to share original reporting and clear analysis with our global readership.',
-    ctaLabel: 'Submit Your Article',
-    image: {
-      id: 'img-write-for-us-hero',
-      url: '/images/articles/business-2.jpg',
-      fallbackUrl: '/images/fallback-editorial.svg',
-      alt: 'Editors and writers collaborating around an editorial conference table',
-      width: 1200,
-      height: 800,
-    },
-  },
-  intro: {
-    heading: 'Independent Voices Across Every Beat',
-    paragraphs: [
-      'Global Insight Daily publishes grounded, accessible journalism designed for curious readers who want context beyond breaking headlines. Whether you are unpacking semiconductor packaging economics, reviewing preventive health clinics, profiling an overlooked civic architect, or analyzing municipal infrastructure, our desk values clarity and primary-source rigor.',
-      'We accept both formal article pitches and complete draft manuscripts. Every accepted piece receives careful line editing, clear typographic presentation, and permanent placement inside our categorized editorial archive.',
-    ],
-  },
-  topicsSection: {
-    heading: 'Accepted Topics & Editorial Sections',
-    description:
-      'Contributors may pitch stories aligned with any of our 17 active magazine sections below. Practical explainers, field reporting, and evidence-backed commentary perform best.',
-  },
-  guidelinesSection: {
-    heading: 'Submission & Editorial Guidelines',
-    recommendedWordCount: '800–2,000 words',
-    items: [
-      {
-        id: 'guide-length',
-        title: 'Recommended Article Length (800–2,000 Words)',
-        description:
-          'Standard reported features and practical guides should target 800 to 1,400 words, while deep-dive profiles and technical analyses may run up to 2,000 words. Avoid padded introductions and focus on substantive insight in every paragraph.',
-      },
-      {
-        id: 'guide-originality',
-        title: 'Strict Originality & Verification',
-        description:
-          'All submissions must be 100% original, unpublished elsewhere (including personal blogs or syndication feeds), and written by the credited author. Cite primary documents, public filings, peer-reviewed research, or direct interviews rather than repeating unverified secondary claims.',
-      },
-      {
-        id: 'guide-formatting',
-        title: 'Scannable Structure & Formatting',
-        description:
-          'Organize your draft with clear section subheadings (H2/H3), concise three-to-four-sentence paragraphs, and bulleted checklists where appropriate so readers can navigate complex subjects effortlessly.',
-      },
-      {
-        id: 'guide-linking',
-        title: 'Editorial Linking Standards',
-        description:
-          'Include relevant inline links only to authoritative primary sources, official documentation, or recognized research institutions. Promotional anchor text, affiliate links, and commercial link-building placements are automatically declined.',
-      },
-      {
-        id: 'guide-attribution',
-        title: 'Image Rights & Attribution Requirements',
-        description:
-          'If you supply supporting images or charts, include explicit copyright ownership or open-license documentation (such as Creative Commons or Public Domain source URLs) alongside accurate photographer credits and descriptive alt text.',
-      },
-    ],
-  },
-  benefitsSection: {
-    heading: 'Benefits of Contributing',
-    items: [
-      {
-        id: 'benefit-byline',
-        title: 'Author Profile & Portfolio Credit',
-        description:
-          'Published contributors receive a dedicated author page displaying their editorial role, biography, beat expertise, and a link to their personal website or portfolio.',
-      },
-      {
-        id: 'benefit-editing',
-        title: 'Collaborative Editorial Review',
-        description:
-          'Work directly with our section editors on structure, headline clarity, fact-checking, and pacing so your reporting reads at its sharpest.',
-      },
-      {
-        id: 'benefit-discovery',
-        title: 'Cross-Section Readership',
-        description:
-          'Approved articles are featured across category archives, topic tags, related-story recommendations, and site search for durable reader discovery.',
-      },
-      {
-        id: 'benefit-standards',
-        title: 'Clean, Distraction-Free Presentation',
-        description:
-          'Stories appear in an uncluttered editorial layout with structured table-of-contents navigation, pull quotes, and clear metadata.',
-      },
-    ],
-  },
-  processSection: {
-    heading: 'How Our Editorial Review Process Works',
-    steps: [
-      {
-        stepNumber: 1,
-        title: 'Submit Your Pitch or Draft',
-        description:
-          'Complete the contributor form below with your proposed headline, target section, concise summary, and optional DOCX or PDF manuscript.',
-      },
-      {
-        stepNumber: 2,
-        title: 'Desk Screening & Beat Alignment',
-        description:
-          'Our managing editors evaluate topic originality, reader usefulness, and fit within the chosen category within five business days.',
-      },
-      {
-        stepNumber: 3,
-        title: 'Copy Editing & Fact Verification',
-        description:
-          'Selected drafts undergo structural feedback, source link verification, image license checks, and final headline refinement.',
-      },
-      {
-        stepNumber: 4,
-        title: 'Publication & Author Attribution',
-        description:
-          'Once approved, your piece is scheduled for publication with your full byline, reading-time metadata, and contributor biography.',
-      },
-    ],
-  },
-  formSection: {
-    heading: 'Submit Your Article Pitch',
-    description:
-      'Ready to contribute to Global Insight Daily? Share your article details, brief author biography, and optional draft file below.',
-    demoNotice:
-      'Demo Submission Mode: This form validates every field locally in your browser and displays a confirmation summary without sending emails, storing files, or persisting data to a server.',
-    attachmentNote: 'Optional: Upload a draft manuscript in PDF or DOCX format (max 10 MB).',
-    agreementLabel:
-      'I confirm this submission is original work and agree to the Global Insight Daily editorial, originality, linking, and image attribution guidelines.',
-  },
+    'Read the Global Insight Daily guest posting guidelines, accepted categories and topics, editorial linking standards, and how to submit an article pitch.',
+  title: 'Write for Us – Submit a Guest Post',
+  introParagraphs: [
+    'Global Insight Daily is an independent digital publication covering technology, business, digital marketing, health, fashion, lifestyle, travel, education, real estate, food, and everyday practical insight.',
+    'Our editorial desk welcomes clear, accurate, reader-first journalism and practical guides that help professionals, founders, and everyday readers make better-informed decisions.',
+  ],
+  invitationHeading: 'Who We Invite to Contribute',
+  invitationParagraphs: [
+    'We invite subject-matter specialists, practitioners, researchers, industry analysts, educators, and experienced writers to contribute original guest articles to Global Insight Daily.',
+    'Whether you are sharing a step-by-step tutorial, a well-researched industry analysis, or actionable guidance for small businesses and everyday readers, we prioritize substance, clarity, and factual accuracy over promotional copy.',
+  ],
+  acceptedTopicsHeading: 'Accepted Categories and Topics',
+  acceptedTopicsIntro:
+    'We accept guest post pitches and complete drafts aligned with any of our 11 parent categories and their subcategories listed below:',
+  guidelinesHeading: 'Guest Posting Guidelines',
+  guidelines: [
+    'All submitted articles must be 100% original, unique, relevant, and well-written. Previously published, plagiarized, or duplicate content will not be accepted.',
+    'Articles should be between 1,000 and 1,400 words.',
+    'We prefer informative listicles, step-by-step tutorials, practical guides, industry insights, and actionable advice for small businesses.',
+    'Articles must be easy to read, well-structured, and divided into relevant sections with descriptive subheadings.',
+    'Proper SEO-related keywords should be included naturally throughout the content without keyword stuffing.',
+    'Submitted images must be original, properly licensed, or authorized for publication. Image credits must be provided where applicable.',
+    'All factual claims must be accurate and supported by trustworthy sources when necessary.',
+    'All submissions must meet our editorial and quality standards before publication.',
+    'Global Insight Daily reserves the right to edit, reject, or request revisions to submitted articles.',
+  ],
+  linksHeading: 'Links and Editorial Requirements',
+  linksRequirements: [
+    'All links included in the article must point to relevant, high-quality, and trustworthy websites.',
+    'Ideally, include no more than one link per 300 words, with a maximum of three editorial links in total, including any author link.',
+    'The preferred link structure is two relevant external links to trustworthy websites and one internal link pointing to a relevant Global Insight Daily article or page.',
+    'All links must be naturally placed within the article and relevant to the subject. Additional citations required for factual accuracy may be considered during editorial review.',
+    'Editorially justified links may remain standard followed links. Paid, sponsored, promotional, or otherwise compensated links must be appropriately disclosed and qualified using sponsored or nofollow attributes.',
+    'We appreciate authors voluntarily referencing their published guest posts in future relevant articles. Reciprocal linking is not mandatory.',
+  ],
+  benefitsHeading: 'Benefits of Contributing',
+  benefits: [
+    'Share practical expertise and original insights with readers across 11 core editorial sections.',
+    'Receive editorial line-editing feedback focused on clarity, structure, and source accuracy.',
+    'Appear with clear author attribution and a dedicated contributor profile within your assigned category.',
+    'Note: Submitting a draft does not guarantee publication, permanent backlinks, domain authority increases, or search engine rankings.',
+  ],
+  notAcceptedHeading: 'Content That Will Not Be Accepted',
+  notAccepted: [
+    'Plagiarized, spun, duplicate, or previously published articles (including personal blog syndications).',
+    'Thin, automatically generated content lacking original insight, practical usefulness, or human editorial value.',
+    'Promotional press releases, affiliate-stuffed reviews, or articles written primarily for link placement.',
+    'Keyword-stuffed drafts, misleading headlines, or unsupported health, financial, or legal claims.',
+    'Content involving restricted, unlawful, or policy-violating subject matter, or submissions accompanied by unlicensed images.',
+  ],
+  howToSubmitHeading: 'How to Submit an Article',
+  howToSubmitSteps: [
+    'Select one parent category and matching subcategory from our accepted topics list above.',
+    'Prepare a clear pitch or complete 1,000–1,400 word draft formatted with descriptive H2/H3 subheadings and source citations.',
+    'Verify that all external links (up to three total editorial links unless factual citations require review) are relevant, trustworthy, and properly disclosed if sponsored.',
+    'Include a short author bio relevant to your chosen category and provide source/licensing credits for any images.',
+    'Send your pitch or inquiry using the editorial contact option below.',
+  ],
+  ctaHeading: 'Contact the Editorial Team',
+  ctaDescription:
+    'Ready to propose a guest post or ask a question about our editorial standards? Reach out to the Global Insight Daily desk.',
+  ctaUnavailableNotice:
+    'Direct editorial email intake is not yet configured in this demonstration edition. Please use our Contact Us page to review contact availability.',
 };

@@ -96,15 +96,25 @@ export function BreakingTicker({ items, dateLabel }: BreakingTickerProps) {
           </div>
 
           <nav aria-label="Utility links" className="hidden items-center gap-3 border-l border-[var(--border-hairline)] pl-3 lg:flex">
-            {utilityLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {utilityLinks.map((link) =>
+              link.href.endsWith('.xml') ? (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
+                >
+                  {link.label}
+                </Link>
+              ),
+            )}
           </nav>
         </div>
       </div>

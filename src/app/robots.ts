@@ -13,13 +13,31 @@ export default function robots(): MetadataRoute.Robots {
     };
   }
 
+  const base = siteSettings.siteUrl.replace(/\/$/, '');
+
   return {
     rules: [
       {
+        userAgent: 'Googlebot',
+        allow: '/',
+        disallow: ['/search', '/tools', '/api/'],
+      },
+      {
+        userAgent: 'Mediapartners-Google',
+        allow: '/',
+        disallow: ['/search', '/tools', '/api/'],
+      },
+      {
+        userAgent: 'Google-Display-Ads-Bot',
+        allow: '/',
+        disallow: ['/search', '/tools', '/api/'],
+      },
+      {
         userAgent: '*',
         allow: '/',
+        disallow: ['/search', '/tools', '/api/'],
       },
     ],
-    sitemap: `${siteSettings.siteUrl.replace(/\/$/, '')}/sitemap.xml`,
+    sitemap: `${base}/sitemap.xml`,
   };
 }

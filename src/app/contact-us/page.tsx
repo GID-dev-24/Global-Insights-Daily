@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryWidget';
@@ -13,7 +14,7 @@ import {
 
 export const metadata: Metadata = {
   title: 'Contact Us',
-  description: 'Contact the Global Insight Daily editorial desk with feedback, corrections, or general inquiries.',
+  description: 'Contact Global Insight Daily for editorial questions, corrections, or guest post inquiries.',
 };
 
 export default async function ContactUsPage() {
@@ -35,11 +36,28 @@ export default async function ContactUsPage() {
               <h1 className="font-display text-3xl font-extrabold text-[var(--ink-primary)]">
                 Contact the Editorial Desk
               </h1>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                Have a reader question, editorial suggestion, or correction note for {settings.name}? Reach our demonstration desk at{' '}
-                <span className="font-semibold text-[var(--ink-primary)]">{settings.editorialEmail}</span>{' '}
-                or test the validated contact form below.
-              </p>
+              {settings.editorialEmail ? (
+                <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                  For reader feedback, factual corrections, or guest post pitches, email{' '}
+                  <a
+                    href={`mailto:${settings.editorialEmail}`}
+                    className="font-semibold text-[var(--accent)] underline"
+                  >
+                    {settings.editorialEmail}
+                  </a>{' '}
+                  or validate an inquiry using the demonstration form below.
+                </p>
+              ) : (
+                <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                  Direct editorial email intake is not yet configured in this demonstration environment. Before production launch, set{' '}
+                  <code className="bg-[var(--bg-subtle)] px-1 py-0.5 text-xs">NEXT_PUBLIC_EDITORIAL_EMAIL</code>{' '}
+                  or connect a verified mail endpoint. For editorial standards, see our{' '}
+                  <Link href="/corrections-policy" className="font-semibold text-[var(--accent)] underline">
+                    Corrections Policy
+                  </Link>
+                  .
+                </p>
+              )}
 
               <div className="mt-6">
                 <ContactForm />

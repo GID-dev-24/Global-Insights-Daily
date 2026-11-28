@@ -182,13 +182,23 @@ export function MobileNavControls({
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ink-muted)]">
                 {footerLegalLinks.map((link) => (
                   <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      onClick={() => setMenuOpen(false)}
-                      className="hover:text-[var(--accent)]"
-                    >
-                      {link.label}
-                    </Link>
+                    {link.href.endsWith('.xml') ? (
+                      <a
+                        href={link.href}
+                        onClick={() => setMenuOpen(false)}
+                        className="hover:text-[var(--accent)]"
+                      >
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link
+                        href={link.href}
+                        onClick={() => setMenuOpen(false)}
+                        className="hover:text-[var(--accent)]"
+                      >
+                        {link.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

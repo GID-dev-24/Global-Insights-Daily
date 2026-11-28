@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import { siteSettings } from '@/config/site';
-import type { ArticleDetail, CategoryWithCount } from '@/types/editorial';
+import type {
+  ArticleDetail,
+  CategoryWithCount,
+  SubcategoryWithCount,
+} from '@/types/editorial';
 
 export function buildCanonical(pathname: string): string | undefined {
   if (!siteSettings.siteUrl) return undefined;
@@ -10,16 +14,24 @@ export function buildCanonical(pathname: string): string | undefined {
 }
 
 export function buildSiteMetadata(): Metadata {
+  const otherMeta: Record<string, string> = {};
+  if (siteSettings.adsensePublisherId) {
+    otherMeta['google-adsense-account'] = siteSettings.adsensePublisherId;
+  }
+
   return {
     title: {
       default: `${siteSettings.name} — ${siteSettings.tagline}`,
       template: `%s | ${siteSettings.name}`,
     },
     description: siteSettings.description,
-    robots: {
-      index: false,
-      follow: false,
-    },
+    robots: siteSettings.siteUrl
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
+    verification: siteSettings.googleSiteVerification
+      ? { google: siteSettings.googleSiteVerification }
+      : undefined,
+    other: Object.keys(otherMeta).length > 0 ? otherMeta : undefined,
     openGraph: {
       type: 'website',
       siteName: siteSettings.name,
@@ -60,9 +72,13 @@ export function buildArticleMetadata(article: ArticleDetail): Metadata {
 export function buildCategoryMetadata(category: CategoryWithCount): Metadata {
   const canonical = buildCanonical(`/category/${category.slug}`);
   return {
-    title: `${category.name} News & Analysis`,
+    title: `${category.name} — Articles & Guides`,
     description: category.description,
     alternates: canonical ? { canonical } : undefined,
+    robots:
+      category.articleCount === 0
+        ? { index: false, follow: true }
+        : undefined,
     openGraph: {
       type: 'website',
       title: `${category.name} | ${siteSettings.name}`,
@@ -71,15 +87,47 @@ export function buildCategoryMetadata(category: CategoryWithCount): Metadata {
   };
 }
 
+export function buildSubcategoryMetadata(
+  category: CategoryWithCount,
+  subcategory: SubcategoryWithCount,
+): Metadata {
+  const canonical = buildCanonical(`/category/${category.slug}/${subcategory.slug}`);
+  return {
+    title: `${subcategory.name} — ${category.name}`,
+    description: subcategory.description,
+    alternates: canonical ? { canonical } : undefined,
+    robots:
+      subcategory.articleCount === 0
+        ? { index: false, follow: true }
+        : undefined,
+    openGraph: {
+      type: 'website',
+      title: `${subcategory.name} | ${category.name} | ${siteSettings.name}`,
+      description: subcategory.description,
+    },
+  };
+}
+
+export function buildOrganizationJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: siteSettings.name,
+    description: siteSettings.description,
+    ...(siteSettings.siteUrl ? { url: siteSettings.siteUrl } : {}),
+    ...(siteSettings.editorialEmail ? { email: siteSettings.editorialEmail } : {}),
+  };
+}
+
 export function buildArticleJsonLd(article: ArticleDetail) {
   return {
     '@context': 'https://schema.org',
-    '@type': 'NewsArticle',
+    '@type': 'Article',
     headline: article.title,
     description: article.excerpt,
     datePublished: article.publishedAt,
     dateModified: article.updatedAt ?? article.publishedAt,
-    articleSection: article.category.name,
+    articleSection: `${article.category.name} > ${article.subcategory.name}`,
     author: {
       '@type': 'Person',
       name: article.author.name,

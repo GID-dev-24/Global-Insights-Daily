@@ -3,16 +3,17 @@ import type { Article } from '@/types/editorial';
 const FALLBACK = '/images/fallback-editorial.svg';
 
 export const articlesBatchA: Article[] = [
-  // ================= BUSINESS (4) =================
+  // ================= BUSINESS (4 published) =================
   {
     id: 'art-bus-1',
     slug: 'regional-supply-corridors-reshape-industrial-logistics',
     title: 'How Regional Supply Corridors Are Reshaping Industrial Logistics',
     excerpt:
       'Manufacturers are balancing nearshoring investments with multi-port inventory strategies to reduce transit volatility across key trade corridors.',
-    categorySlug: 'business',
+    categoryId: 'cat-business',
+    subcategoryId: 'sub-business__business-management',
+    authorId: 'auth-claire-bennett',
     tagSlugs: ['supply-chain', 'global-markets', 'data-infrastructure'],
-    authorSlug: 'claire-bennett',
     publishedAt: '2026-11-26T09:00:00Z',
     coverImage: {
       id: 'img-bus-1',
@@ -24,6 +25,7 @@ export const articlesBatchA: Article[] = [
       caption: 'Global freight routing increasingly pairs regional assembly hubs with automated port scheduling.',
     },
     flags: { isFeatured: true, isBreaking: true, isTrending: true, isEditorsPick: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -37,12 +39,12 @@ export const articlesBatchA: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'The transition is visible in quarterly capital expenditure disclosures. Logistics directors report that holding an additional ten to fourteen days of high-variance components in regional bonded warehouses often costs less than emergency air-freight charters when weather or port congestion interrupts ocean schedules.',
+        text: 'The transition is visible in quarterly capital expenditure disclosures. Operations teams note that holding an additional ten to fourteen days of high-variance components in regional bonded warehouses often costs less than emergency air-freight charters when weather or port congestion interrupts ocean schedules.',
       },
       {
         type: 'quote',
         text: 'Resilience is no longer treated as an insurance line item; it has become a core determinant of gross margin stability.',
-        attribution: 'European Logistics Roundtable Briefing, 2026',
+        attribution: 'Editorial Summary on Supply Chain Planning',
       },
       {
         type: 'heading',
@@ -80,9 +82,10 @@ export const articlesBatchA: Article[] = [
     title: 'Why Mid-Sized Manufacturers Are Adopting Modular Energy Contracts',
     excerpt:
       'Fixed-band power agreements paired with on-site battery storage are helping industrial plants stabilize operating expenses through peak tariff windows.',
-    categorySlug: 'business',
+    categoryId: 'cat-business',
+    subcategoryId: 'sub-business__small-business',
+    authorId: 'auth-claire-bennett',
     tagSlugs: ['clean-energy', 'global-markets'],
-    authorSlug: 'claire-bennett',
     publishedAt: '2026-11-23T11:30:00Z',
     coverImage: {
       id: 'img-bus-2',
@@ -93,10 +96,11 @@ export const articlesBatchA: Article[] = [
       height: 800,
     },
     flags: { isTrending: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
-        text: 'Energy volatility used to sit largely outside the control of mid-market factory managers, appearing only as an unpredictable utility surcharge at quarter-end. Today, treasury teams are structuring layered power procurement agreements that combine baseline grid supply with localized storage.',
+        text: 'Energy volatility used to sit largely outside the control of mid-market factory managers, appearing only as an unpredictable utility surcharge at quarter-end. Today, finance teams are structuring layered power procurement agreements that combine baseline grid supply with localized storage.',
       },
       {
         type: 'heading',
@@ -112,11 +116,11 @@ export const articlesBatchA: Article[] = [
         type: 'heading',
         id: 'boardroom-governance-and-payback',
         level: 2,
-        text: 'Boardroom Governance and Payback Horizons',
+        text: 'Governance and Payback Horizons',
       },
       {
         type: 'paragraph',
-        text: 'Chief financial officers evaluate these contracts using conservative five-year payback models. Even without subsidies, predictable power bands simplify multi-year customer pricing bids and strengthen debt-service coverage ratios.',
+        text: 'Financial controllers evaluate these contracts using conservative five-year payback models. Predictable power bands simplify multi-year customer pricing bids and strengthen debt-service coverage ratios.',
       },
     ],
   },
@@ -126,9 +130,10 @@ export const articlesBatchA: Article[] = [
     title: 'The Quiet Reinvention of Corporate Treasury Operations',
     excerpt:
       'Real-time cash positioning and automated foreign-exchange hedging are turning back-office finance teams into strategic operating partners.',
-    categorySlug: 'business',
+    categoryId: 'cat-business',
+    subcategoryId: 'sub-business__finance-investment',
+    authorId: 'auth-claire-bennett',
     tagSlugs: ['global-markets', 'digital-finance'],
-    authorSlug: 'david-okafor',
     publishedAt: '2026-11-18T14:15:00Z',
     coverImage: {
       id: 'img-bus-3',
@@ -139,6 +144,7 @@ export const articlesBatchA: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -172,9 +178,10 @@ export const articlesBatchA: Article[] = [
     title: 'How Independent Retailers Build Profitable Local Loyalty',
     excerpt:
       'Neighborhood merchants are pairing curated inventory with straightforward membership perks rather than margin-eroding seasonal discounting.',
-    categorySlug: 'business',
+    categoryId: 'cat-business',
+    subcategoryId: 'sub-business__entrepreneurship',
+    authorId: 'auth-claire-bennett',
     tagSlugs: ['workplace-culture', 'global-markets'],
-    authorSlug: 'claire-bennett',
     publishedAt: '2026-11-12T08:45:00Z',
     coverImage: {
       id: 'img-bus-4',
@@ -185,6 +192,7 @@ export const articlesBatchA: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -203,16 +211,17 @@ export const articlesBatchA: Article[] = [
     ],
   },
 
-  // ================= TECH (4) =================
+  // ================= TECH (10 published: Technology, Cybersecurity, Cloud, IT Services, AI, Cryptocurrency, Blockchain) =================
   {
     id: 'art-tech-1',
     slug: 'next-generation-packaging-drives-semiconductor-efficiency',
     title: 'How Advanced Chiplet Packaging Is Driving Semiconductor Efficiency',
     excerpt:
       'As single-die scaling grows costlier, modular silicon interconnects are unlocking lower latency and higher thermal efficiency for enterprise compute.',
-    categorySlug: 'tech',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__technology',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['semiconductors', 'data-infrastructure'],
-    authorSlug: 'marcus-chen',
     publishedAt: '2026-11-25T16:00:00Z',
     coverImage: {
       id: 'img-tech-1',
@@ -222,7 +231,8 @@ export const articlesBatchA: Article[] = [
       width: 1200,
       height: 800,
     },
-    flags: { isFeatured: true, isEditorsPick: true },
+    flags: { isFeatured: true, isBreaking: true, isEditorsPick: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -241,7 +251,7 @@ export const articlesBatchA: Article[] = [
       {
         type: 'quote',
         text: 'Packaging has moved from an afterthought at the end of fabrication to the primary architectural canvas for system performance.',
-        attribution: 'Marcus Chen, Chief Technology Correspondent',
+        attribution: 'Editorial Technology Briefing',
       },
       {
         type: 'heading',
@@ -261,9 +271,10 @@ export const articlesBatchA: Article[] = [
     title: 'Zero-Trust Architecture: A Practical Roadmap for Engineering Teams',
     excerpt:
       'Moving beyond perimeter firewalls requires short-lived workload identities, hardware-backed authentication, and continuous policy verification.',
-    categorySlug: 'tech',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__cybersecurity',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['cybersecurity', 'data-infrastructure'],
-    authorSlug: 'marcus-chen',
     publishedAt: '2026-11-21T10:20:00Z',
     coverImage: {
       id: 'img-tech-2',
@@ -274,6 +285,7 @@ export const articlesBatchA: Article[] = [
       height: 800,
     },
     flags: { isBreaking: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -305,9 +317,10 @@ export const articlesBatchA: Article[] = [
     title: 'Data Center Cooling Shifts Toward Direct-to-Chip Liquid Loops',
     excerpt:
       'High-density compute racks are outgrowing traditional air conditioning, prompting operators to adopt closed-loop heat recovery.',
-    categorySlug: 'tech',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__cloud-computing',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['data-infrastructure', 'clean-energy'],
-    authorSlug: 'marcus-chen',
     publishedAt: '2026-11-16T09:10:00Z',
     coverImage: {
       id: 'img-tech-2',
@@ -318,6 +331,7 @@ export const articlesBatchA: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -341,9 +355,10 @@ export const articlesBatchA: Article[] = [
     title: 'How Open Observability Standards Matured Across Cloud Platforms',
     excerpt:
       'Unified tracing, metrics, and log schemas are reducing vendor lock-in while helping reliability engineers diagnose latency spikes faster.',
-    categorySlug: 'tech',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__it-services',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['data-infrastructure', 'cybersecurity'],
-    authorSlug: 'marcus-chen',
     publishedAt: '2026-11-09T13:00:00Z',
     coverImage: {
       id: 'img-tech-1',
@@ -354,6 +369,7 @@ export const articlesBatchA: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -371,17 +387,16 @@ export const articlesBatchA: Article[] = [
       },
     ],
   },
-
-  // ================= ARTIFICIAL INTELLIGENCE (3) =================
   {
     id: 'art-ai-1',
     slug: 'enterprise-ai-shifts-from-chat-pilots-to-verified-workflows',
     title: 'How Enterprise AI Is Moving From Chat Pilots to Verified Workflows',
     excerpt:
       'Organizations are trading open-ended demos for tightly scoped retrieval pipelines, human review checkpoints, and measurable accuracy benchmarks.',
-    categorySlug: 'artificial-intelligence',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__artificial-intelligence',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['machine-learning', 'data-infrastructure'],
-    authorSlug: 'marcus-chen',
     publishedAt: '2026-11-24T12:00:00Z',
     coverImage: {
       id: 'img-ai-1',
@@ -392,6 +407,7 @@ export const articlesBatchA: Article[] = [
       height: 800,
     },
     flags: { isFeatured: true, isTrending: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -425,9 +441,10 @@ export const articlesBatchA: Article[] = [
     title: 'Why Data Provenance Anchors Responsible AI Governance',
     excerpt:
       'Clear lineage records for training corpora and retrieval indices are becoming essential for legal compliance and customer trust.',
-    categorySlug: 'artificial-intelligence',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__artificial-intelligence',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['machine-learning', 'public-policy'],
-    authorSlug: 'marcus-chen',
     publishedAt: '2026-11-19T15:30:00Z',
     coverImage: {
       id: 'img-ai-2',
@@ -438,6 +455,7 @@ export const articlesBatchA: Article[] = [
       height: 800,
     },
     flags: { isEditorsPick: true },
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -460,20 +478,22 @@ export const articlesBatchA: Article[] = [
     slug: 'synthetic-data-benchmarks-and-clinical-research-validation',
     title: 'Synthetic Data Benchmarks in Clinical Research Validation',
     excerpt:
-      'Biomedical teams are exploring privacy-preserving synthetic cohorts to stress-test diagnostic algorithms before hospital trials.',
-    categorySlug: 'artificial-intelligence',
+      'Biomedical teams are exploring privacy-preserving synthetic cohorts to stress-test diagnostic software pipelines before hospital trials.',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__data-science',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['machine-learning', 'preventive-care'],
-    authorSlug: 'sophia-alvarez',
     publishedAt: '2026-11-11T10:00:00Z',
     coverImage: {
       id: 'img-ai-1',
       url: '/images/articles/artificial-intelligence-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Automated laboratory instrumentation for medical modeling',
+      alt: 'Automated laboratory instrumentation for data modeling',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -491,17 +511,16 @@ export const articlesBatchA: Article[] = [
       },
     ],
   },
-
-  // ================= CRYPTO (3) =================
   {
     id: 'art-crypto-1',
     slug: 'fixed-price-execution-in-institutional-digital-asset-desks',
     title: 'Fixed-Price Execution Gains Ground on Institutional Digital Asset Desks',
     excerpt:
       'Treasury managers executing block digital-asset transfers increasingly favor request-for-quote desks over fragmented public order books.',
-    categorySlug: 'crypto',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__cryptocurrency',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['digital-finance', 'global-markets'],
-    authorSlug: 'david-okafor',
     publishedAt: '2026-11-22T11:00:00Z',
     coverImage: {
       id: 'img-crypto-1',
@@ -511,7 +530,8 @@ export const articlesBatchA: Article[] = [
       width: 1200,
       height: 800,
     },
-    flags: { isFeatured: true },
+    flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -535,19 +555,21 @@ export const articlesBatchA: Article[] = [
     title: 'Tokenized Treasury Bills and the Evolution of Cross-Border Settlement',
     excerpt:
       'Pilot programs at clearing institutions examine whether programmable ledgers can compress multi-day settlement windows.',
-    categorySlug: 'crypto',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__blockchain-web3',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['digital-finance', 'public-policy'],
-    authorSlug: 'david-okafor',
     publishedAt: '2026-11-15T13:40:00Z',
     coverImage: {
       id: 'img-crypto-2',
       url: '/images/articles/tech-2.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Optical network cables representing modern settlement infrastructure',
+      alt: 'Server infrastructure supporting digital settlement pilots',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -571,9 +593,10 @@ export const articlesBatchA: Article[] = [
     title: 'Hardware Key Management Standards for Digital Custodians',
     excerpt:
       'Multi-party computation and geographically distributed quorum policies reduce single points of failure in institutional key custody.',
-    categorySlug: 'crypto',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__cryptocurrency',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['cybersecurity', 'digital-finance'],
-    authorSlug: 'david-okafor',
     publishedAt: '2026-11-06T09:30:00Z',
     coverImage: {
       id: 'img-crypto-1',
@@ -584,6 +607,7 @@ export const articlesBatchA: Article[] = [
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -602,30 +626,33 @@ export const articlesBatchA: Article[] = [
     ],
   },
 
-  // ================= NEWS (4) =================
+  // ================= MIGRATED FROM REMOVED NEWS CATEGORY =================
   {
     id: 'art-news-1',
     slug: 'municipal-water-grids-turn-to-acoustic-leak-sensors',
     title: 'How Municipal Water Utilities Use Acoustic Sensors to Cut Grid Losses',
     excerpt:
       'Aging urban pipe networks are deploying low-power listening nodes to pinpoint subterranean leaks weeks before street surfaces buckle.',
-    categorySlug: 'news',
+    categoryId: 'cat-tech',
+    subcategoryId: 'sub-tech__technology',
+    authorId: 'auth-marcus-chen',
     tagSlugs: ['public-policy', 'urban-planning'],
-    authorSlug: 'julian-ward',
     publishedAt: '2026-11-26T07:30:00Z',
     coverImage: {
       id: 'img-news-1',
       url: '/images/articles/news-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Urban civic infrastructure and newspaper journalism archives',
+      alt: 'Civic architecture overseeing municipal infrastructure planning',
       width: 1200,
       height: 800,
     },
-    flags: { isBreaking: true, isTrending: true },
+    flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed News category; verify municipal utility figures before re-publishing under Tech.',
     content: [
       {
         type: 'paragraph',
-        text: 'In older metropolitan districts, utilities routinely lose fifteen to twenty-five percent of treated drinking water through unseen hairline fractures underground. Continuous acoustic monitoring is changing maintenance from reactive excavation to targeted repair.',
+        text: 'In older metropolitan districts, utilities routinely evaluate acoustic monitoring to detect hairline pipe fractures underground before major street excavation becomes necessary.',
       },
       {
         type: 'heading',
@@ -635,17 +662,7 @@ export const articlesBatchA: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Magnetic valve sensors record pipe vibration frequencies between two and four in the morning, when ambient traffic noise drops and pressurized leaks stand out clearly on spectral logs.',
-      },
-      {
-        type: 'heading',
-        id: 'budget-savings-for-mid-sized-cities',
-        level: 2,
-        text: 'Budget Savings for Mid-Sized Cities',
-      },
-      {
-        type: 'paragraph',
-        text: 'Public works departments report that preventing a single winter main break often offsets the annual deployment cost of an entire neighborhood sensor cluster.',
+        text: 'Magnetic valve sensors record pipe vibration frequencies during off-peak overnight hours when ambient traffic noise drops.',
       },
     ],
   },
@@ -655,19 +672,22 @@ export const articlesBatchA: Article[] = [
     title: 'Regional Rail Modernization Targets Cross-Border Freight Bottlenecks',
     excerpt:
       'Signaling upgrades and standardized locomotive power systems aim to shift short-haul cargo from congested highways back onto rail.',
-    categorySlug: 'news',
+    categoryId: 'cat-business',
+    subcategoryId: 'sub-business__business-management',
+    authorId: 'auth-claire-bennett',
     tagSlugs: ['public-policy', 'supply-chain'],
-    authorSlug: 'henrik-lindqvist',
     publishedAt: '2026-11-20T08:15:00Z',
     coverImage: {
       id: 'img-news-2',
       url: '/images/articles/real-estate-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Civic parliament and public policy building facade',
+      alt: 'Urban logistics and transit infrastructure',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed News category; awaiting editorial review for Business logistics assignment.',
     content: [
       {
         type: 'paragraph',
@@ -681,7 +701,7 @@ export const articlesBatchA: Article[] = [
       },
       {
         type: 'paragraph',
-        text: 'Faster crane turnarounds at inland rail terminals allow shippers to treat rail as a dependable schedule option for routes under six hundred kilometers.',
+        text: 'Faster crane turnarounds at inland rail terminals allow shippers to treat rail as a dependable schedule option for regional routes.',
       },
     ],
   },
@@ -691,19 +711,21 @@ export const articlesBatchA: Article[] = [
     title: 'Public Libraries Expand Civic Digital Archive Initiatives',
     excerpt:
       'Municipal archives are digitizing century-old local newspapers, zoning maps, and oral histories for free public research.',
-    categorySlug: 'news',
+    categoryId: 'cat-education',
+    subcategoryId: 'sub-education__student-resources',
+    authorId: 'auth-priya-nair',
     tagSlugs: ['public-policy', 'higher-education'],
-    authorSlug: 'julian-ward',
     publishedAt: '2026-11-14T10:45:00Z',
     coverImage: {
-      id: 'img-news-1',
-      url: '/images/articles/news-1.jpg',
+      id: 'img-news-3',
+      url: '/images/articles/education-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Historic print press and municipal newspaper collection',
+      alt: 'University and municipal library archive stacks',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'published',
     content: [
       {
         type: 'paragraph',
@@ -727,19 +749,22 @@ export const articlesBatchA: Article[] = [
     title: 'Coastal Ports Invest in High-Voltage Shore Power Interconnects',
     excerpt:
       'Plug-in berth infrastructure lets docked cargo vessels shut down auxiliary diesel engines while loading and unloading.',
-    categorySlug: 'news',
+    categoryId: 'cat-business',
+    subcategoryId: 'sub-business__business-management',
+    authorId: 'auth-claire-bennett',
     tagSlugs: ['clean-energy', 'urban-planning'],
-    authorSlug: 'claire-bennett',
     publishedAt: '2026-11-05T12:20:00Z',
     coverImage: {
-      id: 'img-news-2',
-      url: '/images/articles/real-estate-1.jpg',
+      id: 'img-news-4',
+      url: '/images/articles/business-1.jpg',
       fallbackUrl: FALLBACK,
-      alt: 'Civic institutional waterfront planning',
+      alt: 'Coastal commercial district and port planning',
       width: 1200,
       height: 800,
     },
     flags: {},
+    editorialStatus: 'needs_review',
+    reviewNote: 'Archived from removed News category; awaiting editorial review.',
     content: [
       {
         type: 'paragraph',

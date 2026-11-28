@@ -249,7 +249,7 @@ const SAMPLE_PATHS = [
   '/guides/technical-apprenticeships',
   '/privacy-policy',
   '/terms',
-  '/sitemap',
+  '/search',
 ];
 
 function escapeXml(value: string): string {

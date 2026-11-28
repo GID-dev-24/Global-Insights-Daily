@@ -1,0 +1,35 @@
+import { NextResponse } from 'next/server';
+import { siteSettings } from '@/config/site';
+
+function formatPublisherRecord(rawId: string): string | null {
+  const trimmed = rawId.trim();
+  if (!trimmed) return null;
+  // AdSense account IDs may be supplied as ca-pub-XXXX or pub-XXXX; ads.txt requires pub-XXXX
+  const normalized = trimmed.startsWith('ca-') ? trimmed.slice(3) : trimmed;
+  if (!/^pub-\d{10,20}$/.test(normalized)) {
+    return null;
+  }
+  return `google.com, ${normalized}, DIRECT, f08c47fec0942fa0`;
+}
+
+export function GET() {
+  const record = siteSettings.adsensePublisherId
+    ? formatPublisherRecord(siteSettings.adsensePublisherId)
+    : null;
+
+  const body = record
+    ? `${record}\n`
+    : [
+        '# Global Insight Daily — ads.txt',
+        '# Publisher record pending: configure NEXT_PUBLIC_ADSENSE_PUBLISHER_ID in environment settings.',
+        '# Format once configured: google.com, pub-ACTUAL_PUBLISHER_ID, DIRECT, f08c47fec0942fa0',
+      ].join('\n') + '\n';
+
+  return new NextResponse(body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
+}

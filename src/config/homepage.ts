@@ -3,7 +3,7 @@ import type { HomepageSectionConfig } from '@/types/editorial';
 export const homepageSections: {
   row1Main: HomepageSectionConfig[];
   row1Sidebar: HomepageSectionConfig[];
-  aiBand: HomepageSectionConfig;
+  techBand: HomepageSectionConfig;
   row2Main: HomepageSectionConfig[];
   row2Sidebar: HomepageSectionConfig[];
   additionalCoverageCategories: string[];
@@ -18,12 +18,12 @@ export const homepageSections: {
       viewAllHref: '/category/business',
     },
     {
-      id: 'celebrity-section',
-      title: 'Celebrity',
-      categorySlug: 'celebrity',
+      id: 'digital-marketing-section',
+      title: 'Digital Marketing',
+      categorySlug: 'digital-marketing',
       variant: 'feature-plus-grid',
       limit: 5,
-      viewAllHref: '/category/celebrity',
+      viewAllHref: '/category/digital-marketing',
     },
   ],
   row1Sidebar: [
@@ -42,30 +42,30 @@ export const homepageSections: {
       viewAllHref: '/category/sports',
     },
   ],
-  aiBand: {
-    id: 'ai-band',
-    title: 'Artificial Intelligence',
-    categorySlug: 'artificial-intelligence',
+  techBand: {
+    id: 'tech-band',
+    title: 'Tech',
+    categorySlug: 'tech',
     variant: 'overlay-pair',
     limit: 2,
-    viewAllHref: '/category/artificial-intelligence',
+    viewAllHref: '/category/tech',
   },
   row2Main: [
     {
-      id: 'entertainment-section',
-      title: 'Entertainment',
-      categorySlug: 'entertainment',
+      id: 'real-estate-section',
+      title: 'Real Estate',
+      categorySlug: 'real-estate',
       variant: 'split-feature-list',
       limit: 5,
-      viewAllHref: '/category/entertainment',
+      viewAllHref: '/category/real-estate',
     },
     {
-      id: 'tech-section',
-      title: 'Tech',
-      categorySlug: 'tech',
+      id: 'food-recipe-section',
+      title: 'Food & Recipe',
+      categorySlug: 'food-recipe',
       variant: 'wide-plus-three',
       limit: 4,
-      viewAllHref: '/category/tech',
+      viewAllHref: '/category/food-recipe',
     },
   ],
   row2Sidebar: [
@@ -79,13 +79,9 @@ export const homepageSections: {
     },
   ],
   additionalCoverageCategories: [
-    'crypto',
-    'gaming',
-    'education',
+    'lifestyle',
     'health',
-    'biography',
     'travel',
-    'real-estate',
-    'blog',
+    'education',
   ],
 };

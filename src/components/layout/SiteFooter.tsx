@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CompactHorizontalCard, RankedListCard } from '@/components/articles/ArticleCard';
 import { BackToTopButton } from '@/components/ui/BackToTopButton';
+import { CookieConsentBanner } from '@/components/layout/CookieConsentBanner';
 import { footerLegalLinks, toolNavLinks } from '@/config/navigation';
 import {
   getCategories,
@@ -32,13 +33,24 @@ export async function SiteFooter() {
               {settings.demoNotice}
             </p>
             <p className="mt-3 text-[13px] text-neutral-300">
-              Editorial desk:{' '}
-              <Link
-                href="/contact-us"
-                className="font-medium text-white underline decoration-[var(--accent)] underline-offset-4 hover:text-neutral-200"
-              >
-                {settings.editorialEmail}
-              </Link>
+              {settings.editorialEmail ? (
+                <>
+                  Editorial desk:{' '}
+                  <a
+                    href={`mailto:${settings.editorialEmail}`}
+                    className="font-medium text-white underline decoration-[var(--accent)] underline-offset-4 hover:text-neutral-200"
+                  >
+                    {settings.editorialEmail}
+                  </a>
+                </>
+              ) : (
+                <Link
+                  href="/contact-us"
+                  className="font-medium text-white underline decoration-[var(--accent)] underline-offset-4 hover:text-neutral-200"
+                >
+                  Contact Editorial Desk &raquo;
+                </Link>
+              )}
             </p>
           </div>
 
@@ -126,9 +138,15 @@ export async function SiteFooter() {
             <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
               {footerLegalLinks.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="transition-colors hover:text-white">
-                    {link.label}
-                  </Link>
+                  {link.href.endsWith('.xml') ? (
+                    <a href={link.href} className="transition-colors hover:text-white">
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link href={link.href} className="transition-colors hover:text-white">
+                      {link.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
@@ -136,6 +154,9 @@ export async function SiteFooter() {
         </div>
       </div>
 
+      <CookieConsentBanner
+        adsEnabled={Boolean(settings.adsensePublisherId) && settings.adsenseConsentReady}
+      />
       <BackToTopButton />
     </footer>
   );

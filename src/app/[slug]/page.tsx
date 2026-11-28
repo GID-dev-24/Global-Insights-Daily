@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AdSlot } from '@/components/ads/AdSlot';
 import { ArticleContent } from '@/components/articles/ArticleContent';
 import { FeatureArticleCard } from '@/components/articles/ArticleCard';
 import { ShareActions } from '@/components/articles/ShareActions';
@@ -71,8 +72,14 @@ export default async function ArticleDetailPage({ params }: PageProps) {
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: 'Home', path: '/' },
     { name: article.category.name, path: `/category/${article.category.slug}` },
+    {
+      name: article.subcategory.name,
+      path: `/category/${article.category.slug}/${article.subcategory.slug}`,
+    },
     { name: article.title, path: `/${article.slug}` },
   ]);
+
+  const isSubstantive = article.wordCount >= 180;
 
   return (
     <>
@@ -95,12 +102,22 @@ export default async function ArticleDetailPage({ params }: PageProps) {
                 items={[
                   { label: 'Home', href: '/' },
                   { label: article.category.name, href: `/category/${article.category.slug}` },
+                  {
+                    label: article.subcategory.name,
+                    href: `/category/${article.category.slug}/${article.subcategory.slug}`,
+                  },
                   { label: article.title },
                 ]}
               />
 
-              <div className="mb-3">
+              <div className="mb-3 flex flex-wrap items-center gap-2">
                 <CategoryBadge name={article.category.name} slug={article.category.slug} />
+                <Link
+                  href={`/category/${article.category.slug}/${article.subcategory.slug}`}
+                  className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  {article.subcategory.name}
+                </Link>
               </div>
 
               <h1 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-[var(--ink-primary)] sm:text-[34px]">
@@ -149,6 +166,10 @@ export default async function ArticleDetailPage({ params }: PageProps) {
 
               <ArticleContent blocks={article.content} />
 
+              {isSubstantive ? (
+                <AdSlot id={`article-inline-${article.slug}`} placement="article-inline" />
+              ) : null}
+
               {article.tags.length > 0 ? (
                 <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-5">
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
@@ -174,21 +195,23 @@ export default async function ArticleDetailPage({ params }: PageProps) {
               >
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-[var(--border-strong)] bg-white">
                   <EditorialImage
-                    asset={article.author.avatar}
+                    asset={article.author.profileImage}
                     sizes="64px"
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                    {article.author.role}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
+                      {article.author.role}
+                    </p>
+                  </div>
                   <h2 className="font-display text-base font-bold text-[var(--ink-primary)]">
                     <Link href={`/author/${article.author.slug}`} className="hover:text-[var(--accent)]">
                       {article.author.name}
                     </Link>
                   </h2>
                   <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
-                    {article.author.bio}
+                    {article.author.biography}
                   </p>
                 </div>
               </section>
@@ -247,6 +270,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
             </article>
 
             <div className="space-y-6 lg:col-span-4">
+              <AdSlot id={`article-sidebar-${article.slug}`} placement="article-sidebar" />
               <TrendingWidget articles={trending} title="Trending Now" />
               <CategoryDirectoryWidget
                 categories={categories}

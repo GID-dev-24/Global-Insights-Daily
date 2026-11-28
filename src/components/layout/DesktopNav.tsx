@@ -53,17 +53,31 @@ export function DesktopNav() {
               }}
             >
               <div className="flex items-center">
-                <Link
-                  href={item.href}
-                  onClick={() => setOpenDropdown(null)}
-                  className={`relative inline-flex h-[50px] items-center whitespace-nowrap px-1.5 xl:px-2.5 text-[10.5px] xl:text-[11.5px] font-bold uppercase tracking-wider transition-colors ${
-                    active
-                      ? 'bg-[var(--accent)] text-white'
-                      : 'text-neutral-100 hover:bg-[#2c2e34] hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </Link>
+                {item.href.endsWith('.xml') ? (
+                  <a
+                    href={item.href}
+                    onClick={() => setOpenDropdown(null)}
+                    className={`relative inline-flex h-[50px] items-center whitespace-nowrap px-1.5 xl:px-2.5 text-[10.5px] xl:text-[11.5px] font-bold uppercase tracking-wider transition-colors ${
+                      active
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'text-neutral-100 hover:bg-[#2c2e34] hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link
+                    href={item.href}
+                    onClick={() => setOpenDropdown(null)}
+                    className={`relative inline-flex h-[50px] items-center whitespace-nowrap px-1.5 xl:px-2.5 text-[10.5px] xl:text-[11.5px] font-bold uppercase tracking-wider transition-colors ${
+                      active
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'text-neutral-100 hover:bg-[#2c2e34] hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                )}
                 {hasChildren ? (
                   <button
                     type="button"
@@ -88,7 +102,13 @@ export function DesktopNav() {
                 <div
                   role="menu"
                   aria-label={`${item.label} submenu`}
-                  className="absolute left-0 top-full z-50 min-w-[220px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-1.5 shadow-lg"
+                  className={`absolute top-full z-50 border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 shadow-lg ${
+                    item.id === 'tools' || item.id === 'more' ? 'right-0' : 'left-0'
+                  } ${
+                    item.children.length > 7
+                      ? 'grid w-[460px] grid-cols-2 gap-x-2'
+                      : 'min-w-[230px]'
+                  }`}
                 >
                   {item.children.map((child) => (
                     <Link
@@ -96,7 +116,7 @@ export function DesktopNav() {
                       href={child.href}
                       role="menuitem"
                       onClick={() => setOpenDropdown(null)}
-                      className="block px-4 py-2 text-[13px] font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+                      className="block px-4 py-1.5 text-[12.5px] font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
                     >
                       {child.label}
                     </Link>

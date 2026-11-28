@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AdSlot } from '@/components/ads/AdSlot';
 import { CategoryArchiveClient } from '@/components/articles/CategoryArchiveClient';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -80,6 +82,28 @@ export default async function CategoryArchivePage({ params }: PageProps) {
                 <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
                   {category.description}
                 </p>
+
+                {category.subcategories.length > 0 ? (
+                  <div className="mt-4 border-t border-[var(--border-hairline)] pt-4">
+                    <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                      Subcategories ({category.subcategories.length})
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {category.subcategories.map((sub) => (
+                        <Link
+                          key={sub.id}
+                          href={`/category/${category.slug}/${sub.slug}`}
+                          className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                        >
+                          {sub.name}{' '}
+                          <span className="text-[10px] text-[var(--ink-muted)] tabular-nums">
+                            ({sub.articleCount})
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </header>
 
               <CategoryArchiveClient
@@ -89,6 +113,7 @@ export default async function CategoryArchivePage({ params }: PageProps) {
             </div>
 
             <div className="space-y-6 lg:col-span-4">
+              <AdSlot id={`category-sidebar-${category.slug}`} placement="category-sidebar" />
               <TrendingWidget articles={trending} title="Trending Now" />
               <CategoryDirectoryWidget
                 categories={allCategories}

@@ -14,9 +14,10 @@ import {
 } from '@/lib/content/repository';
 
 export const metadata: Metadata = {
-  title: 'Free Editorial & SEO Tools',
+  title: 'Free Editorial & SEO Tools (Demo)',
   description:
-    'Browser-based SEO demonstration tools including Free DA PA Checker, Google Index Checker, Website Traffic Checker, and XML Sitemap Generator.',
+    'Demonstration SEO utilities including Free DA PA Checker, Google Index Checker, Website Traffic Checker, and XML Sitemap Generator.',
+  robots: { index: false, follow: false },
 };
 
 export default async function ToolsHubPage() {

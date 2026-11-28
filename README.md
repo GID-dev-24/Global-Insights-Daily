@@ -15,7 +15,7 @@ A complete, responsive, interactive digital editorial magazine and SEO utilities
   - `/author/[slug]` & `/tag/[slug]` — Author profiles and topic tag archives
   - `/search?q=` — Local full-text search across titles, excerpts, categories, tags, and authors
   - `/write-for-us` — Contributor guidelines, accepted topics across all 17 categories, 4-step editorial review process, and accessible pitch submission form with `.pdf`/`.docx` validation (demo-only)
-  - `/about-us`, `/contact-us`, `/privacy-policy`, `/terms`, `/sitemap`, `/sitemap.xml`, `/robots.txt`, and custom `not-found.tsx`
+  - `/about-us`, `/contact-us`, `/privacy-policy`, `/terms`, `/sitemap.xml`, `/robots.txt`, and custom `not-found.tsx`
 - **Free SEO Tools Hub (`/tools`)**:
   - `/tools/da-pa-checker` — Single & bulk URL checker for simulated Domain Authority, Page Authority, Spam Score, and referring domains with CSV export
   - `/tools/google-index-checker` — Bulk URL index status simulator with Total/Indexed/Not Indexed summary and CSV export
