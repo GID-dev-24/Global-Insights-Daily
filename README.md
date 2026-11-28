@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Global Insight Daily
+
+A complete, responsive, interactive digital editorial magazine and SEO utilities platform built with **Next.js 16 (App Router + Cache Components)**, **React 19**, **TypeScript**, and **Tailwind CSS v4**.
+
+## Features
+
+- **Editorial Magazine Homepage (`/`)**:
+  - Top utility bar with date and interactive **Breaking News** ticker (previous, next, and pause/resume controls)
+  - Desktop navigation with category dropdowns (`Business`, `Entertainment`, `Tech`, `Fashion`, `News`, `Tools`, `More`), prominent **Write for Us** CTA, and bottom-aligned header search bar with quick-topic links and live suggestions
+  - Responsive mobile navigation drawer with search, primary links, SEO tools, and section directory
+  - Asymmetric 4-story Featured Grid, reusable configuration-driven `CategorySection` layouts across all **17 editorial categories**, **Trending Now** sidebar, interactive **Sports** carousel, **Latest Posts** with Load More, **Fashion** sidebar, **Categories** directory with dynamic counts, and an 8-section *Across the Desk* digest
+- **Full Editorial Routes**:
+  - `/[slug]` — Article detail template with structured content blocks, automatic reading time, anchor table of contents, topic tags, share links + copy-link button, author biography, previous/next navigation, and related articles
+  - `/category/[slug]` — Reusable category archive for all 17 categories with newest/oldest sorting and Load More
+  - `/author/[slug]` & `/tag/[slug]` — Author profiles and topic tag archives
+  - `/search?q=` — Local full-text search across titles, excerpts, categories, tags, and authors
+  - `/write-for-us` — Contributor guidelines, accepted topics across all 17 categories, 4-step editorial review process, and accessible pitch submission form with `.pdf`/`.docx` validation (demo-only)
+  - `/about-us`, `/contact-us`, `/privacy-policy`, `/terms`, `/sitemap`, `/sitemap.xml`, `/robots.txt`, and custom `not-found.tsx`
+- **Free SEO Tools Hub (`/tools`)**:
+  - `/tools/da-pa-checker` — Single & bulk URL checker for simulated Domain Authority, Page Authority, Spam Score, and referring domains with CSV export
+  - `/tools/google-index-checker` — Bulk URL index status simulator with Total/Indexed/Not Indexed summary and CSV export
+  - `/tools/website-traffic-checker` — Deterministic monthly visitor estimates, organic vs. paid traffic, traffic sources, top countries, and 6-month trend chart
+  - `/tools/xml-sitemap-generator` — Local standards-compliant `sitemap.xml` preview, copy, and download with configurable change frequency, priority, and page limits
+
+## Tech Stack
+
+- **Framework**: Next.js `16.4.6` (App Router, Turbopack, `cacheComponents: true`, `partialPrefetching: true`)
+- **UI & Styling**: React `19.3.0`, TypeScript (strict), Tailwind CSS `v4`, self-hosted **Poppins** font via `next/font/local`
+- **Media**: Local 3:2 editorial imagery under `public/images/articles/` (documented in `IMAGE_CREDITS.md`)
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Quality Checks & Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx eslint .
+npx tsc --noEmit
+npm run build
+```
 
-## Learn More
+### Automated Smoke Tests
 
-To learn more about Next.js, take a look at the following resources:
+From `web/` (with Playwright installed in workspace dependencies):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run build
+node tests/smoke.mjs
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project Structure
 
-## Deploy on Vercel
+- `src/app/` — App Router pages, metadata, `sitemap.ts`, `robots.ts`, and `not-found.tsx`
+- `src/components/` — Reusable UI primitives (`ui/`), header/footer/navigation (`layout/`), homepage blocks (`home/`), configurable `CategorySection` (`sections/`), article cards & reader (`articles/`), sidebar widgets (`sidebar/`), search (`search/`), and SEO tools (`tools/`)
+- `src/config/` — Site settings, navigation config, and homepage layout config
+- `src/content/` — Centralized typed datasets (17 categories, 8 authors, 24 tags, 54 editorial articles, Write for Us copy, and SEO tools catalog)
+- `src/lib/content/` — CMS-ready asynchronous repository (`repository.ts`) using `'use cache'` + React `cache()`
+- `src/lib/tools/` — Deterministic mock SEO service & CSV/XML generators (`seoService.ts`)
+- `src/lib/seo/` — Metadata and JSON-LD structured data helpers (`NewsArticle`, `BreadcrumbList`)
+- `src/types/` — TypeScript domain interfaces (`editorial.ts`, `tools.ts`)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Future CMS & API Integration
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Sanity CMS**: Replace the local dataset lookups inside `src/lib/content/repository.ts` with Sanity GROQ queries returning the existing domain interfaces (`ArticleSummary`, `ArticleDetail`, `CategoryWithCount`, `Author`, `Tag`, `WriteForUsPageContent`), map Portable Text to `ContentBlock[]`, and add `cdn.sanity.io` to `images.remotePatterns` in `next.config.ts`.
+- **Live SEO APIs**: Replace the deterministic functions in `src/lib/tools/seoService.ts` with server-side API adapters without modifying any UI components.
+- **Production Indexing**: Set `NEXT_PUBLIC_SITE_URL` in production to activate canonical URLs and enable indexing in `src/app/robots.ts`.

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" fill="none">
+  <rect width="1200" height="800" fill="#1F2024"/>
+  <rect x="48" y="48" width="1104" height="704" stroke="#32343B" stroke-width="2"/>
+  <rect x="48" y="48" width="160" height="8" fill="#B91C1C"/>
+  <text x="600" y="380" text-anchor="middle" fill="#FFFFFF" font-family="Georgia, serif" font-size="44" font-weight="700" letter-spacing="2">GLOBAL INSIGHT DAILY</text>
+  <text x="600" y="430" text-anchor="middle" fill="#9CA3AF" font-family="Arial, sans-serif" font-size="18" letter-spacing="6">EDITORIAL PHOTOGRAPHY ARCHIVE</text>
+</svg>

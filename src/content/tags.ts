@@ -1,0 +1,28 @@
+import type { Tag } from '@/types/editorial';
+
+export const tags: Tag[] = [
+  { id: 'tag-global-markets', slug: 'global-markets', name: 'Global Markets' },
+  { id: 'tag-supply-chain', slug: 'supply-chain', name: 'Supply Chain' },
+  { id: 'tag-machine-learning', slug: 'machine-learning', name: 'Machine Learning' },
+  { id: 'tag-semiconductors', slug: 'semiconductors', name: 'Semiconductors' },
+  { id: 'tag-cybersecurity', slug: 'cybersecurity', name: 'Cybersecurity' },
+  { id: 'tag-urban-planning', slug: 'urban-planning', name: 'Urban Planning' },
+  { id: 'tag-sustainable-design', slug: 'sustainable-design', name: 'Sustainable Design' },
+  { id: 'tag-public-policy', slug: 'public-policy', name: 'Public Policy' },
+  { id: 'tag-preventive-care', slug: 'preventive-care', name: 'Preventive Care' },
+  { id: 'tag-digital-finance', slug: 'digital-finance', name: 'Digital Finance' },
+  { id: 'tag-streaming-media', slug: 'streaming-media', name: 'Streaming Media' },
+  { id: 'tag-clean-energy', slug: 'clean-energy', name: 'Clean Energy' },
+  { id: 'tag-workplace-culture', slug: 'workplace-culture', name: 'Workplace Culture' },
+  { id: 'tag-higher-education', slug: 'higher-education', name: 'Higher Education' },
+  { id: 'tag-craftsmanship', slug: 'craftsmanship', name: 'Craftsmanship' },
+  { id: 'tag-architecture', slug: 'architecture', name: 'Architecture' },
+  { id: 'tag-wellness', slug: 'wellness', name: 'Wellness' },
+  { id: 'tag-esports', slug: 'esports', name: 'Esports' },
+  { id: 'tag-longform-profile', slug: 'longform-profile', name: 'Longform Profile' },
+  { id: 'tag-slow-travel', slug: 'slow-travel', name: 'Slow Travel' },
+  { id: 'tag-independent-film', slug: 'independent-film', name: 'Independent Film' },
+  { id: 'tag-editorial-notes', slug: 'editorial-notes', name: 'Editorial Notes' },
+  { id: 'tag-data-infrastructure', slug: 'data-infrastructure', name: 'Data Infrastructure' },
+  { id: 'tag-athletic-science', slug: 'athletic-science', name: 'Athletic Science' },
+];
