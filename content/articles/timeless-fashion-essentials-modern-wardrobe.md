@@ -4,7 +4,7 @@ slug: timeless-fashion-essentials-modern-wardrobe
 title: 7 Timeless Fashion Essentials for a Modern Wardrobe
 excerpt: Discover seven timeless fashion essentials that help you build a
   stylish, versatile, and sustainable wardrobe for every occasion.
-editorialStatus: draft
+editorialStatus: published
 category: cat-fashion
 subcategory: sub-fashion__fashion-trends
 author: auth-elena-rostova
