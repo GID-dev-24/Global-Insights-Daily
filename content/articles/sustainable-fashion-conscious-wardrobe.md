@@ -15,7 +15,7 @@ updatedAt: 30/11/2026
 coverImage:
   id: fas-125
   url: /images/articles/alyssa-strohmann-TS--uNw-JqE-unsplash.jpg
-  alt: "233"
+  alt: Sustainable clothing made from natural fabrics in a conscious wardrobe
   width: 1200
   height: 800
   caption: Versatile wardrobe essentials for everyday styling.
