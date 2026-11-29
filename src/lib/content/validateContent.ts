@@ -198,6 +198,13 @@ export function validateContentCatalog(): ContentValidationResult {
       errors,
     );
 
+    if (Number.isNaN(new Date(article.publishedAt).getTime())) {
+      errors.push(`Article ${article.id} has invalid publishedAt date: ${article.publishedAt}`);
+    }
+    if (article.updatedAt && Number.isNaN(new Date(article.updatedAt).getTime())) {
+      errors.push(`Article ${article.id} has invalid updatedAt date: ${article.updatedAt}`);
+    }
+
     if (article.content.length === 0) {
       errors.push(`Article ${article.id} has empty content blocks.`);
     }

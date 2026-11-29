@@ -6,6 +6,17 @@ import {
   getSiteSettings,
 } from '@/lib/content/repository';
 
+function toSafeLastModified(primary?: string, fallback?: string): Date {
+  for (const candidate of [primary, fallback]) {
+    if (!candidate) continue;
+    const parsed = new Date(candidate);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed;
+    }
+  }
+  return new Date('2026-11-28T00:00:00Z');
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [settings, articles, categories, authors] = await Promise.all([
     getSiteSettings(),
@@ -48,10 +59,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })),
   );
 
-  // Published articles only (needs_review excluded inside getArticles)
+  // Published articles only (draft and needs_review excluded inside getArticles)
   const articleRoutes: MetadataRoute.Sitemap = articles.map((article) => ({
     url: `${baseUrl}/${article.slug}`,
-    lastModified: new Date(article.updatedAt ?? article.publishedAt),
+    lastModified: toSafeLastModified(article.updatedAt, article.publishedAt),
     changeFrequency: 'weekly',
     priority: 0.7,
   }));

@@ -96,6 +96,16 @@ try {
     'Local /images/ path must be preserved',
   );
 
+  // 3b. Validate safe CMS date parsing prevents Invalid Date / sitemap crashes
+  const cmsMod = require(path.join(tmpDir, 'src/lib/content/cms.cjs'));
+  assert.strictEqual(cmsMod.parseSafeIsoDate(''), undefined, 'Empty string must not yield Invalid Date');
+  assert.strictEqual(cmsMod.parseSafeIsoDate('not-a-date'), undefined, 'Malformed date must be rejected');
+  assert.strictEqual(
+    cmsMod.parseSafeIsoDate('2026-11-30 14:30'),
+    '2026-11-30T14:30:00.000Z',
+    'Space-separated CMS datetime must normalize to ISO UTC',
+  );
+
   // 4. Run full relational & file-integrity CMS catalog validation (no hardcoded exact counts)
   const mod = require(path.join(tmpDir, 'src/lib/content/validateContent.cjs'));
   const result = mod.validateContentCatalog();

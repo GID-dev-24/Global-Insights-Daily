@@ -52,14 +52,32 @@ function cleanNullableString(val: unknown): string | null {
   return cleanOptionalString(val) ?? null;
 }
 
-function normalizeIsoDate(val: unknown): string {
+export function parseSafeIsoDate(val: unknown): string | undefined {
   if (val instanceof Date && !Number.isNaN(val.getTime())) {
     return val.toISOString();
   }
-  if (typeof val === 'string' && val.trim().length > 0) {
-    return val.trim();
+  if (typeof val !== 'string') return undefined;
+  const trimmed = val.trim();
+  if (!trimmed) return undefined;
+
+  // Normalize zone-less CMS date/datetime strings (e.g. "2026-11-30 14:30" or "2026-11-30T14:30") deterministically as UTC
+  if (/^\d{4}-\d{2}-\d{2}[\sT]\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+    const normalized = new Date(`${trimmed.replace(/\s+/, 'T')}Z`);
+    if (!Number.isNaN(normalized.getTime())) {
+      return normalized.toISOString();
+    }
   }
-  return new Date(0).toISOString();
+
+  const direct = new Date(trimmed);
+  if (!Number.isNaN(direct.getTime())) {
+    return direct.toISOString();
+  }
+
+  return undefined;
+}
+
+function normalizeIsoDate(val: unknown, fallbackIso: string): string {
+  return parseSafeIsoDate(val) ?? fallbackIso;
 }
 
 function normalizeStatus(val: unknown): EditorialStatus {
@@ -223,6 +241,8 @@ export function loadCmsCatalog(): CmsCatalog {
     const rawCover = (data.coverImage ?? {}) as Record<string, unknown>;
     const rawFlags = (data.flags ?? {}) as Record<string, unknown>;
     const rawSeo = (data.seo ?? {}) as Record<string, unknown>;
+    const fileStatMtime = fs.statSync(fullPath).mtime.toISOString();
+    const safeUpdatedAt = parseSafeIsoDate(data.updatedAt);
 
     return {
       id: cleanOptionalString(data.id) ?? `art-${slug}`,
@@ -233,10 +253,8 @@ export function loadCmsCatalog(): CmsCatalog {
       subcategoryId,
       authorId,
       tagSlugs,
-      publishedAt: normalizeIsoDate(data.publishedAt),
-      ...(cleanOptionalString(data.updatedAt) || data.updatedAt instanceof Date
-        ? { updatedAt: normalizeIsoDate(data.updatedAt) }
-        : {}),
+      publishedAt: normalizeIsoDate(data.publishedAt, fileStatMtime),
+      ...(safeUpdatedAt ? { updatedAt: safeUpdatedAt } : {}),
       coverImage: normalizeMediaAsset(
         rawCover,
         `img-${slug}`,
