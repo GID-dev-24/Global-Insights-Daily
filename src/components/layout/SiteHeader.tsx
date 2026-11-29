@@ -4,6 +4,7 @@ import { BreakingTicker } from '@/components/home/BreakingTicker';
 import { DesktopNav } from '@/components/layout/DesktopNav';
 import { MobileNavControls } from '@/components/layout/MobileNavDrawer';
 import { HeaderSearchForm } from '@/components/search/HeaderSearchForm';
+import { buildPrimaryNavItems } from '@/config/navigation';
 import { getArticles, getBreakingNews, getCategories, getSiteSettings } from '@/lib/content/repository';
 import { formatMastheadDate } from '@/lib/utils/editorial';
 
@@ -30,13 +31,27 @@ export async function SiteHeader() {
     categoryName: a.category.name,
   }));
 
+  const primaryNavItems = buildPrimaryNavItems(categories, settings.topBarCategorySlugs);
+
+  const quickSlugs =
+    settings.quickTopicSlugs && settings.quickTopicSlugs.length > 0
+      ? settings.quickTopicSlugs
+      : ['business', 'tech', 'health', 'sports'];
+  const quickTopics = quickSlugs
+    .map((slug) => categories.find((cat) => cat.slug === slug))
+    .filter((cat): cat is NonNullable<typeof cat> => Boolean(cat));
+
   return (
     <header className="bg-[var(--bg-surface)]">
       <BreakingTicker items={breakingItems} dateLabel={dateLabel} />
 
       <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
         <div className="editorial-container py-4 lg:py-7">
-          <MobileNavControls categories={categories} searchSuggestions={searchSuggestions} />
+          <MobileNavControls
+            primaryNavItems={primaryNavItems}
+            categories={categories}
+            searchSuggestions={searchSuggestions}
+          />
 
           <div className="hidden lg:flex flex-col items-center justify-center text-center">
             <Link
@@ -58,7 +73,7 @@ export async function SiteHeader() {
         <div className="editorial-container">
           <div className="flex items-center justify-between gap-4 bg-[var(--bg-dark)] px-2 shadow-sm">
             <Suspense fallback={<div className="h-[50px]" />}>
-              <DesktopNav />
+              <DesktopNav primaryNavItems={primaryNavItems} />
             </Suspense>
             <div className="flex shrink-0 items-center pr-1.5">
               <Link
@@ -75,25 +90,14 @@ export async function SiteHeader() {
               <span className="font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
                 Quick Topics:
               </span>
-              <Link href="/category/business" className="hover:text-[var(--accent)]">
-                Business
-              </Link>
-              <span aria-hidden="true">&middot;</span>
-              <Link href="/category/artificial-intelligence" className="hover:text-[var(--accent)]">
-                AI
-              </Link>
-              <span aria-hidden="true">&middot;</span>
-              <Link href="/category/tech" className="hover:text-[var(--accent)]">
-                Tech
-              </Link>
-              <span aria-hidden="true">&middot;</span>
-              <Link href="/category/health" className="hover:text-[var(--accent)]">
-                Health
-              </Link>
-              <span aria-hidden="true">&middot;</span>
-              <Link href="/category/sports" className="hover:text-[var(--accent)]">
-                Sports
-              </Link>
+              {quickTopics.map((topic, idx) => (
+                <span key={topic.slug} className="inline-flex items-center gap-2">
+                  {idx > 0 ? <span aria-hidden="true">&middot;</span> : null}
+                  <Link href={`/category/${topic.slug}`} className="hover:text-[var(--accent)]">
+                    {topic.name}
+                  </Link>
+                </span>
+              ))}
             </div>
             <HeaderSearchForm suggestions={searchSuggestions} variant="light" />
           </div>

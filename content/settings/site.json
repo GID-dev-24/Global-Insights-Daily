@@ -1,0 +1,27 @@
+{
+  "name": "Global Insight Daily",
+  "tagline": "Independent Analysis Across Technology, Business, Culture & Everyday Life",
+  "description": "Global Insight Daily is an editorial digital publication covering technology, business, digital marketing, health, fashion, lifestyle, travel, education, real estate, food, and sports.",
+  "demoNotice": "Editorial demonstration edition featuring sample articles and local mock datasets.",
+  "copyrightYear": 2026,
+  "editorialEmail": "",
+  "siteUrl": "",
+  "adsensePublisherId": "",
+  "googleSiteVerification": "",
+  "adsenseConsentReady": false,
+  "quickTopicSlugs": [
+    "business",
+    "tech",
+    "health",
+    "sports"
+  ],
+  "topBarCategorySlugs": [
+    "tech",
+    "business",
+    "fashion",
+    "health",
+    "digital-marketing",
+    "lifestyle",
+    "travel"
+  ]
+}

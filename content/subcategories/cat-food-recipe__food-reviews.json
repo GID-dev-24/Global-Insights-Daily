@@ -1,0 +1,7 @@
+{
+  "id": "sub-food-recipe__food-reviews",
+  "parentCategoryId": "cat-food-recipe",
+  "slug": "food-reviews",
+  "name": "Food Reviews",
+  "description": "Articles, practical guides, and editorial coverage on Food Reviews within the Food & Recipe section."
+}

@@ -1,13 +1,7 @@
 import { cache } from 'react';
 import { cacheLife } from 'next/cache';
-import { articles } from '@/content/articles';
-import { authors } from '@/content/authors';
-import { categories, subcategories } from '@/content/categories';
-import { tags } from '@/content/tags';
 import { seoToolsCatalog, toolsOverviewContent } from '@/content/tools';
-import { writeForUsContent, type WriteForUsEditorialContent } from '@/content/writeForUs';
-import { homepageSections } from '@/config/homepage';
-import { siteSettings } from '@/config/site';
+import { loadCmsCatalog, type CmsCatalog } from '@/lib/content/cms';
 import { calculateReadingTime, countContentWords, extractHeadings } from '@/lib/utils/editorial';
 import type {
   Article,
@@ -16,28 +10,51 @@ import type {
   Author,
   Category,
   CategoryWithCount,
+  HomepageSectionsConfig,
   SiteSettings,
+  StaticPage,
   Subcategory,
   SubcategoryWithCount,
   Tag,
+  WriteForUsEditorialContent,
 } from '@/types/editorial';
 import type { ToolDefinition } from '@/types/tools';
 
-const categoryById = new Map<string, Category>(categories.map((c) => [c.id, c]));
-const categoryBySlug = new Map<string, Category>(categories.map((c) => [c.slug, c]));
-const subcategoryById = new Map<string, Subcategory>(subcategories.map((s) => [s.id, s]));
-const authorById = new Map<string, Author>(authors.map((a) => [a.id, a]));
-const authorBySlug = new Map<string, Author>(authors.map((a) => [a.slug, a]));
-const tagBySlug = new Map<string, Tag>(tags.map((t) => [t.slug, t]));
+const getCmsCatalog = cache((): CmsCatalog => loadCmsCatalog());
 
-const publishedArticles = articles.filter((a) => a.editorialStatus === 'published');
+function buildLookups(catalog: CmsCatalog) {
+  const categoryById = new Map<string, Category>(catalog.categories.map((c) => [c.id, c]));
+  const categoryBySlug = new Map<string, Category>(catalog.categories.map((c) => [c.slug, c]));
+  const subcategoryById = new Map<string, Subcategory>(catalog.subcategories.map((s) => [s.id, s]));
+  const authorById = new Map<string, Author>(catalog.authors.map((a) => [a.id, a]));
+  const authorBySlug = new Map<string, Author>(catalog.authors.map((a) => [a.slug, a]));
+  const tagBySlug = new Map<string, Tag>(catalog.tags.map((t) => [t.slug, t]));
+  const publishedArticles = catalog.articles.filter(
+    (a) => a.editorialStatus === 'published',
+  );
 
-function toArticleSummary(article: Article): ArticleSummary {
-  const category = categoryById.get(article.categoryId) ?? categories[0];
-  const subcategory = subcategoryById.get(article.subcategoryId) ?? subcategories[0];
-  const author = authorById.get(article.authorId) ?? authors[0];
+  return {
+    categoryById,
+    categoryBySlug,
+    subcategoryById,
+    authorById,
+    authorBySlug,
+    tagBySlug,
+    publishedArticles,
+  };
+}
+
+function toArticleSummary(
+  article: Article,
+  catalog: CmsCatalog,
+  lookups: ReturnType<typeof buildLookups>,
+): ArticleSummary {
+  const category = lookups.categoryById.get(article.categoryId) ?? catalog.categories[0];
+  const subcategory =
+    lookups.subcategoryById.get(article.subcategoryId) ?? catalog.subcategories[0];
+  const author = lookups.authorById.get(article.authorId) ?? catalog.authors[0];
   const resolvedTags = article.tagSlugs
-    .map((slug) => tagBySlug.get(slug))
+    .map((slug) => lookups.tagBySlug.get(slug))
     .filter((tag): tag is Tag => Boolean(tag));
 
   return {
@@ -57,13 +74,18 @@ function toArticleSummary(article: Article): ArticleSummary {
   };
 }
 
-function toArticleDetail(article: Article): ArticleDetail {
-  const summary = toArticleSummary(article);
+function toArticleDetail(
+  article: Article,
+  catalog: CmsCatalog,
+  lookups: ReturnType<typeof buildLookups>,
+): ArticleDetail {
+  const summary = toArticleSummary(article, catalog, lookups);
   return {
     ...summary,
     content: article.content,
     wordCount: countContentWords(article.content),
     headings: extractHeadings(article.content),
+    ...(article.seo ? { seo: article.seo } : {}),
   };
 }
 
@@ -76,7 +98,11 @@ function sortByNewest(list: Article[]): Article[] {
 const getSortedSummariesCached = cache(async (): Promise<ArticleSummary[]> => {
   'use cache';
   cacheLife('hours');
-  return sortByNewest(publishedArticles).map(toArticleSummary);
+  const catalog = getCmsCatalog();
+  const lookups = buildLookups(catalog);
+  return sortByNewest(lookups.publishedArticles).map((a) =>
+    toArticleSummary(a, catalog, lookups),
+  );
 });
 
 export async function getArticles(): Promise<ArticleSummary[]> {
@@ -86,8 +112,10 @@ export async function getArticles(): Promise<ArticleSummary[]> {
 export async function getArticleBySlug(slug: string): Promise<ArticleDetail | null> {
   'use cache';
   cacheLife('hours');
-  const found = publishedArticles.find((a) => a.slug === slug);
-  return found ? toArticleDetail(found) : null;
+  const catalog = getCmsCatalog();
+  const lookups = buildLookups(catalog);
+  const found = lookups.publishedArticles.find((a) => a.slug === slug);
+  return found ? toArticleDetail(found, catalog, lookups) : null;
 }
 
 export async function getAdjacentArticles(
@@ -105,16 +133,18 @@ export async function getAdjacentArticles(
 export async function getCategories(): Promise<CategoryWithCount[]> {
   'use cache';
   cacheLife('hours');
+  const catalog = getCmsCatalog();
+  const lookups = buildLookups(catalog);
   const categoryCounts = new Map<string, number>();
   const subCounts = new Map<string, number>();
 
-  for (const article of publishedArticles) {
+  for (const article of lookups.publishedArticles) {
     categoryCounts.set(article.categoryId, (categoryCounts.get(article.categoryId) ?? 0) + 1);
     subCounts.set(article.subcategoryId, (subCounts.get(article.subcategoryId) ?? 0) + 1);
   }
 
-  return categories.map((cat) => {
-    const catSubs: SubcategoryWithCount[] = subcategories
+  return catalog.categories.map((cat) => {
+    const catSubs: SubcategoryWithCount[] = catalog.subcategories
       .filter((s) => s.parentCategoryId === cat.id)
       .map((s) => ({
         ...s,
@@ -153,11 +183,14 @@ export async function getArticlesByCategory(
 ): Promise<ArticleSummary[]> {
   'use cache';
   cacheLife('hours');
-  const cat = categoryBySlug.get(categorySlug);
+  const catalog = getCmsCatalog();
+  const lookups = buildLookups(catalog);
+  const cat = lookups.categoryBySlug.get(categorySlug);
   if (!cat) return [];
-  const filtered = publishedArticles.filter((a) => a.categoryId === cat.id);
-  const ordered = sort === 'oldest' ? [...sortByNewest(filtered)].reverse() : sortByNewest(filtered);
-  return ordered.map(toArticleSummary);
+  const filtered = lookups.publishedArticles.filter((a) => a.categoryId === cat.id);
+  const ordered =
+    sort === 'oldest' ? [...sortByNewest(filtered)].reverse() : sortByNewest(filtered);
+  return ordered.map((a) => toArticleSummary(a, catalog, lookups));
 }
 
 export async function getArticlesBySubcategory(
@@ -167,15 +200,18 @@ export async function getArticlesBySubcategory(
 ): Promise<ArticleSummary[]> {
   'use cache';
   cacheLife('hours');
-  const cat = categoryBySlug.get(categorySlug);
+  const catalog = getCmsCatalog();
+  const lookups = buildLookups(catalog);
+  const cat = lookups.categoryBySlug.get(categorySlug);
   if (!cat) return [];
-  const sub = subcategories.find(
+  const sub = catalog.subcategories.find(
     (s) => s.parentCategoryId === cat.id && s.slug === subcategorySlug,
   );
   if (!sub) return [];
-  const filtered = publishedArticles.filter((a) => a.subcategoryId === sub.id);
-  const ordered = sort === 'oldest' ? [...sortByNewest(filtered)].reverse() : sortByNewest(filtered);
-  return ordered.map(toArticleSummary);
+  const filtered = lookups.publishedArticles.filter((a) => a.subcategoryId === sub.id);
+  const ordered =
+    sort === 'oldest' ? [...sortByNewest(filtered)].reverse() : sortByNewest(filtered);
+  return ordered.map((a) => toArticleSummary(a, catalog, lookups));
 }
 
 export async function getAuthors(): Promise<
@@ -183,13 +219,15 @@ export async function getAuthors(): Promise<
 > {
   'use cache';
   cacheLife('hours');
+  const catalog = getCmsCatalog();
+  const lookups = buildLookups(catalog);
   const counts = new Map<string, number>();
-  for (const article of publishedArticles) {
+  for (const article of lookups.publishedArticles) {
     counts.set(article.authorId, (counts.get(article.authorId) ?? 0) + 1);
   }
-  return authors.map((a) => ({
+  return catalog.authors.map((a) => ({
     ...a,
-    category: categoryById.get(a.categoryId) ?? categories[0],
+    category: lookups.categoryById.get(a.categoryId) ?? catalog.categories[0],
     articleCount: counts.get(a.id) ?? 0,
   }));
 }
@@ -199,34 +237,40 @@ export async function getAuthorBySlug(
 ): Promise<(Author & { category: Category }) | null> {
   'use cache';
   cacheLife('hours');
-  const found = authorBySlug.get(slug);
+  const catalog = getCmsCatalog();
+  const lookups = buildLookups(catalog);
+  const found = lookups.authorBySlug.get(slug);
   if (!found) return null;
   return {
     ...found,
-    category: categoryById.get(found.categoryId) ?? categories[0],
+    category: lookups.categoryById.get(found.categoryId) ?? catalog.categories[0],
   };
 }
 
 export async function getArticlesByAuthor(authorSlug: string): Promise<ArticleSummary[]> {
   'use cache';
   cacheLife('hours');
-  const author = authorBySlug.get(authorSlug);
+  const catalog = getCmsCatalog();
+  const lookups = buildLookups(catalog);
+  const author = lookups.authorBySlug.get(authorSlug);
   if (!author) return [];
-  return sortByNewest(publishedArticles.filter((a) => a.authorId === author.id)).map(
-    toArticleSummary,
-  );
+  return sortByNewest(
+    lookups.publishedArticles.filter((a) => a.authorId === author.id),
+  ).map((a) => toArticleSummary(a, catalog, lookups));
 }
 
 export async function getTags(): Promise<Array<Tag & { articleCount: number }>> {
   'use cache';
   cacheLife('hours');
+  const catalog = getCmsCatalog();
+  const lookups = buildLookups(catalog);
   const counts = new Map<string, number>();
-  for (const article of publishedArticles) {
+  for (const article of lookups.publishedArticles) {
     for (const tagSlug of article.tagSlugs) {
       counts.set(tagSlug, (counts.get(tagSlug) ?? 0) + 1);
     }
   }
-  return tags
+  return catalog.tags
     .map((t) => ({
       ...t,
       articleCount: counts.get(t.slug) ?? 0,
@@ -237,15 +281,18 @@ export async function getTags(): Promise<Array<Tag & { articleCount: number }>> 
 export async function getTagBySlug(slug: string): Promise<Tag | null> {
   'use cache';
   cacheLife('hours');
-  return tagBySlug.get(slug) ?? null;
+  const catalog = getCmsCatalog();
+  return catalog.tags.find((t) => t.slug === slug) ?? null;
 }
 
 export async function getArticlesByTag(tagSlug: string): Promise<ArticleSummary[]> {
   'use cache';
   cacheLife('hours');
-  return sortByNewest(publishedArticles.filter((a) => a.tagSlugs.includes(tagSlug))).map(
-    toArticleSummary,
-  );
+  const catalog = getCmsCatalog();
+  const lookups = buildLookups(catalog);
+  return sortByNewest(
+    lookups.publishedArticles.filter((a) => a.tagSlugs.includes(tagSlug)),
+  ).map((a) => toArticleSummary(a, catalog, lookups));
 }
 
 export async function getFeaturedArticles(limit = 4): Promise<ArticleSummary[]> {
@@ -343,18 +390,28 @@ export async function searchArticles(
     .map((entry) => entry.article);
 }
 
-export async function getHomepageSections() {
-  return homepageSections;
+export async function getHomepageSections(): Promise<HomepageSectionsConfig> {
+  'use cache';
+  cacheLife('hours');
+  return getCmsCatalog().homepageSettings;
 }
 
 export async function getSiteSettings(): Promise<SiteSettings> {
-  return siteSettings;
+  'use cache';
+  cacheLife('hours');
+  return getCmsCatalog().siteSettings;
 }
 
 export async function getWriteForUsContent(): Promise<WriteForUsEditorialContent> {
   'use cache';
   cacheLife('hours');
-  return writeForUsContent;
+  return getCmsCatalog().writeForUsContent;
+}
+
+export async function getStaticPageBySlug(slug: string): Promise<StaticPage | null> {
+  'use cache';
+  cacheLife('hours');
+  return getCmsCatalog().staticPages.find((p) => p.slug === slug) ?? null;
 }
 
 export async function getSeoTools(): Promise<ToolDefinition[]> {
@@ -374,17 +431,26 @@ export async function getToolsOverviewContent() {
 }
 
 export async function getAllArticleSlugs(): Promise<string[]> {
+  'use cache';
+  cacheLife('hours');
+  const { publishedArticles } = buildLookups(getCmsCatalog());
   return publishedArticles.map((a) => a.slug);
 }
 
 export async function getAllCategorySlugs(): Promise<string[]> {
-  return categories.map((c) => c.slug);
+  'use cache';
+  cacheLife('hours');
+  return getCmsCatalog().categories.map((c) => c.slug);
 }
 
 export async function getAllSubcategoryParams(): Promise<
   Array<{ categorySlug: string; subcategorySlug: string }>
 > {
-  return subcategories.map((sub) => {
+  'use cache';
+  cacheLife('hours');
+  const catalog = getCmsCatalog();
+  const categoryById = new Map(catalog.categories.map((c) => [c.id, c]));
+  return catalog.subcategories.map((sub) => {
     const parent = categoryById.get(sub.parentCategoryId);
     return {
       categorySlug: parent?.slug ?? 'tech',
@@ -394,9 +460,13 @@ export async function getAllSubcategoryParams(): Promise<
 }
 
 export async function getAllAuthorSlugs(): Promise<string[]> {
-  return authors.map((a) => a.slug);
+  'use cache';
+  cacheLife('hours');
+  return getCmsCatalog().authors.map((a) => a.slug);
 }
 
 export async function getAllTagSlugs(): Promise<string[]> {
-  return tags.map((t) => t.slug);
+  'use cache';
+  cacheLife('hours');
+  return getCmsCatalog().tags.map((t) => t.slug);
 }

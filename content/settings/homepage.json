@@ -1,0 +1,94 @@
+{
+  "row1Main": [
+    {
+      "id": "business-section",
+      "title": "Business",
+      "categorySlug": "business",
+      "variant": "split-feature-list",
+      "limit": 6,
+      "viewAllHref": "/category/business"
+    },
+    {
+      "id": "digital-marketing-section",
+      "title": "Digital Marketing",
+      "categorySlug": "digital-marketing",
+      "variant": "feature-plus-grid",
+      "limit": 5,
+      "viewAllHref": "/category/digital-marketing"
+    },
+    {
+      "id": "lifestyle-section",
+      "title": "Lifestyle",
+      "categorySlug": "lifestyle",
+      "variant": "dual-compact",
+      "limit": 4,
+      "viewAllHref": "/category/lifestyle"
+    },
+    {
+      "id": "health-section",
+      "title": "Health",
+      "categorySlug": "health",
+      "variant": "dual-compact",
+      "limit": 4,
+      "viewAllHref": "/category/health"
+    }
+  ],
+  "row1Sidebar": [
+    {
+      "id": "trending-now",
+      "title": "Trending Now",
+      "variant": "sidebar-trending",
+      "limit": 5
+    },
+    {
+      "id": "sports-carousel",
+      "title": "Sports",
+      "categorySlug": "sports",
+      "variant": "sidebar-carousel",
+      "limit": 4,
+      "viewAllHref": "/category/sports"
+    }
+  ],
+  "techBand": {
+    "id": "tech-band",
+    "title": "Tech",
+    "categorySlug": "tech",
+    "variant": "overlay-pair",
+    "limit": 2,
+    "viewAllHref": "/category/tech"
+  },
+  "row2Main": [
+    {
+      "id": "real-estate-section",
+      "title": "Real Estate",
+      "categorySlug": "real-estate",
+      "variant": "split-feature-list",
+      "limit": 5,
+      "viewAllHref": "/category/real-estate"
+    },
+    {
+      "id": "food-recipe-section",
+      "title": "Food & Recipe",
+      "categorySlug": "food-recipe",
+      "variant": "wide-plus-three",
+      "limit": 4,
+      "viewAllHref": "/category/food-recipe"
+    }
+  ],
+  "row2Sidebar": [
+    {
+      "id": "fashion-sidebar",
+      "title": "Fashion",
+      "categorySlug": "fashion",
+      "variant": "sidebar-list",
+      "limit": 5,
+      "viewAllHref": "/category/fashion"
+    }
+  ],
+  "additionalCoverageCategories": [
+    "lifestyle",
+    "health",
+    "travel",
+    "education"
+  ]
+}

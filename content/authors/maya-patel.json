@@ -1,0 +1,22 @@
+{
+  "id": "auth-maya-patel",
+  "slug": "maya-patel",
+  "name": "Maya Patel",
+  "categoryId": "cat-sports",
+  "role": "Sports Desk Contributor (Demo Profile)",
+  "biography": "Demo contributor profile covering endurance biomechanics, racket sports tactics, youth academy structures, and club facility growth.",
+  "isDemoProfile": true,
+  "profileImage": {
+    "id": "av-sports",
+    "url": "/images/articles/sports-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Sports editorial desk profile placeholder for Maya Patel",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

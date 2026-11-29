@@ -1,0 +1,22 @@
+{
+  "id": "auth-tomas-herrera",
+  "slug": "tomas-herrera",
+  "name": "Tomas Herrera",
+  "categoryId": "cat-travel",
+  "role": "Travel Desk Contributor (Demo Profile)",
+  "biography": "Demo contributor profile covering regional rail corridors, seasonal destination stewardship, and practical carry-on itineraries.",
+  "isDemoProfile": true,
+  "profileImage": {
+    "id": "av-travel",
+    "url": "/images/articles/travel-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Travel editorial desk profile placeholder for Tomas Herrera",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

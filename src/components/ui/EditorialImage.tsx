@@ -8,6 +8,7 @@ interface EditorialImageProps {
   asset: MediaAsset;
   sizes: string;
   priority?: boolean;
+  eager?: boolean;
   className?: string;
   fill?: boolean;
 }
@@ -16,14 +17,17 @@ export function EditorialImage({
   asset,
   sizes,
   priority = false,
+  eager = false,
   className = 'object-cover',
   fill = true,
 }: EditorialImageProps) {
-  const [src, setSrc] = useState(asset.url);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const src = failedSrc === asset.url ? asset.fallbackUrl : asset.url;
+  const loadMode = priority || eager ? 'eager' : 'lazy';
 
   const handleError = () => {
     if (src !== asset.fallbackUrl) {
-      setSrc(asset.fallbackUrl);
+      setFailedSrc(asset.url);
     }
   };
 
@@ -34,8 +38,8 @@ export function EditorialImage({
         alt={asset.alt}
         fill
         sizes={sizes}
-        priority={priority}
-        loading={priority ? undefined : 'lazy'}
+        preload={priority}
+        loading={loadMode}
         onError={handleError}
         className={className}
       />
@@ -49,8 +53,8 @@ export function EditorialImage({
       width={asset.width}
       height={asset.height}
       sizes={sizes}
-      priority={priority}
-      loading={priority ? undefined : 'lazy'}
+      preload={priority}
+      loading={loadMode}
       onError={handleError}
       className={className}
     />

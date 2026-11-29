@@ -78,10 +78,11 @@ export function CategoryArchiveClient({
       {visibleRest.length > 0 ? (
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            {visibleRest.map((article) => (
+            {visibleRest.map((article, idx) => (
               <FeatureArticleCard
                 key={article.id}
                 article={article}
+                eager={idx < 2 || article.coverImage.url === lead.coverImage.url}
                 sizes="(max-width: 640px) 100vw, 360px"
               />
             ))}

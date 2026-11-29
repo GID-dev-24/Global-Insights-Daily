@@ -1,0 +1,7 @@
+{
+  "id": "sub-food-recipe__healthy-recipes",
+  "parentCategoryId": "cat-food-recipe",
+  "slug": "healthy-recipes",
+  "name": "Healthy Recipes",
+  "description": "Articles, practical guides, and editorial coverage on Healthy Recipes within the Food & Recipe section."
+}

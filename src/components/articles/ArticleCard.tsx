@@ -8,11 +8,13 @@ import type { ArticleSummary } from '@/types/editorial';
 interface BaseCardProps {
   article: ArticleSummary;
   priority?: boolean;
+  eager?: boolean;
 }
 
 export function OverlayArticleCard({
   article,
   priority = false,
+  eager = false,
   heightClass = 'h-[260px] sm:h-[300px]',
   titleClass = 'text-lg sm:text-xl leading-snug',
   showExcerpt = false,
@@ -25,11 +27,12 @@ export function OverlayArticleCard({
 }) {
   return (
     <article className={`group relative overflow-hidden rounded-[2px] bg-[#181a1d] ${heightClass}`}>
-      <Link href={`/${article.slug}`} className="block h-full w-full">
+      <Link href={`/${article.slug}`} className="relative block h-full w-full">
         <EditorialImage
           asset={article.coverImage}
           sizes={sizes}
           priority={priority}
+          eager={eager}
           className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
         <div
@@ -68,6 +71,7 @@ export function OverlayArticleCard({
 export function FeatureArticleCard({
   article,
   priority = false,
+  eager = false,
   showReadMore = false,
   showExcerpt = true,
   sizes = '(max-width: 768px) 100vw, 40vw',
@@ -79,11 +83,12 @@ export function FeatureArticleCard({
   return (
     <article className="group flex flex-col">
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[2px] bg-[var(--bg-subtle)]">
-        <Link href={`/${article.slug}`} className="block h-full w-full">
+        <Link href={`/${article.slug}`} className="relative block h-full w-full">
           <EditorialImage
             asset={article.coverImage}
             sizes={sizes}
             priority={priority}
+            eager={eager}
             className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         </Link>
@@ -140,7 +145,7 @@ export function SplitFeatureCard({
   return (
     <article className="group grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-start">
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[2px] bg-[var(--bg-subtle)] sm:col-span-6">
-        <Link href={`/${article.slug}`} className="block h-full w-full">
+        <Link href={`/${article.slug}`} className="relative block h-full w-full">
           <EditorialImage
             asset={article.coverImage}
             sizes="(max-width: 768px) 100vw, 380px"
@@ -193,6 +198,7 @@ export function SplitFeatureCard({
 export function CompactHorizontalCard({
   article,
   dark = false,
+  eager = false,
 }: BaseCardProps & { dark?: boolean }) {
   return (
     <article className="group flex items-start gap-3">
@@ -203,6 +209,7 @@ export function CompactHorizontalCard({
         <EditorialImage
           asset={article.coverImage}
           sizes="96px"
+          eager={eager}
           className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
         />
       </Link>
@@ -236,6 +243,7 @@ export function RankedListCard({
   rank,
   showThumb = true,
   dark = false,
+  eager = false,
 }: BaseCardProps & {
   rank: number;
   showThumb?: boolean;
@@ -257,6 +265,7 @@ export function RankedListCard({
           <EditorialImage
             asset={article.coverImage}
             sizes="84px"
+            eager={eager}
             className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
           />
         </Link>

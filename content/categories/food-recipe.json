@@ -1,0 +1,7 @@
+{
+  "id": "cat-food-recipe",
+  "slug": "food-recipe",
+  "name": "Food & Recipe",
+  "description": "Culinary guides, balanced recipes, plant-forward cooking, meal planning, kitchen equipment, and food industry reporting.",
+  "order": 10
+}

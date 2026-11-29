@@ -1,0 +1,22 @@
+{
+  "id": "auth-camille-laurent",
+  "slug": "camille-laurent",
+  "name": "Camille Laurent",
+  "categoryId": "cat-food-recipe",
+  "role": "Food & Recipe Desk Contributor (Demo Profile)",
+  "biography": "Demo contributor profile writing about practical meal planning, seasonal whole-food recipes, kitchen equipment, and culinary craft.",
+  "isDemoProfile": true,
+  "profileImage": {
+    "id": "av-food",
+    "url": "/images/articles/entertainment-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Food and Recipe editorial desk profile placeholder for Camille Laurent",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

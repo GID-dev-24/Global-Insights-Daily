@@ -14,56 +14,114 @@ import {
   getFeaturedArticles,
   getHomepageSections,
   getLatestArticles,
+  getSiteSettings,
   getTrendingArticles,
 } from '@/lib/content/repository';
-import { buildOrganizationJsonLd } from '@/lib/seo/metadata';
+import { buildOrganizationJsonLd, serializeJsonLd } from '@/lib/seo/metadata';
+import type { ArticleSummary, HomepageSectionConfig } from '@/types/editorial';
+
+async function resolveSectionArticles(
+  sections: HomepageSectionConfig[],
+): Promise<Map<string, ArticleSummary[]>> {
+  const entries = await Promise.all(
+    sections
+      .filter((s) => Boolean(s.categorySlug))
+      .map(async (s) => {
+        const list = await getArticlesByCategory(s.categorySlug ?? '');
+        return [s.id, list.slice(0, s.limit || 6)] as const;
+      }),
+  );
+  return new Map(entries);
+}
+
+function renderMainSections(
+  sections: HomepageSectionConfig[],
+  articlesBySection: Map<string, ArticleSummary[]>,
+) {
+  const nodes: React.ReactNode[] = [];
+  let i = 0;
+
+  while (i < sections.length) {
+    const current = sections[i];
+    if (current.variant === 'dual-compact') {
+      const compactGroup: HomepageSectionConfig[] = [];
+      while (i < sections.length && sections[i].variant === 'dual-compact') {
+        compactGroup.push(sections[i]);
+        i += 1;
+      }
+      nodes.push(
+        <div key={`compact-group-${compactGroup[0].id}`} className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {compactGroup.map((item) => (
+            <CategorySection
+              key={item.id}
+              title={item.title}
+              href={item.viewAllHref ?? `/category/${item.categorySlug ?? ''}`}
+              articles={articlesBySection.get(item.id) ?? []}
+              variant="dual-compact"
+            />
+          ))}
+        </div>,
+      );
+      continue;
+    }
+
+    const mappedVariant =
+      current.variant === 'feature-plus-grid' ||
+      current.variant === 'overlay-pair' ||
+      current.variant === 'wide-plus-three'
+        ? current.variant
+        : 'split-feature-list';
+
+    nodes.push(
+      <CategorySection
+        key={current.id}
+        title={current.title}
+        href={current.viewAllHref ?? `/category/${current.categorySlug ?? ''}`}
+        articles={articlesBySection.get(current.id) ?? []}
+        variant={mappedVariant}
+      />,
+    );
+    i += 1;
+  }
+
+  return nodes;
+}
 
 export default async function HomePage() {
-  const [
-    config,
-    featuredArticles,
-    trendingArticles,
-    categories,
-    latestArticles,
-    businessArticles,
-    marketingArticles,
-    lifestyleArticles,
-    healthArticles,
-    sportsArticles,
-    techArticles,
-    realEstateArticles,
-    foodArticles,
-    fashionArticles,
-  ] = await Promise.all([
-    getHomepageSections(),
-    getFeaturedArticles(4),
-    getTrendingArticles(5),
-    getCategories(),
-    getLatestArticles(16),
-    getArticlesByCategory('business'),
-    getArticlesByCategory('digital-marketing'),
-    getArticlesByCategory('lifestyle'),
-    getArticlesByCategory('health'),
-    getArticlesByCategory('sports'),
-    getArticlesByCategory('tech'),
-    getArticlesByCategory('real-estate'),
-    getArticlesByCategory('food-recipe'),
-    getArticlesByCategory('fashion'),
-  ]);
+  const [settings, config, featuredArticles, trendingArticles, categories, latestArticles] =
+    await Promise.all([
+      getSiteSettings(),
+      getHomepageSections(),
+      getFeaturedArticles(4),
+      getTrendingArticles(5),
+      getCategories(),
+      getLatestArticles(16),
+    ]);
 
-  const digestCategories = await Promise.all(
-    config.additionalCoverageCategories.map(async (slug) => {
-      const category = categories.find((c) => c.slug === slug);
-      const articles = await getArticlesByCategory(slug);
-      return category ? { category, articles } : null;
-    }),
-  );
+  const allConfiguredSections = [
+    ...config.row1Main,
+    ...config.row1Sidebar,
+    config.techBand,
+    ...config.row2Main,
+    ...config.row2Sidebar,
+  ];
+
+  const [articlesBySection, digestCategories] = await Promise.all([
+    resolveSectionArticles(allConfiguredSections),
+    Promise.all(
+      config.additionalCoverageCategories.map(async (slug) => {
+        const category = categories.find((c) => c.slug === slug);
+        const articles = await getArticlesByCategory(slug);
+        return category ? { category, articles } : null;
+      }),
+    ),
+  ]);
 
   const validDigest = digestCategories.filter(
     (item): item is NonNullable<typeof item> => Boolean(item),
   );
 
-  const organizationJsonLd = buildOrganizationJsonLd();
+  const organizationJsonLd = buildOrganizationJsonLd(settings);
 
   return (
     <>
@@ -72,7 +130,7 @@ export default async function HomePage() {
       <main id="main-content" className="flex-1 pb-6">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}
         />
 
         <div className="editorial-container">
@@ -83,53 +141,49 @@ export default async function HomePage() {
           {/* Row 1: Main 2/3 + Right Sidebar 1/3 */}
           <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-8">
-              <CategorySection
-                title="Business"
-                href="/category/business"
-                articles={businessArticles}
-                variant="split-feature-list"
-              />
-
-              <CategorySection
-                title="Digital Marketing"
-                href="/category/digital-marketing"
-                articles={marketingArticles}
-                variant="feature-plus-grid"
-              />
-
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <CategorySection
-                  title="Lifestyle"
-                  href="/category/lifestyle"
-                  articles={lifestyleArticles}
-                  variant="dual-compact"
-                />
-                <CategorySection
-                  title="Health"
-                  href="/category/health"
-                  articles={healthArticles}
-                  variant="dual-compact"
-                />
-              </div>
+              {renderMainSections(config.row1Main, articlesBySection)}
             </div>
 
             <div className="space-y-6 lg:col-span-4">
-              <TrendingWidget articles={trendingArticles} title="Trending Now" />
-              <SportsCarouselWidget
-                title="Sports"
-                href="/category/sports"
-                articles={sportsArticles}
-              />
+              {config.row1Sidebar.map((widget) => {
+                if (widget.variant === 'sidebar-trending') {
+                  return (
+                    <TrendingWidget
+                      key={widget.id}
+                      articles={trendingArticles.slice(0, widget.limit || 5)}
+                      title={widget.title}
+                    />
+                  );
+                }
+                if (widget.variant === 'sidebar-carousel') {
+                  return (
+                    <SportsCarouselWidget
+                      key={widget.id}
+                      title={widget.title}
+                      href={widget.viewAllHref ?? `/category/${widget.categorySlug ?? ''}`}
+                      articles={articlesBySection.get(widget.id) ?? []}
+                    />
+                  );
+                }
+                return (
+                  <SidebarListWidget
+                    key={widget.id}
+                    title={widget.title}
+                    href={widget.viewAllHref ?? `/category/${widget.categorySlug ?? ''}`}
+                    articles={articlesBySection.get(widget.id) ?? []}
+                  />
+                );
+              })}
             </div>
           </div>
         </div>
 
-        {/* Full-Width Band: Tech */}
+        {/* Full-Width Band */}
         <div className="mt-8">
           <CategorySection
             title={config.techBand.title}
-            href={config.techBand.viewAllHref}
-            articles={techArticles}
+            href={config.techBand.viewAllHref ?? `/category/${config.techBand.categorySlug ?? 'tech'}`}
+            articles={articlesBySection.get(config.techBand.id) ?? []}
             variant="overlay-pair"
           />
         </div>
@@ -138,29 +192,19 @@ export default async function HomePage() {
         <div className="editorial-container mt-8">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-8">
-              <CategorySection
-                title="Real Estate"
-                href="/category/real-estate"
-                articles={realEstateArticles}
-                variant="split-feature-list"
-              />
-
-              <CategorySection
-                title="Food & Recipe"
-                href="/category/food-recipe"
-                articles={foodArticles}
-                variant="wide-plus-three"
-              />
-
+              {renderMainSections(config.row2Main, articlesBySection)}
               <LatestPostsSection articles={latestArticles} initialCount={4} step={4} />
             </div>
 
             <div className="space-y-6 lg:col-span-4">
-              <SidebarListWidget
-                title="Fashion"
-                href="/category/fashion"
-                articles={fashionArticles}
-              />
+              {config.row2Sidebar.map((widget) => (
+                <SidebarListWidget
+                  key={widget.id}
+                  title={widget.title}
+                  href={widget.viewAllHref ?? `/category/${widget.categorySlug ?? ''}`}
+                  articles={articlesBySection.get(widget.id) ?? []}
+                />
+              ))}
               <CategoryDirectoryWidget categories={categories} />
             </div>
           </div>

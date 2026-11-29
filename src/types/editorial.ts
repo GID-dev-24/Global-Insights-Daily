@@ -92,7 +92,12 @@ export interface ArticleFlags {
   isEditorsPick?: boolean;
 }
 
-export type EditorialStatus = 'published' | 'needs_review';
+export type EditorialStatus = 'published' | 'draft' | 'needs_review';
+
+export interface ArticleSeoMetadata {
+  metaTitle?: string;
+  metaDescription?: string;
+}
 
 export interface Article {
   id: string;
@@ -110,6 +115,7 @@ export interface Article {
   flags: ArticleFlags;
   editorialStatus: EditorialStatus;
   reviewNote?: string;
+  seo?: ArticleSeoMetadata;
 }
 
 export interface ArticleSummary {
@@ -132,6 +138,7 @@ export interface ArticleDetail extends ArticleSummary {
   content: ContentBlock[];
   wordCount: number;
   headings: Array<{ id: string; level: 2 | 3; text: string }>;
+  seo?: ArticleSeoMetadata;
 }
 
 export type HomepageSectionVariant =
@@ -167,4 +174,49 @@ export interface SiteSettings {
   googleSiteVerification: string | null;
   adsenseConsentReady: boolean;
   copyrightYear: number;
+  quickTopicSlugs?: string[];
+  topBarCategorySlugs?: string[];
+}
+
+export interface HomepageSectionsConfig {
+  row1Main: HomepageSectionConfig[];
+  row1Sidebar: HomepageSectionConfig[];
+  techBand: HomepageSectionConfig;
+  row2Main: HomepageSectionConfig[];
+  row2Sidebar: HomepageSectionConfig[];
+  additionalCoverageCategories: string[];
+}
+
+export interface StaticPage {
+  slug: string;
+  title: string;
+  seoTitle: string;
+  seoDescription: string;
+  lastUpdated?: string;
+  content: ContentBlock[];
+}
+
+export interface WriteForUsEditorialContent {
+  seoTitle: string;
+  seoDescription: string;
+  title: string;
+  introParagraphs: string[];
+  invitationHeading: string;
+  invitationParagraphs: string[];
+  acceptedTopicsHeading: string;
+  acceptedTopicsIntro: string;
+  guidelinesHeading: string;
+  guidelines: string[];
+  linksHeading: string;
+  linksRequirements: string[];
+  benefitsHeading: string;
+  benefits: string[];
+  notAcceptedHeading: string;
+  notAccepted: string[];
+  howToSubmitHeading: string;
+  howToSubmitSteps: string[];
+  ctaHeading: string;
+  ctaDescription: string;
+  ctaUnavailableNotice: string;
+  bodyBlocks?: ContentBlock[];
 }

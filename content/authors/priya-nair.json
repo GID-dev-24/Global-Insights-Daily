@@ -1,0 +1,22 @@
+{
+  "id": "auth-priya-nair",
+  "slug": "priya-nair",
+  "name": "Priya Nair",
+  "categoryId": "cat-education",
+  "role": "Education Desk Contributor (Demo Profile)",
+  "biography": "Demo contributor profile examining technical apprenticeships, academic publishing access, campus libraries, and curriculum design.",
+  "isDemoProfile": true,
+  "profileImage": {
+    "id": "av-education",
+    "url": "/images/articles/education-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Education editorial desk profile placeholder for Priya Nair",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

@@ -1,20 +1,20 @@
 import type { MetadataRoute } from 'next';
-import { siteSettings } from '@/config/site';
 import {
   getArticles,
   getAuthors,
   getCategories,
+  getSiteSettings,
 } from '@/lib/content/repository';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Uses configured production URL; falls back to an unroutable placeholder in demo mode (where robots.txt disallows crawling)
-  const baseUrl = (siteSettings.siteUrl ?? 'https://example.invalid').replace(/\/$/, '');
-
-  const [articles, categories, authors] = await Promise.all([
+  const [settings, articles, categories, authors] = await Promise.all([
+    getSiteSettings(),
     getArticles(),
     getCategories(),
     getAuthors(),
   ]);
+  // Uses configured production URL; falls back to an unroutable placeholder in demo mode (where robots.txt disallows crawling)
+  const baseUrl = (settings.siteUrl ?? 'https://example.invalid').replace(/\/$/, '');
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${baseUrl}/`, changeFrequency: 'daily', priority: 1 },

@@ -1,0 +1,7 @@
+{
+  "id": "sub-food-recipe__organic-food",
+  "parentCategoryId": "cat-food-recipe",
+  "slug": "organic-food",
+  "name": "Organic Food",
+  "description": "Articles, practical guides, and editorial coverage on Organic Food within the Food & Recipe section."
+}

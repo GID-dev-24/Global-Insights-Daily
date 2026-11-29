@@ -1,5 +1,88 @@
+import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { EditorialImage } from '@/components/ui/EditorialImage';
 import type { ContentBlock } from '@/types/editorial';
+
+const INLINE_TOKEN_RE = /(\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`)/g;
+
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  const re = new RegExp(INLINE_TOKEN_RE.source, 'g');
+
+  while ((match = re.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+
+    const [full, , linkLabel, linkHref, boldText, italicText, codeText] = match;
+    if (linkLabel && linkHref) {
+      const trimmedHref = linkHref.trim();
+      const isInternalSafe = /^(\/(?!\/)|#)/.test(trimmedHref);
+      let isExternalSafe = false;
+      if (!isInternalSafe && /^https?:\/\//i.test(trimmedHref)) {
+        try {
+          const parsed = new URL(trimmedHref);
+          isExternalSafe = parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          isExternalSafe = false;
+        }
+      }
+
+      if (isInternalSafe) {
+        nodes.push(
+          <Link
+            key={`lnk-${match.index}`}
+            href={trimmedHref}
+            className="font-semibold text-[var(--accent)] underline hover:text-[var(--accent-hover)]"
+          >
+            {linkLabel}
+          </Link>,
+        );
+      } else if (isExternalSafe) {
+        nodes.push(
+          <a
+            key={`ext-${match.index}`}
+            href={trimmedHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[var(--accent)] underline hover:text-[var(--accent-hover)]"
+          >
+            {linkLabel}
+          </a>,
+        );
+      } else {
+        nodes.push(linkLabel);
+      }
+    } else if (boldText) {
+      nodes.push(
+        <strong key={`b-${match.index}`} className="font-semibold text-[var(--ink-primary)]">
+          {boldText}
+        </strong>,
+      );
+    } else if (italicText) {
+      nodes.push(<em key={`i-${match.index}`}>{italicText}</em>);
+    } else if (codeText) {
+      nodes.push(
+        <code
+          key={`c-${match.index}`}
+          className="rounded-[2px] bg-[var(--bg-subtle)] px-1 py-0.5 text-xs text-[var(--ink-primary)]"
+        >
+          {codeText}
+        </code>,
+      );
+    }
+
+    lastIndex = match.index + full.length;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+
+  return nodes.length > 0 ? nodes : [text];
+}
 
 export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
   return (
@@ -31,7 +114,7 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
         if (block.type === 'paragraph') {
           return (
             <p key={`p-${idx}`} className="text-[16px] leading-[1.78] text-[#2c2f34]">
-              {block.text}
+              {renderInlineMarkdown(block.text)}
             </p>
           );
         }
@@ -43,7 +126,7 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
               className="my-6 border-l-4 border-[var(--accent)] bg-[var(--bg-subtle)] px-5 py-4"
             >
               <p className="font-display text-[17px] font-semibold italic leading-relaxed text-[var(--ink-primary)]">
-                &ldquo;{block.text}&rdquo;
+                &ldquo;{renderInlineMarkdown(block.text)}&rdquo;
               </p>
               {block.attribution ? (
                 <footer className="mt-2 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
@@ -64,7 +147,7 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
               }`}
             >
               {block.items.map((item, itemIdx) => (
-                <li key={`li-${idx}-${itemIdx}`}>{item}</li>
+                <li key={`li-${idx}-${itemIdx}`}>{renderInlineMarkdown(item)}</li>
               ))}
             </ListTag>
           );

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDownIcon } from '@/components/ui/icons';
-import { primaryNavItems, type NavItem } from '@/config/navigation';
+import type { NavItem } from '@/config/navigation';
 
-export function DesktopNav() {
+export function DesktopNav({ primaryNavItems }: { primaryNavItems: NavItem[] }) {
   const pathname = usePathname();
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);

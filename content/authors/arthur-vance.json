@@ -1,0 +1,22 @@
+{
+  "id": "auth-arthur-vance",
+  "slug": "arthur-vance",
+  "name": "Arthur Vance",
+  "categoryId": "cat-real-estate",
+  "role": "Real Estate Desk Contributor (Demo Profile)",
+  "biography": "Demo contributor profile covering adaptive reuse, passive residential retrofits, mass timber housing, and urban architecture.",
+  "isDemoProfile": true,
+  "profileImage": {
+    "id": "av-real-estate",
+    "url": "/images/articles/real-estate-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Real Estate editorial desk profile placeholder for Arthur Vance",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

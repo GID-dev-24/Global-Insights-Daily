@@ -13,7 +13,12 @@ export function TrendingWidget({ articles, title = 'Trending Now' }: TrendingWid
       <SectionHeading title={title} showIcon={false} />
       <div className="space-y-4">
         {articles.map((article, idx) => (
-          <RankedListCard key={article.id} article={article} rank={idx + 1} />
+          <RankedListCard
+            key={article.id}
+            article={article}
+            rank={idx + 1}
+            eager={idx === 0}
+          />
         ))}
       </div>
     </aside>

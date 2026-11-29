@@ -1,0 +1,22 @@
+{
+  "id": "auth-elena-rostova",
+  "slug": "elena-rostova",
+  "name": "Elena Rostova",
+  "categoryId": "cat-fashion",
+  "role": "Fashion Desk Contributor (Demo Profile)",
+  "biography": "Demo contributor profile writing about garment craftsmanship, natural textile dyeing, menswear, womenswear, and enduring design.",
+  "isDemoProfile": true,
+  "profileImage": {
+    "id": "av-fashion",
+    "url": "/images/articles/fashion-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Fashion editorial desk profile placeholder for Elena Rostova",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

@@ -76,8 +76,13 @@ export async function SiteFooter() {
               Latest Posts
             </h2>
             <div className="space-y-4">
-              {latestPosts.map((post) => (
-                <CompactHorizontalCard key={post.id} article={post} dark />
+              {latestPosts.map((post, idx) => (
+                <CompactHorizontalCard
+                  key={post.id}
+                  article={post}
+                  dark
+                  eager={idx === 0}
+                />
               ))}
             </div>
           </div>

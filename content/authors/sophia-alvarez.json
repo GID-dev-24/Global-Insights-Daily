@@ -1,0 +1,22 @@
+{
+  "id": "auth-sophia-alvarez",
+  "slug": "sophia-alvarez",
+  "name": "Sophia Alvarez",
+  "categoryId": "cat-health",
+  "role": "Health Desk Contributor (Demo Profile)",
+  "biography": "Demo contributor profile translating published public health guidance, sleep research, and preventive care practices into clear informational articles.",
+  "isDemoProfile": true,
+  "profileImage": {
+    "id": "av-health",
+    "url": "/images/articles/health-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Health editorial desk profile placeholder for Sophia Alvarez",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

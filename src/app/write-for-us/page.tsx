@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArticleContent } from '@/components/articles/ArticleContent';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
@@ -157,6 +158,13 @@ export default async function WriteForUsPage() {
                 ))}
               </ol>
             </section>
+
+            {/* Editorial Body Notes (Optional from CMS) */}
+            {content.bodyBlocks && content.bodyBlocks.length > 0 ? (
+              <section className="mt-8 border-t border-[var(--border-hairline)] pt-6">
+                <ArticleContent blocks={content.bodyBlocks} />
+              </section>
+            ) : null}
 
             {/* Contact Editorial Team CTA */}
             <section className="mt-9 border-t border-[var(--border-hairline)] pt-7">

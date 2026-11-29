@@ -1,0 +1,687 @@
+media:
+  - name: articles
+    label: Media Library
+    input: public/images/articles
+    output: /images/articles
+    categories: [image]
+    extensions: [jpg, jpeg, png, webp, svg]
+  - name: site-assets
+    label: Site Assets
+    input: public/images
+    output: /images
+    categories: [image]
+    extensions: [jpg, jpeg, png, webp, svg]
+
+content:
+  - name: articles
+    label: Articles
+    type: collection
+    path: content/articles
+    format: yaml-frontmatter
+    filename: "{fields.slug}.md"
+    view:
+      primary: title
+      fields: [title, editorialStatus, category, author, publishedAt]
+      default:
+        sort: publishedAt
+        order: desc
+    fields:
+      - name: id
+        label: Article ID
+        type: string
+        required: true
+        description: Unique internal identifier (e.g. art-tech-12).
+      - name: slug
+        label: URL Slug
+        type: string
+        required: true
+        pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        description: Controls the live URL path (/your-slug). Preserve existing slugs when editing published stories.
+      - name: title
+        label: Headline
+        type: string
+        required: true
+      - name: excerpt
+        label: Summary / Excerpt
+        type: text
+        required: true
+      - name: editorialStatus
+        label: Publication Status
+        type: select
+        required: true
+        default: draft
+        options:
+          values:
+            - name: published
+              label: Published
+            - name: draft
+              label: Draft
+            - name: needs_review
+              label: Needs Review
+      - name: category
+        label: Category
+        type: reference
+        required: true
+        options:
+          collection: categories
+          search: "name,slug"
+          value: "{fields.id}"
+          label: "{fields.name}"
+      - name: subcategory
+        label: Subcategory
+        type: reference
+        required: true
+        options:
+          collection: subcategories
+          search: "name,slug,parentCategoryId"
+          value: "{fields.id}"
+          label: "{fields.name} ({fields.parentCategoryId})"
+      - name: author
+        label: Author (Must Match Category)
+        type: reference
+        required: true
+        options:
+          collection: authors
+          search: "name,role,categoryId"
+          value: "{fields.id}"
+          label: "{fields.name} ({fields.categoryId})"
+      - name: tags
+        label: Tags (Slugs)
+        type: string
+        list: true
+      - name: publishedAt
+        label: Publication Date
+        type: date
+        required: true
+        options:
+          time: true
+          format: "yyyy-MM-dd'T'HH:mm:ss'Z'"
+      - name: updatedAt
+        label: Last Updated (Optional ISO Date)
+        type: string
+      - name: reviewNote
+        label: Editorial Review Note
+        type: text
+      - name: coverImage
+        label: Featured Image
+        type: object
+        required: true
+        fields:
+          - name: id
+            label: Image Asset ID
+            type: string
+            required: true
+          - name: url
+            label: Image File
+            type: image
+            required: true
+            options:
+              media: articles
+              extensions: [jpg, jpeg, png, webp, svg]
+          - name: alt
+            label: Image Alt Text
+            type: string
+            required: true
+          - name: width
+            label: Width (px)
+            type: number
+            default: 1200
+          - name: height
+            label: Height (px)
+            type: number
+            default: 800
+          - name: caption
+            label: Image Caption
+            type: string
+          - name: credit
+            label: Image Credit
+            type: string
+      - name: flags
+        label: Placement Flags
+        type: object
+        fields:
+          - name: isFeatured
+            label: Featured Grid
+            type: boolean
+            default: false
+          - name: isBreaking
+            label: Breaking Ticker
+            type: boolean
+            default: false
+          - name: isTrending
+            label: Trending Sidebar
+            type: boolean
+            default: false
+          - name: isEditorsPick
+            label: Editors Pick
+            type: boolean
+            default: false
+      - name: seo
+        label: SEO Metadata
+        type: object
+        fields:
+          - name: metaTitle
+            label: SEO Title Override
+            type: string
+          - name: metaDescription
+            label: SEO Meta Description Override
+            type: text
+      - name: body
+        label: Article Content
+        type: rich-text
+        required: true
+        options:
+          format: markdown
+          media: articles
+
+  - name: categories
+    label: Categories
+    type: collection
+    path: content/categories
+    format: json
+    filename: "{fields.slug}.json"
+    view:
+      primary: name
+      fields: [name, slug, id, order]
+      default:
+        sort: order
+        order: asc
+    fields:
+      - name: id
+        label: Category ID
+        type: string
+        required: true
+      - name: slug
+        label: Slug
+        type: string
+        required: true
+        pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      - name: name
+        label: Display Name
+        type: string
+        required: true
+      - name: description
+        label: Description
+        type: text
+        required: true
+      - name: order
+        label: Display Order
+        type: number
+        default: 1
+
+  - name: subcategories
+    label: Subcategories
+    type: collection
+    path: content/subcategories
+    format: json
+    filename: "{fields.parentCategoryId}__{fields.slug}.json"
+    view:
+      primary: name
+      fields: [name, parentCategoryId, slug]
+      default:
+        sort: parentCategoryId
+        order: asc
+    fields:
+      - name: id
+        label: Subcategory ID
+        type: string
+        required: true
+      - name: parentCategoryId
+        label: Parent Category
+        type: reference
+        required: true
+        options:
+          collection: categories
+          search: "name,slug"
+          value: "{fields.id}"
+          label: "{fields.name}"
+      - name: slug
+        label: Slug
+        type: string
+        required: true
+        pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      - name: name
+        label: Display Name
+        type: string
+        required: true
+      - name: description
+        label: Description
+        type: text
+        required: true
+
+  - name: authors
+    label: Authors
+    type: collection
+    path: content/authors
+    format: json
+    filename: "{fields.slug}.json"
+    view:
+      primary: name
+      fields: [name, categoryId, role, isDemoProfile]
+      default:
+        sort: name
+        order: asc
+    fields:
+      - name: id
+        label: Author ID
+        type: string
+        required: true
+      - name: slug
+        label: URL Slug
+        type: string
+        required: true
+        pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      - name: name
+        label: Full Name
+        type: string
+        required: true
+      - name: categoryId
+        label: Assigned Category (Strict Isolation)
+        type: reference
+        required: true
+        options:
+          collection: categories
+          search: "name,slug"
+          value: "{fields.id}"
+          label: "{fields.name}"
+      - name: role
+        label: Editorial Role
+        type: string
+        required: true
+      - name: biography
+        label: Author Biography
+        type: text
+        required: true
+      - name: isDemoProfile
+        label: Demo Profile Flag
+        type: boolean
+        default: false
+      - name: profileImage
+        label: Profile Image
+        type: object
+        required: true
+        fields:
+          - name: id
+            label: Asset ID
+            type: string
+            required: true
+          - name: url
+            label: Avatar Image
+            type: image
+            required: true
+            options:
+              media: articles
+              extensions: [jpg, jpeg, png, webp, svg]
+          - name: alt
+            label: Alt Text
+            type: string
+            required: true
+          - name: width
+            label: Width
+            type: number
+            default: 400
+          - name: height
+            label: Height
+            type: number
+            default: 400
+      - name: socialLinks
+        label: Social Links
+        type: object
+        fields:
+          - name: website
+            label: Website URL
+            type: string
+          - name: linkedin
+            label: LinkedIn URL
+            type: string
+          - name: x
+            label: X / Twitter URL
+            type: string
+
+  - name: homepage-settings
+    label: Homepage Settings
+    type: file
+    path: content/settings/homepage.json
+    format: json
+    fields:
+      - name: row1Main
+        label: Row 1 Main Sections
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: Section ID
+            type: string
+            required: true
+          - name: title
+            label: Section Heading
+            type: string
+            required: true
+          - name: categorySlug
+            label: Category Slug
+            type: string
+          - name: variant
+            label: Layout Variant
+            type: select
+            options:
+              values:
+                - split-feature-list
+                - feature-plus-grid
+                - dual-compact
+                - overlay-pair
+                - wide-plus-three
+                - latest-grid
+          - name: limit
+            label: Max Stories
+            type: number
+            default: 5
+          - name: viewAllHref
+            label: View All Link
+            type: string
+      - name: row1Sidebar
+        label: Row 1 Sidebar Widgets
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: Widget ID
+            type: string
+            required: true
+          - name: title
+            label: Widget Heading
+            type: string
+            required: true
+          - name: categorySlug
+            label: Category Slug
+            type: string
+          - name: variant
+            label: Widget Variant
+            type: select
+            options:
+              values:
+                - sidebar-trending
+                - sidebar-carousel
+                - sidebar-list
+          - name: limit
+            label: Max Stories
+            type: number
+            default: 5
+          - name: viewAllHref
+            label: View All Link
+            type: string
+      - name: techBand
+        label: Featured Tech Band
+        type: object
+        fields:
+          - name: id
+            label: Band ID
+            type: string
+            required: true
+          - name: title
+            label: Band Heading
+            type: string
+            required: true
+          - name: categorySlug
+            label: Category Slug
+            type: string
+          - name: variant
+            label: Layout Variant
+            type: string
+          - name: limit
+            label: Max Stories
+            type: number
+            default: 2
+          - name: viewAllHref
+            label: View All Link
+            type: string
+      - name: row2Main
+        label: Row 2 Main Sections
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: Section ID
+            type: string
+            required: true
+          - name: title
+            label: Section Heading
+            type: string
+            required: true
+          - name: categorySlug
+            label: Category Slug
+            type: string
+          - name: variant
+            label: Layout Variant
+            type: select
+            options:
+              values:
+                - split-feature-list
+                - feature-plus-grid
+                - dual-compact
+                - overlay-pair
+                - wide-plus-three
+          - name: limit
+            label: Max Stories
+            type: number
+            default: 4
+          - name: viewAllHref
+            label: View All Link
+            type: string
+      - name: row2Sidebar
+        label: Row 2 Sidebar Widgets
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: Widget ID
+            type: string
+            required: true
+          - name: title
+            label: Widget Heading
+            type: string
+            required: true
+          - name: categorySlug
+            label: Category Slug
+            type: string
+          - name: variant
+            label: Widget Variant
+            type: string
+          - name: limit
+            label: Max Stories
+            type: number
+            default: 5
+          - name: viewAllHref
+            label: View All Link
+            type: string
+      - name: additionalCoverageCategories
+        label: Coverage Digest Category Slugs
+        type: string
+        list: true
+
+  - name: write-for-us
+    label: Write for Us
+    type: file
+    path: content/pages/write-for-us.md
+    format: yaml-frontmatter
+    fields:
+      - name: seoTitle
+        label: SEO Title
+        type: string
+        required: true
+      - name: seoDescription
+        label: SEO Meta Description
+        type: text
+        required: true
+      - name: title
+        label: Page Heading (H1)
+        type: string
+        required: true
+      - name: introParagraphs
+        label: Introduction Paragraphs
+        type: text
+        list: true
+      - name: invitationHeading
+        label: Contributor Invitation Heading
+        type: string
+        required: true
+      - name: invitationParagraphs
+        label: Contributor Invitation Paragraphs
+        type: text
+        list: true
+      - name: acceptedTopicsHeading
+        label: Accepted Topics Heading
+        type: string
+        required: true
+      - name: acceptedTopicsIntro
+        label: Accepted Topics Intro
+        type: text
+        required: true
+      - name: guidelinesHeading
+        label: Guest Posting Guidelines Heading
+        type: string
+        required: true
+      - name: guidelines
+        label: Guest Posting Guidelines List
+        type: text
+        list: true
+      - name: linksHeading
+        label: Links & Editorial Requirements Heading
+        type: string
+        required: true
+      - name: linksRequirements
+        label: Links & Editorial Requirements List
+        type: text
+        list: true
+      - name: benefitsHeading
+        label: Benefits Heading
+        type: string
+        required: true
+      - name: benefits
+        label: Benefits List
+        type: text
+        list: true
+      - name: notAcceptedHeading
+        label: Not Accepted Content Heading
+        type: string
+        required: true
+      - name: notAccepted
+        label: Not Accepted Content List
+        type: text
+        list: true
+      - name: howToSubmitHeading
+        label: How to Submit Heading
+        type: string
+        required: true
+      - name: howToSubmitSteps
+        label: Submission Steps
+        type: text
+        list: true
+      - name: ctaHeading
+        label: Editorial CTA Heading
+        type: string
+        required: true
+      - name: ctaDescription
+        label: Editorial CTA Description
+        type: text
+        required: true
+      - name: ctaUnavailableNotice
+        label: Unconfigured Email Availability Notice
+        type: text
+        required: true
+      - name: body
+        label: Additional Editorial Notes (Optional)
+        type: rich-text
+        options:
+          format: markdown
+          media: site-assets
+
+  - name: static-pages
+    label: Static Pages
+    type: collection
+    path: content/static-pages
+    format: yaml-frontmatter
+    filename: "{fields.slug}.md"
+    view:
+      primary: title
+      fields: [title, slug, lastUpdated]
+    fields:
+      - name: slug
+        label: Page Route Slug
+        type: string
+        required: true
+      - name: title
+        label: Page Title (H1)
+        type: string
+        required: true
+      - name: seoTitle
+        label: SEO Title
+        type: string
+        required: true
+      - name: seoDescription
+        label: SEO Meta Description
+        type: text
+        required: true
+      - name: lastUpdated
+        label: Last Updated Label
+        type: string
+      - name: body
+        label: Page Content
+        type: rich-text
+        required: true
+        options:
+          format: markdown
+          media: site-assets
+
+  - name: website-settings
+    label: Website Settings
+    type: file
+    path: content/settings/site.json
+    format: json
+    fields:
+      - name: name
+        label: Publication Name
+        type: string
+        required: true
+      - name: tagline
+        label: Publication Tagline
+        type: string
+        required: true
+      - name: description
+        label: Site Description
+        type: text
+        required: true
+      - name: demoNotice
+        label: Editorial / Demo Notice
+        type: text
+        required: true
+      - name: copyrightYear
+        label: Copyright Year
+        type: number
+        default: 2026
+      - name: editorialEmail
+        label: Editorial Contact Email (Optional)
+        type: string
+        description: Overridden by NEXT_PUBLIC_EDITORIAL_EMAIL environment variable if set.
+      - name: siteUrl
+        label: Canonical Production URL (Optional)
+        type: string
+        description: Overridden by NEXT_PUBLIC_SITE_URL environment variable if set.
+      - name: adsensePublisherId
+        label: Google AdSense Publisher ID (Optional)
+        type: string
+        description: Overridden by NEXT_PUBLIC_ADSENSE_PUBLISHER_ID environment variable if set.
+      - name: googleSiteVerification
+        label: Google Site Verification Token (Optional)
+        type: string
+      - name: adsenseConsentReady
+        label: Certified CMP Consent Ready
+        type: boolean
+        default: false
+      - name: quickTopicSlugs
+        label: Quick Topics Bar Slugs
+        type: string
+        list: true
+      - name: topBarCategorySlugs
+        label: Primary Nav Category Slugs
+        type: string
+        list: true

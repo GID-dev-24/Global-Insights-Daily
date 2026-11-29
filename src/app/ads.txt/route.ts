@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { siteSettings } from '@/config/site';
+import { getSiteSettings } from '@/lib/content/repository';
 
 function formatPublisherRecord(rawId: string): string | null {
   const trimmed = rawId.trim();
@@ -12,9 +12,10 @@ function formatPublisherRecord(rawId: string): string | null {
   return `google.com, ${normalized}, DIRECT, f08c47fec0942fa0`;
 }
 
-export function GET() {
-  const record = siteSettings.adsensePublisherId
-    ? formatPublisherRecord(siteSettings.adsensePublisherId)
+export async function GET() {
+  const settings = await getSiteSettings();
+  const record = settings.adsensePublisherId
+    ? formatPublisherRecord(settings.adsensePublisherId)
     : null;
 
   const body = record

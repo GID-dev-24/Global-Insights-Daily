@@ -1,57 +1,103 @@
 import assert from 'assert';
+import { createRequire } from 'module';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
-import { pathToFileURL } from 'url';
 import ts from 'typescript';
 
 const webRoot = process.cwd();
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gid-validate-'));
+const tmpDir = path.join(webRoot, '.tmp-validate');
+
+fs.rmSync(tmpDir, { recursive: true, force: true });
+fs.mkdirSync(tmpDir, { recursive: true });
 
 const filesToCompile = [
   'src/types/editorial.ts',
   'src/config/site.ts',
-  'src/content/categories.ts',
-  'src/content/authors.ts',
-  'src/content/articles/batch-a.ts',
-  'src/content/articles/batch-b.ts',
-  'src/content/articles/batch-c.ts',
-  'src/content/articles/batch-d.ts',
-  'src/content/articles/index.ts',
+  'src/lib/content/markdown.ts',
+  'src/lib/content/cms.ts',
   'src/lib/content/validateContent.ts',
 ];
 
 for (const rel of filesToCompile) {
   const srcPath = path.join(webRoot, rel);
-  const outPath = path.join(tmpDir, rel.replace(/\.ts$/, '.mjs'));
+  const outPath = path.join(tmpDir, rel.replace(/\.ts$/, '.cjs'));
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  const source = fs.readFileSync(srcPath, 'utf8');
+  let source = fs.readFileSync(srcPath, 'utf8');
+  source = source.replace(/(['"])@\//g, (_, q) => {
+    const toRoot =
+      path.relative(path.dirname(outPath), path.join(tmpDir, 'src')).replace(/\\/g, '/') || '.';
+    return `${q}${toRoot}/`;
+  });
   const compiled = ts.transpileModule(source, {
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      isolatedModules: true,
+      module: ts.ModuleKind.CommonJS,
+      esModuleInterop: true,
     },
   });
-  // Rewrite relative extensionless imports to .mjs (and ./articles directory import to ./articles/index.mjs)
   const rewritten = compiled.outputText.replace(
-    /from\s+['"](\.[^'"]+)['"]/g,
-    (_, spec) => {
-      const resolved = path.resolve(path.dirname(srcPath), spec);
-      if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
-        return `from '${spec}/index.mjs'`;
-      }
-      return `from '${spec.endsWith('.mjs') ? spec : `${spec}.mjs`}'`;
-    },
+    /require\((['"])(\.[^'"]+)\1\)/g,
+    (_, q, spec) => `require(${q}${spec.endsWith('.cjs') ? spec : `${spec}.cjs`}${q})`,
   );
   fs.writeFileSync(outPath, rewritten, 'utf8');
 }
 
+const require = createRequire(import.meta.url);
+const yaml = require('js-yaml');
+
 try {
-  const mod = await import(
-    pathToFileURL(path.join(tmpDir, 'src/lib/content/validateContent.mjs')).href
+  // 1. Validate .pages.yml configuration syntax and required CMS modules
+  const pagesYmlRaw = fs.readFileSync(path.join(webRoot, '.pages.yml'), 'utf8');
+  const pagesCfg = yaml.load(pagesYmlRaw);
+  assert(Array.isArray(pagesCfg.media) && pagesCfg.media.length >= 1, '.pages.yml must define media');
+  assert(Array.isArray(pagesCfg.content), '.pages.yml must define content');
+  const moduleNames = new Set(pagesCfg.content.map((entry) => entry.name));
+  for (const requiredModule of [
+    'articles',
+    'categories',
+    'subcategories',
+    'authors',
+    'homepage-settings',
+    'write-for-us',
+    'static-pages',
+    'website-settings',
+  ]) {
+    assert(moduleNames.has(requiredModule), `.pages.yml missing CMS module: ${requiredModule}`);
+  }
+
+  // 2. Verify reference field stored-value config in .pages.yml matches CMS loader expectations
+  const articlesModule = pagesCfg.content.find((entry) => entry.name === 'articles');
+  const refFields = ['category', 'subcategory', 'author'];
+  for (const fieldName of refFields) {
+    const field = articlesModule.fields.find((f) => f.name === fieldName);
+    assert(field && field.type === 'reference', `articles.${fieldName} must be reference field`);
+    assert.strictEqual(
+      field.options?.value,
+      '{fields.id}',
+      `articles.${fieldName} must store {fields.id}`,
+    );
+  }
+
+  // 3. Validate markdown XSS URL sanitization
+  const mdMod = require(path.join(tmpDir, 'src/lib/content/markdown.cjs'));
+  assert.strictEqual(
+    mdMod.sanitizeImageUrl('javascript:alert(1)'),
+    '/images/fallback-editorial.svg',
+    'Unsafe javascript: image URL must fall back safely',
   );
+  assert.strictEqual(
+    mdMod.sanitizeImageUrl('//evil.example/img.png'),
+    '/images/fallback-editorial.svg',
+    'Protocol-relative image URL must fall back safely',
+  );
+  assert.strictEqual(
+    mdMod.sanitizeImageUrl('/images/articles/business-1.jpg'),
+    '/images/articles/business-1.jpg',
+    'Local /images/ path must be preserved',
+  );
+
+  // 4. Run full relational & file-integrity CMS catalog validation (no hardcoded exact counts)
+  const mod = require(path.join(tmpDir, 'src/lib/content/validateContent.cjs'));
   const result = mod.validateContentCatalog();
   console.log('Content Catalog Validation Stats:', JSON.stringify(result.stats));
 
@@ -63,8 +109,9 @@ try {
     process.exit(1);
   }
 
-  assert.strictEqual(result.stats.parentCategories, 11);
-  assert.strictEqual(result.stats.subcategories, 129);
+  assert(result.stats.parentCategories >= 1, 'Expected >= 1 parent category');
+  assert(result.stats.authors >= 1, 'Expected >= 1 author');
+  assert(result.stats.publishedArticles >= 1, 'Expected >= 1 published article');
   console.log('CONTENT VALIDATION PASSED!');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
+import { getSiteSettings } from '@/lib/content/repository';
 import { buildSiteMetadata } from '@/lib/seo/metadata';
 
 const poppins = localFont({
@@ -14,7 +15,10 @@ const poppins = localFont({
   display: 'swap',
 });
 
-export const metadata: Metadata = buildSiteMetadata();
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+  return buildSiteMetadata(settings);
+}
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -24,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={poppins.variable}>
+    <html lang="en" data-scroll-behavior="smooth" className={poppins.variable}>
       <body className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--ink-primary)]">
         <a href="#main-content" className="skip-link">
           Skip to main content

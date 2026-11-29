@@ -1,0 +1,7 @@
+{
+  "id": "sub-health__healthcare",
+  "parentCategoryId": "cat-health",
+  "slug": "healthcare",
+  "name": "Healthcare",
+  "description": "Articles, practical guides, and editorial coverage on Healthcare within the Health section."
+}

@@ -1,8 +1,9 @@
 import type { MetadataRoute } from 'next';
-import { siteSettings } from '@/config/site';
+import { getSiteSettings } from '@/lib/content/repository';
 
-export default function robots(): MetadataRoute.Robots {
-  if (!siteSettings.siteUrl) {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const settings = await getSiteSettings();
+  if (!settings.siteUrl) {
     return {
       rules: [
         {
@@ -13,7 +14,7 @@ export default function robots(): MetadataRoute.Robots {
     };
   }
 
-  const base = siteSettings.siteUrl.replace(/\/$/, '');
+  const base = settings.siteUrl.replace(/\/$/, '');
 
   return {
     rules: [

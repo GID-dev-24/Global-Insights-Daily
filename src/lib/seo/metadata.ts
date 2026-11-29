@@ -1,58 +1,71 @@
 import type { Metadata } from 'next';
-import { siteSettings } from '@/config/site';
+import { siteSettings as defaultSiteSettings } from '@/config/site';
 import type {
   ArticleDetail,
   CategoryWithCount,
+  SiteSettings,
   SubcategoryWithCount,
 } from '@/types/editorial';
 
-export function buildCanonical(pathname: string): string | undefined {
-  if (!siteSettings.siteUrl) return undefined;
-  const base = siteSettings.siteUrl.replace(/\/$/, '');
+export function buildCanonical(
+  pathname: string,
+  settings: SiteSettings = defaultSiteSettings,
+): string | undefined {
+  if (!settings.siteUrl) return undefined;
+  const base = settings.siteUrl.replace(/\/$/, '');
   const cleanPath = pathname.startsWith('/') ? pathname : `/${pathname}`;
   return `${base}${cleanPath}`;
 }
 
-export function buildSiteMetadata(): Metadata {
+export function buildSiteMetadata(
+  settings: SiteSettings = defaultSiteSettings,
+): Metadata {
   const otherMeta: Record<string, string> = {};
-  if (siteSettings.adsensePublisherId) {
-    otherMeta['google-adsense-account'] = siteSettings.adsensePublisherId;
+  if (settings.adsensePublisherId) {
+    otherMeta['google-adsense-account'] = settings.adsensePublisherId;
   }
 
   return {
+    metadataBase: new URL(settings.siteUrl ?? 'http://localhost:3000'),
     title: {
-      default: `${siteSettings.name} — ${siteSettings.tagline}`,
-      template: `%s | ${siteSettings.name}`,
+      default: `${settings.name} — ${settings.tagline}`,
+      template: `%s | ${settings.name}`,
     },
-    description: siteSettings.description,
-    robots: siteSettings.siteUrl
+    description: settings.description,
+    robots: settings.siteUrl
       ? { index: true, follow: true }
       : { index: false, follow: false },
-    verification: siteSettings.googleSiteVerification
-      ? { google: siteSettings.googleSiteVerification }
+    verification: settings.googleSiteVerification
+      ? { google: settings.googleSiteVerification }
       : undefined,
     other: Object.keys(otherMeta).length > 0 ? otherMeta : undefined,
     openGraph: {
       type: 'website',
-      siteName: siteSettings.name,
-      title: siteSettings.name,
-      description: siteSettings.description,
+      siteName: settings.name,
+      title: settings.name,
+      description: settings.description,
       locale: 'en_US',
     },
   };
 }
 
-export function buildArticleMetadata(article: ArticleDetail): Metadata {
-  const canonical = buildCanonical(`/${article.slug}`);
+export function buildArticleMetadata(
+  article: ArticleDetail,
+  settings: SiteSettings = defaultSiteSettings,
+): Metadata {
+  const canonical = buildCanonical(`/${article.slug}`, settings);
+  const seoTitle = article.seo?.metaTitle || article.title;
+  const seoDescription = article.seo?.metaDescription || article.excerpt;
+
   return {
-    title: article.title,
-    description: article.excerpt,
+    title: seoTitle,
+    description: seoDescription,
     authors: [{ name: article.author.name }],
     alternates: canonical ? { canonical } : undefined,
     openGraph: {
       type: 'article',
-      title: article.title,
-      description: article.excerpt,
+      title: seoTitle,
+      description: seoDescription,
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt ?? article.publishedAt,
       section: article.category.name,
@@ -69,8 +82,11 @@ export function buildArticleMetadata(article: ArticleDetail): Metadata {
   };
 }
 
-export function buildCategoryMetadata(category: CategoryWithCount): Metadata {
-  const canonical = buildCanonical(`/category/${category.slug}`);
+export function buildCategoryMetadata(
+  category: CategoryWithCount,
+  settings: SiteSettings = defaultSiteSettings,
+): Metadata {
+  const canonical = buildCanonical(`/category/${category.slug}`, settings);
   return {
     title: `${category.name} — Articles & Guides`,
     description: category.description,
@@ -81,7 +97,7 @@ export function buildCategoryMetadata(category: CategoryWithCount): Metadata {
         : undefined,
     openGraph: {
       type: 'website',
-      title: `${category.name} | ${siteSettings.name}`,
+      title: `${category.name} | ${settings.name}`,
       description: category.description,
     },
   };
@@ -90,8 +106,12 @@ export function buildCategoryMetadata(category: CategoryWithCount): Metadata {
 export function buildSubcategoryMetadata(
   category: CategoryWithCount,
   subcategory: SubcategoryWithCount,
+  settings: SiteSettings = defaultSiteSettings,
 ): Metadata {
-  const canonical = buildCanonical(`/category/${category.slug}/${subcategory.slug}`);
+  const canonical = buildCanonical(
+    `/category/${category.slug}/${subcategory.slug}`,
+    settings,
+  );
   return {
     title: `${subcategory.name} — ${category.name}`,
     description: subcategory.description,
@@ -102,29 +122,34 @@ export function buildSubcategoryMetadata(
         : undefined,
     openGraph: {
       type: 'website',
-      title: `${subcategory.name} | ${category.name} | ${siteSettings.name}`,
+      title: `${subcategory.name} | ${category.name} | ${settings.name}`,
       description: subcategory.description,
     },
   };
 }
 
-export function buildOrganizationJsonLd() {
+export function buildOrganizationJsonLd(
+  settings: SiteSettings = defaultSiteSettings,
+) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: siteSettings.name,
-    description: siteSettings.description,
-    ...(siteSettings.siteUrl ? { url: siteSettings.siteUrl } : {}),
-    ...(siteSettings.editorialEmail ? { email: siteSettings.editorialEmail } : {}),
+    name: settings.name,
+    description: settings.description,
+    ...(settings.siteUrl ? { url: settings.siteUrl } : {}),
+    ...(settings.editorialEmail ? { email: settings.editorialEmail } : {}),
   };
 }
 
-export function buildArticleJsonLd(article: ArticleDetail) {
+export function buildArticleJsonLd(
+  article: ArticleDetail,
+  settings: SiteSettings = defaultSiteSettings,
+) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
-    headline: article.title,
-    description: article.excerpt,
+    headline: article.seo?.metaTitle || article.title,
+    description: article.seo?.metaDescription || article.excerpt,
     datePublished: article.publishedAt,
     dateModified: article.updatedAt ?? article.publishedAt,
     articleSection: `${article.category.name} > ${article.subcategory.name}`,
@@ -134,13 +159,16 @@ export function buildArticleJsonLd(article: ArticleDetail) {
     },
     publisher: {
       '@type': 'Organization',
-      name: siteSettings.name,
+      name: settings.name,
     },
     image: [article.coverImage.url],
   };
 }
 
-export function buildBreadcrumbJsonLd(items: Array<{ name: string; path: string }>) {
+export function buildBreadcrumbJsonLd(
+  items: Array<{ name: string; path: string }>,
+  settings: SiteSettings = defaultSiteSettings,
+) {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -148,7 +176,14 @@ export function buildBreadcrumbJsonLd(items: Array<{ name: string; path: string 
       '@type': 'ListItem',
       position: idx + 1,
       name: item.name,
-      item: buildCanonical(item.path) ?? item.path,
+      item: buildCanonical(item.path, settings) ?? item.path,
     })),
   };
+}
+
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
 }

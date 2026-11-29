@@ -98,7 +98,9 @@ async function main() {
       const url = res.url();
       if (
         expectingIntentional404 &&
-        (url.endsWith('/category/celebrity') || url.endsWith('/nonexistent-editorial-slug-999'))
+        (url.endsWith('/category/celebrity') ||
+          url.endsWith('/nonexistent-editorial-slug-999') ||
+          url.endsWith('/independent-cinemas-revive-repertory-programming'))
       ) {
         return;
       }
@@ -340,12 +342,19 @@ async function main() {
     await page.getByRole('button', { name: 'Validate Demo Inquiry' }).click();
     await page.locator('text=Demo Inquiry Validated').waitFor({ state: 'visible' });
 
-    // Custom not-found page
+    // Draft / needs_review article must NOT appear on direct route or search results
     expectingIntentional404 = true;
+    await page.goto(`${BASE_URL}/independent-cinemas-revive-repertory-programming`, {
+      waitUntil: 'networkidle',
+    });
+    await page.locator('h1:has-text("Page Not Found")').waitFor({ state: 'visible' });
     await page.goto(`${BASE_URL}/nonexistent-editorial-slug-999`, { waitUntil: 'networkidle' });
     await page.locator('h1:has-text("Page Not Found")').waitFor({ state: 'visible' });
     expectingIntentional404 = false;
-    console.log('8. Author isolation, 9 footer legal pages, /ads.txt, /robots.txt, /sitemap.xml, contact, and 404 verified');
+
+    await page.goto(`${BASE_URL}/search?q=repertory`, { waitUntil: 'networkidle' });
+    await page.locator('text=No matching articles found').waitFor({ state: 'visible' });
+    console.log('8. Author isolation, 9 footer legal pages, /ads.txt, /robots.txt, /sitemap.xml, draft exclusion, contact, and 404 verified');
 
     // 9. Mobile responsiveness & drawer
     for (const vp of [

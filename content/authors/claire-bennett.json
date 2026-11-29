@@ -1,0 +1,22 @@
+{
+  "id": "auth-claire-bennett",
+  "slug": "claire-bennett",
+  "name": "Claire Bennett",
+  "categoryId": "cat-business",
+  "role": "Business Desk Contributor (Demo Profile)",
+  "biography": "Demo contributor profile focusing on corporate operations, industrial logistics, small business strategy, finance, and workplace management.",
+  "isDemoProfile": true,
+  "profileImage": {
+    "id": "av-business",
+    "url": "/images/articles/business-2.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Business editorial desk profile placeholder for Claire Bennett",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

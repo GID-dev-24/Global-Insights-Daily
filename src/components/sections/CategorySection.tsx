@@ -57,6 +57,7 @@ export function CategorySection({
           <div className="md:col-span-6">
             <OverlayArticleCard
               article={lead}
+              eager
               heightClass="h-[280px] sm:h-[340px]"
               titleClass="text-lg sm:text-xl leading-snug"
               showExcerpt

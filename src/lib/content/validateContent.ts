@@ -1,7 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { RESERVED_APP_SLUGS } from '../../config/site';
-import { articles } from '../../content/articles';
-import { authors } from '../../content/authors';
-import { categories, subcategories } from '../../content/categories';
+import { loadCmsCatalog, resolveWebRoot } from './cms';
+
+const REQUIRED_STATIC_PAGE_SLUGS = [
+  'about-us',
+  'contact-us',
+  'editorial-policy',
+  'corrections-policy',
+  'disclaimer',
+  'privacy-policy',
+  'cookie-policy',
+  'terms',
+];
 
 export interface ContentValidationResult {
   valid: boolean;
@@ -12,23 +23,52 @@ export interface ContentValidationResult {
     authors: number;
     totalArticles: number;
     publishedArticles: number;
-    needsReviewArticles: number;
+    draftOrReviewArticles: number;
+    staticPages: number;
   };
+}
+
+function assertLocalImageExists(
+  webRoot: string,
+  url: string,
+  contextLabel: string,
+  errors: string[],
+) {
+  if (!url.startsWith('/')) return;
+  const diskPath = path.join(webRoot, 'public', url.replace(/^\/+/, ''));
+  if (!fs.existsSync(diskPath)) {
+    errors.push(`${contextLabel} references missing public image: ${url}`);
+  }
 }
 
 export function validateContentCatalog(): ContentValidationResult {
   const errors: string[] = [];
+  const webRoot = resolveWebRoot();
+  const catalog = loadCmsCatalog();
+  const {
+    categories,
+    subcategories,
+    authors,
+    articles,
+    staticPages,
+    writeForUsContent,
+    homepageSettings,
+    siteSettings,
+  } = catalog;
 
-  if (categories.length !== 11) {
-    errors.push(`Expected exactly 11 parent categories, found ${categories.length}.`);
+  if (categories.length === 0) {
+    errors.push('At least 1 parent category is required in content/categories.');
   }
-  if (subcategories.length !== 129) {
-    errors.push(`Expected exactly 129 subcategories, found ${subcategories.length}.`);
+  if (authors.length === 0) {
+    errors.push('At least 1 author is required in content/authors.');
   }
 
   const categoryById = new Map<string, (typeof categories)[number]>();
   const categorySlugSet = new Set<string>();
   for (const cat of categories) {
+    if (!cat.id || !cat.slug || !cat.name) {
+      errors.push(`Category ${cat.id || cat.slug || '(unknown)'} is missing id, slug, or name.`);
+    }
     if (categoryById.has(cat.id)) {
       errors.push(`Duplicate category id: ${cat.id}`);
     }
@@ -42,6 +82,9 @@ export function validateContentCatalog(): ContentValidationResult {
   const subcategoryById = new Map<string, (typeof subcategories)[number]>();
   const scopedSubSlugSet = new Set<string>();
   for (const sub of subcategories) {
+    if (!sub.id || !sub.slug || !sub.name) {
+      errors.push(`Subcategory ${sub.id || '(unknown)'} is missing id, slug, or name.`);
+    }
     if (!categoryById.has(sub.parentCategoryId)) {
       errors.push(
         `Subcategory ${sub.id} references missing parent category ${sub.parentCategoryId}.`,
@@ -64,6 +107,9 @@ export function validateContentCatalog(): ContentValidationResult {
   const authorAvatarSet = new Set<string>();
 
   for (const author of authors) {
+    if (!author.id || !author.slug || !author.name) {
+      errors.push(`Author ${author.id || '(unknown)'} is missing id, slug, or name.`);
+    }
     if (authorById.has(author.id)) {
       errors.push(`Duplicate author id: ${author.id}`);
     }
@@ -83,17 +129,16 @@ export function validateContentCatalog(): ContentValidationResult {
         `Author ${author.id} references invalid parent categoryId: ${author.categoryId}`,
       );
     }
+    assertLocalImageExists(
+      webRoot,
+      author.profileImage.url,
+      `Author ${author.id}`,
+      errors,
+    );
     authorById.set(author.id, author);
     authorSlugSet.add(author.slug);
     authorNameSet.add(author.name.toLowerCase());
     authorAvatarSet.add(author.profileImage.url);
-  }
-
-  for (const cat of categories) {
-    const catAuthors = authors.filter((a) => a.categoryId === cat.id);
-    if (catAuthors.length < 1) {
-      errors.push(`Parent category ${cat.slug} (${cat.id}) has no dedicated author.`);
-    }
   }
 
   const articleIdSet = new Set<string>();
@@ -143,6 +188,16 @@ export function validateContentCatalog(): ContentValidationResult {
       authorAssignedCategories.set(author.id, seenCats);
     }
 
+    if (!article.coverImage.alt || article.coverImage.alt.trim().length < 4) {
+      errors.push(`Article ${article.id} is missing meaningful coverImage.alt text.`);
+    }
+    assertLocalImageExists(
+      webRoot,
+      article.coverImage.url,
+      `Article ${article.id}`,
+      errors,
+    );
+
     if (article.content.length === 0) {
       errors.push(`Article ${article.id} has empty content blocks.`);
     }
@@ -167,6 +222,19 @@ export function validateContentCatalog(): ContentValidationResult {
     }
   }
 
+  for (const requiredSlug of REQUIRED_STATIC_PAGE_SLUGS) {
+    if (!staticPages.some((p) => p.slug === requiredSlug)) {
+      errors.push(`Missing CMS static page: content/static-pages/${requiredSlug}.md`);
+    }
+  }
+
+  if (!writeForUsContent.title || writeForUsContent.guidelines.length < 1) {
+    errors.push('Invalid CMS Write for Us page content.');
+  }
+  if (!siteSettings.name || !homepageSettings.row1Main?.length) {
+    errors.push('Invalid CMS site settings or homepage settings JSON.');
+  }
+
   const publishedArticles = articles.filter((a) => a.editorialStatus === 'published').length;
 
   return {
@@ -178,7 +246,8 @@ export function validateContentCatalog(): ContentValidationResult {
       authors: authors.length,
       totalArticles: articles.length,
       publishedArticles,
-      needsReviewArticles: articles.length - publishedArticles,
+      draftOrReviewArticles: articles.length - publishedArticles,
+      staticPages: staticPages.length,
     },
   };
 }

@@ -1,0 +1,7 @@
+{
+  "id": "cat-tech",
+  "slug": "tech",
+  "name": "Tech",
+  "description": "In-depth reporting on artificial intelligence, cloud infrastructure, cybersecurity, software platforms, cryptocurrency, and consumer hardware.",
+  "order": 1
+}

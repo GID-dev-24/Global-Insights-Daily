@@ -1,0 +1,22 @@
+{
+  "id": "auth-henrik-lindqvist",
+  "slug": "henrik-lindqvist",
+  "name": "Henrik Lindqvist",
+  "categoryId": "cat-lifestyle",
+  "role": "Lifestyle Desk Contributor (Demo Profile)",
+  "biography": "Demo contributor profile exploring calm interior living, home workspaces, everyday craft rituals, and intentional routines.",
+  "isDemoProfile": true,
+  "profileImage": {
+    "id": "av-lifestyle",
+    "url": "/images/articles/lifestyle-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Lifestyle editorial desk profile placeholder for Henrik Lindqvist",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

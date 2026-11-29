@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { CheckIcon, CopyLinkIcon } from '@/components/ui/icons';
 
 interface ShareActionsProps {
@@ -8,18 +8,20 @@ interface ShareActionsProps {
   slug: string;
 }
 
+const emptySubscribe = () => () => {};
+
 export function ShareActions({ title, slug }: ShareActionsProps) {
   const [copied, setCopied] = useState(false);
+  const origin = useSyncExternalStore(
+    emptySubscribe,
+    () => window.location.origin,
+    () => '',
+  );
 
-  const getShareUrl = () => {
-    if (typeof window !== 'undefined') {
-      return `${window.location.origin}/${slug}`;
-    }
-    return `/${slug}`;
-  };
+  const shareUrl = origin ? `${origin}/${slug}` : `/${slug}`;
 
   const handleCopy = async () => {
-    const url = getShareUrl();
+    const url = typeof window !== 'undefined' ? `${window.location.origin}/${slug}` : shareUrl;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -30,8 +32,7 @@ export function ShareActions({ title, slug }: ShareActionsProps) {
   };
 
   const encodedTitle = encodeURIComponent(title);
-  const pathUrl = encodeURIComponent(`/${slug}`);
-  const fullOrRelative = typeof window !== 'undefined' ? encodeURIComponent(getShareUrl()) : pathUrl;
+  const fullOrRelative = encodeURIComponent(shareUrl);
 
   const shareLinks = [
     {

@@ -3,16 +3,18 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CloseIcon, MenuIcon, SearchIcon } from '@/components/ui/icons';
-import { footerLegalLinks, primaryNavItems, toolNavLinks } from '@/config/navigation';
+import { footerLegalLinks, toolNavLinks, type NavItem } from '@/config/navigation';
 import { HeaderSearchForm, type SearchSuggestionItem } from '@/components/search/HeaderSearchForm';
 import type { CategoryWithCount } from '@/types/editorial';
 
 interface MobileNavDrawerProps {
+  primaryNavItems: NavItem[];
   categories: CategoryWithCount[];
   searchSuggestions: SearchSuggestionItem[];
 }
 
 export function MobileNavControls({
+  primaryNavItems,
   categories,
   searchSuggestions,
 }: MobileNavDrawerProps) {
