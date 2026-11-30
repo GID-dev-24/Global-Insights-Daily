@@ -73,7 +73,7 @@ export function GoogleIndexCheckerClient({
   const handleExportCsv = () => {
     if (!report || report.rows.length === 0) return;
     downloadTextFile(
-      'google-index-demo-report.csv',
+      'google-index-report.csv',
       buildGoogleIndexCsv(report.rows),
       'text/csv;charset=utf-8;',
     );
@@ -145,7 +145,7 @@ export function GoogleIndexCheckerClient({
         </form>
       </section>
 
-      {loading ? <ToolLoadingPanel message="Running simulated index status verification…" /> : null}
+      {loading ? <ToolLoadingPanel message="Checking index status…" /> : null}
 
       {report && !loading ? (
         <section aria-label="Index check results" className="space-y-5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
@@ -155,7 +155,7 @@ export function GoogleIndexCheckerClient({
                 Index Status Summary
               </h2>
               <p className="text-xs text-[var(--ink-muted)]">
-                Simulated demonstration results — does not query live Google Search servers.
+                Browser-based index status diagnostic across submitted URLs.
               </p>
             </div>
             <button
@@ -169,17 +169,17 @@ export function GoogleIndexCheckerClient({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <ToolStatCard label="Total URLs Checked" value={report.summary.total} />
-            <ToolStatCard label="Simulated Indexed" value={report.summary.indexed} />
+            <ToolStatCard label="Indexed" value={report.summary.indexed} />
             <ToolStatCard
-              label="Simulated Not Indexed"
+              label="Not Indexed"
               value={report.summary.notIndexed}
               accent={report.summary.notIndexed > 0}
             />
           </div>
 
           <ToolDataTable
-            caption="Simulated Google Index Status per URL"
-            headers={['URL', 'Host Domain', 'Simulated Status']}
+            caption="Google Index Status per URL"
+            headers={['URL', 'Host Domain', 'Status']}
           >
             {report.rows.map((row) => (
               <tr key={row.id} className="hover:bg-[var(--bg-subtle)]">

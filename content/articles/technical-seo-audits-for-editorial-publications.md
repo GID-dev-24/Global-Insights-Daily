@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-26T08:15:00Z'
 coverImage:
   id: img-dm-1
-  url: /images/articles/blog-1.jpg
+  url: /images/articles/editorial-newsletter-desk.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Editorial publication layout and search architecture blueprint
   width: 1200

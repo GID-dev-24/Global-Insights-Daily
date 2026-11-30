@@ -20,7 +20,7 @@ export default async function NotFound() {
               Page Not Found
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
-              The story or section you requested could not be found in the Global Insight Daily archive. Try searching by keyword or browsing one of our sections below.
+              The story or section you requested could not be found in the Global Insights Daily archive. Try searching by keyword or browsing one of our sections below.
             </p>
 
             <div className="mt-6 flex flex-wrap justify-center gap-3">

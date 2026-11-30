@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-18T12:00:00Z'
 coverImage:
   id: img-fash-2
-  url: /images/articles/lifestyle-1.jpg
+  url: /images/articles/mechanical-watch.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Warm studio desk showcasing minimalist classic accessories
   width: 1200

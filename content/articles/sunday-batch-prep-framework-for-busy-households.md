@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-18T10:40:00Z'
 coverImage:
   id: img-food-2
-  url: /images/articles/health-1.jpg
+  url: /images/articles/cast-iron-skillet.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Fresh Mediterranean produce prepped for weekly cooking
   width: 1200

@@ -21,7 +21,7 @@ export async function GET() {
   const body = record
     ? `${record}\n`
     : [
-        '# Global Insight Daily — ads.txt',
+        '# Global Insights Daily — ads.txt',
         '# Publisher record pending: configure NEXT_PUBLIC_ADSENSE_PUBLISHER_ID in environment settings.',
         '# Format once configured: google.com, pub-ACTUAL_PUBLISHER_ID, DIRECT, f08c47fec0942fa0',
       ].join('\n') + '\n';

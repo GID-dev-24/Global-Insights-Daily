@@ -46,13 +46,11 @@ export default async function ContactUsPage() {
           >
             {settings.editorialEmail}
           </a>{' '}
-          or validate an inquiry using the demonstration form below.
+          or send an inquiry using the form below.
         </p>
       ) : (
         <p className="mt-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
-          Direct editorial email intake is not yet configured in this demonstration environment. Before production launch, set{' '}
-          <code className="bg-[var(--bg-subtle)] px-1 py-0.5 text-xs">NEXT_PUBLIC_EDITORIAL_EMAIL</code>{' '}
-          or configure it in Website Settings. For editorial standards, see our{' '}
+          For editorial questions or corrections, review our{' '}
           <Link href="/corrections-policy" className="font-semibold text-[var(--accent)] underline">
             Corrections Policy
           </Link>

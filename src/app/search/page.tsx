@@ -16,7 +16,7 @@ import {
 
 export const metadata: Metadata = {
   title: 'Search Articles',
-  description: 'Search Global Insight Daily articles by headline, category, subcategory, tag, or author.',
+  description: 'Search Global Insights Daily articles by headline, category, subcategory, tag, or author.',
   robots: { index: false, follow: true },
 };
 
@@ -60,7 +60,7 @@ async function SearchResultsView({
             ]}
           />
           <h1 className="font-display text-2xl font-extrabold text-[var(--ink-primary)] sm:text-3xl">
-            Search Global Insight Daily
+            Search Global Insights Daily
           </h1>
 
           <form action="/search" method="get" role="search" className="mt-4 flex flex-col gap-2 sm:flex-row">

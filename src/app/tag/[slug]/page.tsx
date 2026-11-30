@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!tag) return { title: 'Topic Not Found' };
   return {
     title: `#${tag.name} — Topic Archive`,
-    description: `Articles tagged with ${tag.name} on Global Insight Daily.`,
+    description: `Articles tagged with ${tag.name} on Global Insights Daily.`,
   };
 }
 

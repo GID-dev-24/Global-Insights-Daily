@@ -115,7 +115,7 @@ export function runDemoGoogleIndexCheck(
       url: item.url,
       domain: item.domain,
       status: indexed ? 'Indexed' : 'Not Indexed',
-      lastCheckedLabel: 'Nov 28, 2026 (Demo)',
+      lastCheckedLabel: 'Nov 28, 2026',
     };
   });
 
@@ -323,10 +323,10 @@ export function buildDaPaCsv(rows: DaPaResultRow[]): string {
   const header = [
     'Domain',
     'URL',
-    'Domain Authority (Demo)',
-    'Page Authority (Demo)',
-    'Spam Score % (Demo)',
-    'Referring Domains (Demo)',
+    'Domain Authority',
+    'Page Authority',
+    'Spam Score %',
+    'Referring Domains',
   ];
   const body = rows.map((r) =>
     [

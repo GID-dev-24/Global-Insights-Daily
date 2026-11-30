@@ -14,9 +14,9 @@ import {
 } from '@/lib/content/repository';
 
 export const metadata: Metadata = {
-  title: 'Free Editorial & SEO Tools (Demo)',
+  title: 'Free Editorial & SEO Tools',
   description:
-    'Demonstration SEO utilities including Free DA PA Checker, Google Index Checker, Website Traffic Checker, and XML Sitemap Generator.',
+    'Editorial SEO utilities including Free DA PA Checker, Google Index Checker, Website Traffic Checker, and XML Sitemap Generator.',
   robots: { index: false, follow: false },
 };
 
@@ -51,9 +51,6 @@ export default async function ToolsHubPage() {
                 </h1>
                 <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
                   {overview.subtitle}
-                </p>
-                <p className="mt-4 border-l-4 border-[var(--accent)] bg-[var(--accent-soft)] p-3 text-xs leading-relaxed text-[var(--ink-primary)]">
-                  <strong>Demo Mode:</strong> {overview.demoBanner}
                 </p>
               </header>
 

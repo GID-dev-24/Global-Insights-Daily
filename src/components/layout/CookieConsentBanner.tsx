@@ -71,8 +71,8 @@ export function CookieConsentBanner({
           </p>
           <p className="leading-relaxed text-[var(--ink-secondary)]">
             {adsEnabled
-              ? 'Global Insight Daily uses essential browser storage for site operation and supports user consent preferences for advertising where configured. Review our '
-              : 'Global Insight Daily currently operates without third-party advertising trackers or analytics cookies. Essential browser storage is used only for basic site preferences. Review our '}
+              ? 'Global Insights Daily uses essential browser storage for site operation and supports user consent preferences for advertising where configured. Review our '
+              : 'Global Insights Daily currently operates without third-party advertising trackers or analytics cookies. Essential browser storage is used only for basic site preferences. Review our '}
             <Link href="/cookie-policy" className="font-semibold text-[var(--accent)] underline">
               Cookie Policy
             </Link>{' '}

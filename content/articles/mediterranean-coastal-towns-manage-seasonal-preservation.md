@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-15T10:00:00Z'
 coverImage:
   id: img-trv-2
-  url: /images/articles/travel-1.jpg
+  url: /images/articles/mediterranean-coast.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Scenic coastal mountain transit corridor
   width: 1200

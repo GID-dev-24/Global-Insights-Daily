@@ -3,7 +3,7 @@ id: art-blog-1
 slug: editors-desk-how-we-verify-technical-and-market-reporting
 title: 'From the Editor’s Desk: How We Verify Technical and Market Reporting'
 excerpt: >-
-  A transparent look at Global Insight Daily’s source-checking standards,
+  A transparent look at Global Insights Daily’s source-checking standards,
   primary-document citations, and correction policies.
 editorialStatus: needs_review
 category: cat-digital-marketing
@@ -18,7 +18,7 @@ reviewNote: >-
   page.
 coverImage:
   id: img-blog-1
-  url: /images/articles/blog-1.jpg
+  url: /images/articles/editorial-newsletter-desk.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Editorial broadsheet layout and verification notes
   width: 1200

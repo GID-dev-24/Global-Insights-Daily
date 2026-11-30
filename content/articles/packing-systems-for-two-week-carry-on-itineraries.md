@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-05T09:00:00Z'
 coverImage:
   id: img-trv-3
-  url: /images/articles/travel-1.jpg
+  url: /images/articles/cast-iron-skillet.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Mountain landscape framed for light carry-on travel
   width: 1200

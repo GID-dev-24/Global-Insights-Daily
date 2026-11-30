@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-09T13:00:00Z'
 coverImage:
   id: img-tech-1
-  url: /images/articles/tech-1.jpg
+  url: /images/articles/cloud-telemetry-desk.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Microprocessor diagnostics and telemetry circuitry
   width: 1200

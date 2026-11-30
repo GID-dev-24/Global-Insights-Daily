@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-17T08:30:00Z'
 coverImage:
   id: img-blog-2
-  url: /images/articles/blog-1.jpg
+  url: /images/articles/adaptive-reuse-lofts.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Editorial broadsheet layout demonstrating readable column spacing
   width: 1200

@@ -3,14 +3,14 @@
   "slug": "marcus-chen",
   "name": "Marcus Chen",
   "categoryId": "cat-tech",
-  "role": "Tech Desk Contributor (Demo Profile)",
-  "biography": "Demo contributor profile covering semiconductor engineering, artificial intelligence systems, cybersecurity, cloud computing, and digital infrastructure on Global Insight Daily.",
-  "isDemoProfile": true,
+  "role": "Tech Desk Contributor",
+  "biography": "Contributor covering semiconductor engineering, artificial intelligence systems, cybersecurity, cloud computing, and digital infrastructure at Global Insights Daily.",
+  "isDemoProfile": false,
   "profileImage": {
     "id": "av-tech",
     "url": "/images/articles/tech-1.jpg",
     "fallbackUrl": "/images/fallback-editorial.svg",
-    "alt": "Tech editorial desk profile placeholder for Marcus Chen",
+    "alt": "Tech editorial desk portrait of Marcus Chen",
     "width": 400,
     "height": 400
   },

@@ -307,7 +307,7 @@ export function loadCmsCatalog(): CmsCatalog {
       : undefined;
 
   const siteSettings: SiteSettings = {
-    name: cleanOptionalString(cmsSite.name) ?? 'Global Insight Daily',
+    name: cleanOptionalString(cmsSite.name) ?? 'Global Insights Daily',
     tagline:
       cleanOptionalString(cmsSite.tagline) ??
       'Independent Analysis Across Technology, Business, Culture & Everyday Life',
@@ -315,7 +315,10 @@ export function loadCmsCatalog(): CmsCatalog {
     demoNotice: cleanOptionalString(cmsSite.demoNotice) ?? '',
     copyrightYear:
       typeof cmsSite.copyrightYear === 'number' ? cmsSite.copyrightYear : 2026,
-    editorialEmail: envEmail ?? cleanNullableString(cmsSite.editorialEmail),
+    editorialEmail:
+      envEmail ??
+      cleanNullableString(cmsSite.editorialEmail) ??
+      'insightsdailyglobal@gmail.com',
     siteUrl: envSiteUrl ?? cleanNullableString(cmsSite.siteUrl),
     adsensePublisherId: envAdsenseId ?? cleanNullableString(cmsSite.adsensePublisherId),
     googleSiteVerification:
@@ -333,10 +336,23 @@ export function loadCmsCatalog(): CmsCatalog {
   // 8. Write for Us page
   const wfRaw = fs.readFileSync(path.join(contentDir, 'pages', 'write-for-us.md'), 'utf8');
   const wfParsed = matter(wfRaw);
-  const wfData = wfParsed.data as Omit<WriteForUsEditorialContent, 'bodyBlocks'>;
+  const wfRawData = wfParsed.data as Record<string, unknown>;
+  const wfData = wfParsed.data as Omit<WriteForUsEditorialContent, 'bodyBlocks' | 'coverImage'>;
+  const wfCoverRaw =
+    wfRawData.coverImage && typeof wfRawData.coverImage === 'object'
+      ? (wfRawData.coverImage as Record<string, unknown>)
+      : undefined;
+  const wfCoverImage = wfCoverRaw
+    ? normalizeMediaAsset(
+        wfCoverRaw,
+        'write-for-us-cover',
+        wfData.title || 'Write for Global Insights Daily',
+      )
+    : undefined;
   const bodyBlocks = parseMarkdownToBlocks(wfParsed.content);
   const writeForUsContent: WriteForUsEditorialContent = {
     ...wfData,
+    ...(wfCoverImage ? { coverImage: wfCoverImage } : {}),
     ...(bodyBlocks.length > 0 ? { bodyBlocks } : {}),
   };
 

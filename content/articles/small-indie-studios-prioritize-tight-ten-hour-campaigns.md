@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-04T12:40:00Z'
 coverImage:
   id: img-gam-3
-  url: /images/articles/gaming-1.jpg
+  url: /images/articles/freestocks-_3Q3tsJ01nc-unsplash.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Tournament display screens showcasing tactical indie gameplay
   width: 1200

@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-16T08:00:00Z'
 coverImage:
   id: img-life-2
-  url: /images/articles/fashion-1.jpg
+  url: /images/articles/stoneware-coffee.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Editorial craft objects arranged in morning daylight
   width: 1200

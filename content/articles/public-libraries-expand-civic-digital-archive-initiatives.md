@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-14T10:45:00Z'
 coverImage:
   id: img-news-3
-  url: /images/articles/education-1.jpg
+  url: /images/articles/news-1.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: University and municipal library archive stacks
   width: 1200

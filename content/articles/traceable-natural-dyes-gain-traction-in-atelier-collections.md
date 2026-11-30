@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-09T09:00:00Z'
 coverImage:
   id: img-fash-3
-  url: /images/articles/fashion-1.jpg
+  url: /images/articles/independent-bookshop.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Natural-dyed linen and wool textiles draped in studio daylight
   width: 1200

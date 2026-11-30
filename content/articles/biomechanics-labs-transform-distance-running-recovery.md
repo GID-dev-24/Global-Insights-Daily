@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-25T13:15:00Z'
 coverImage:
   id: img-sprt-1
-  url: /images/articles/sports-1.jpg
+  url: /images/articles/biomechanics-runner-lab.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Track and field stadium oval under clear afternoon light
   width: 1200

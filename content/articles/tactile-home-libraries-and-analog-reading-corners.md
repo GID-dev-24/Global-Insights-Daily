@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-24T09:30:00Z'
 coverImage:
   id: img-life-1
-  url: /images/articles/lifestyle-1.jpg
+  url: /images/articles/independent-bookshop.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Sunlit minimalist living room with timber shelving and warm textiles
   width: 1200

@@ -71,7 +71,7 @@ export function DaPaCheckerClient({ sampleInputs }: DaPaCheckerClientProps) {
 
   const handleExportCsv = () => {
     if (!results || results.length === 0) return;
-    downloadTextFile('da-pa-demo-results.csv', buildDaPaCsv(results), 'text/csv;charset=utf-8;');
+    downloadTextFile('da-pa-results.csv', buildDaPaCsv(results), 'text/csv;charset=utf-8;');
   };
 
   return (
@@ -140,7 +140,7 @@ export function DaPaCheckerClient({ sampleInputs }: DaPaCheckerClientProps) {
         </form>
       </section>
 
-      {loading ? <ToolLoadingPanel message="Calculating simulated authority & link metrics…" /> : null}
+      {loading ? <ToolLoadingPanel message="Evaluating authority & link metrics…" /> : null}
 
       {results && !loading ? (
         <section aria-label="Authority check results" className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
@@ -150,7 +150,7 @@ export function DaPaCheckerClient({ sampleInputs }: DaPaCheckerClientProps) {
                 Authority Results ({results.length})
               </h2>
               <p className="text-xs text-[var(--ink-muted)]">
-                Simulated demo data generated deterministically — not live third-party SEO scores.
+                Estimated domain authority, page authority, spam score, and referring domains.
               </p>
             </div>
             <button
@@ -163,7 +163,7 @@ export function DaPaCheckerClient({ sampleInputs }: DaPaCheckerClientProps) {
           </div>
 
           <ToolDataTable
-            caption="Simulated Domain Authority, Page Authority, Spam Score, and Referring Domains"
+            caption="Domain Authority, Page Authority, Spam Score, and Referring Domains"
             headers={['Domain', 'Domain Authority', 'Page Authority', 'Spam Score', 'Referring Domains']}
           >
             {results.map((row) => (

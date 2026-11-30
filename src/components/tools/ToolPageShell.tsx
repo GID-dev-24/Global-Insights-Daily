@@ -50,12 +50,7 @@ export async function ToolPageShell({ tool, children }: ToolPageShellProps) {
                     <ToolIcon kind={tool.iconKey} className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-[2px] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                        Demo SEO Tool
-                      </span>
-                    </div>
-                    <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
+                    <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
                       {tool.name}
                     </h1>
                     <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">

@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-21T10:20:00Z'
 coverImage:
   id: img-tech-2
-  url: /images/articles/tech-2.jpg
+  url: /images/articles/hardware-security-keys.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Enterprise server racks and fiber interconnects in a data center
   width: 1200

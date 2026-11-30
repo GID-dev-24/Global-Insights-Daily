@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-26T06:45:00Z'
 coverImage:
   id: img-hlth-1
-  url: /images/articles/health-1.jpg
+  url: /images/articles/biomechanics-runner-lab.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Fresh nutrient-dense whole foods arranged for preventive nutrition guidance
   width: 1200

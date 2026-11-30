@@ -55,11 +55,10 @@ export default async function AboutUsPage() {
           </Link>{' '}
           for full details on sourcing and review standards.
         </p>
-        <p>{settings.demoNotice}</p>
       </div>
 
       <h2 className="mt-8 font-display text-xl font-bold text-[var(--ink-primary)]">
-        Section Contributors (Demo Profiles)
+        Editorial Contributors
       </h2>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {authors.map((author) => (

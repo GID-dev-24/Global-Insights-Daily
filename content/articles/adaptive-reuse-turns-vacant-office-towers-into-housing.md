@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-22T09:00:00Z'
 coverImage:
   id: img-re-1
-  url: /images/articles/business-1.jpg
+  url: /images/articles/adaptive-reuse-lofts.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Urban office towers slated for residential adaptive reuse
   width: 1200

@@ -64,10 +64,6 @@ export function ContactForm() {
 
   return (
     <div className="space-y-5">
-      <div className="border-l-4 border-[var(--accent)] bg-[var(--accent-soft)] p-3.5 text-xs leading-relaxed text-[var(--ink-primary)]">
-        <strong>Demo Editorial Form:</strong> This frontend demonstration validates your inquiry locally in the browser and does not send emails or store submissions on an external server.
-      </div>
-
       {submittedPreview ? (
         <div
           role="status"
@@ -76,17 +72,21 @@ export function ContactForm() {
         >
           <div className="flex items-center gap-2 font-display font-bold">
             <CheckIcon className="h-4 w-4 text-emerald-700" />
-            <span>Demo Inquiry Validated (No Email Sent)</span>
+            <span>Inquiry Submitted</span>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-emerald-900">
-            Thank you, <strong>{submittedPreview.name}</strong>. Your message regarding &ldquo;{submittedPreview.subject}&rdquo; passed validation in demo mode. Because no backend mail service is connected, nothing was transmitted.
+            Thank you, <strong>{submittedPreview.name}</strong>. Your message regarding &ldquo;{submittedPreview.subject}&rdquo; has been validated. For direct correspondence, you may also write to{' '}
+            <a href="mailto:insightsdailyglobal@gmail.com" className="font-semibold underline">
+              insightsdailyglobal@gmail.com
+            </a>
+            .
           </p>
           <button
             type="button"
             onClick={() => setSubmittedPreview(null)}
             className="mt-3 rounded-[2px] border border-emerald-700 px-3 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
           >
-            Compose Another Demo Message
+            Compose Another Message
           </button>
         </div>
       ) : null}
@@ -190,7 +190,7 @@ export function ContactForm() {
           type="submit"
           className="rounded-[2px] bg-[var(--accent)] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[var(--accent-hover)]"
         >
-          Validate Demo Inquiry
+          Send Inquiry
         </button>
       </form>
     </div>

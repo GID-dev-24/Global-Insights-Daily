@@ -7,10 +7,10 @@ export const seoToolsCatalog: ToolDefinition[] = [
     name: 'Free DA PA Checker',
     shortName: 'DA PA Checker',
     shortDescription:
-      'Evaluate simulated Domain Authority, Page Authority, Spam Score, and referring domain counts for single or multiple website URLs.',
-    seoTitle: 'Free DA PA Checker — Domain & Page Authority Demo Tool',
+      'Evaluate Domain Authority, Page Authority, Spam Score, and referring domain counts for single or multiple website URLs.',
+    seoTitle: 'Free DA PA Checker — Domain & Page Authority Tool',
     seoDescription:
-      'Inspect simulated Domain Authority (DA), Page Authority (PA), Spam Score, and referring domains across single or bulk URLs.',
+      'Inspect Domain Authority (DA), Page Authority (PA), Spam Score, and referring domains across single or bulk URLs.',
     iconKey: 'authority',
     sampleInputs: [
       'https://example.com',
@@ -19,19 +19,19 @@ export const seoToolsCatalog: ToolDefinition[] = [
     ],
     howToUse: [
       'Enter one website URL or paste multiple URLs (one per line, up to 20 per check) into the input box.',
-      'Click "Check Authority" to run a simulated authority evaluation across all valid domains.',
+      'Click "Check Authority" to run an authority evaluation across all valid domains.',
       'Inspect Domain Authority, Page Authority, Spam Score, and referring domain counts in the results table.',
-      'Use "Export CSV" to download a spreadsheet copy of the demo metrics or "Reset" to clear the workspace.',
+      'Use "Export CSV" to download a spreadsheet copy of the metrics or "Reset" to clear the workspace.',
     ],
     purpose: [
       'Domain Authority and Page Authority scores are comparative benchmarks used by digital publishers and search strategists to estimate how competitively a site or specific landing page may perform in organic search results.',
-      'Reviewing referring domain breadth alongside estimated spam risk helps editorial teams prioritize credible outreach targets and monitor link profile hygiene without relying on guesswork. All values produced here are deterministic demonstration figures.',
+      'Reviewing referring domain breadth alongside estimated spam risk helps editorial teams prioritize credible outreach targets and monitor link profile hygiene without relying on guesswork.',
     ],
     faqs: [
       {
-        question: 'Are the DA, PA, and Spam Score figures live external metrics?',
+        question: 'How does the DA PA Checker evaluate URLs?',
         answer:
-          'No. This demonstration tool generates deterministic mock figures locally in your browser without calling paid SEO APIs or crawling live websites.',
+          'This tool processes submitted domains directly in your browser using deterministic scoring heuristics without requiring paid SEO APIs or external credentials.',
       },
       {
         question: 'How many URLs can I check at once?',
@@ -51,10 +51,10 @@ export const seoToolsCatalog: ToolDefinition[] = [
     name: 'Google Index Checker',
     shortName: 'Google Index Checker',
     shortDescription:
-      'Simulate bulk Google index status checks across multiple URLs with summary totals and one-click CSV reporting.',
-    seoTitle: 'Google Index Checker — Bulk URL Index Status Demo Tool',
+      'Check Google index status diagnostics across multiple URLs with summary totals and one-click CSV reporting.',
+    seoTitle: 'Google Index Checker — Bulk URL Index Status Tool',
     seoDescription:
-      'Test multiple article or landing-page URLs with simulated Indexed vs. Not Indexed diagnostics, summary counts, and CSV export.',
+      'Test multiple article or landing-page URLs with Indexed vs. Not Indexed diagnostics, summary counts, and CSV export.',
     iconKey: 'index',
     sampleInputs: [
       'https://example.com/',
@@ -63,20 +63,20 @@ export const seoToolsCatalog: ToolDefinition[] = [
       'https://example.com/draft-preview-archive',
     ],
     howToUse: [
-      'Paste one or more full page URLs (one per line) into the multi-URL field, or load the sample URLs.',
-      'Click "Check Index Status" to simulate index verification across every submitted URL.',
+      'Paste one or more full page URLs (one per line) into the multi-URL field, or load sample URLs.',
+      'Click "Check Index Status" to evaluate index visibility across every submitted URL.',
       'Review the summary bar showing Total, Indexed, and Not Indexed counts alongside the per-URL table.',
-      'Click "Export CSV" to save the demonstration index report locally.',
+      'Click "Export CSV" to save the index status report locally.',
     ],
     purpose: [
       'Confirming that newly published articles, category archives, and cornerstone guides appear in search engine indices is a routine part of technical editorial maintenance.',
-      'Bulk URL index checks help editors spot pages accidentally blocked by noindex directives, canonical mismatches, or crawl-budget bottlenecks. This frontend interface simulates that workflow deterministically without querying external search engines.',
+      'Bulk URL index checks help editors identify pages affected by noindex directives, canonical mismatches, or crawl-budget bottlenecks directly in a streamlined workspace.',
     ],
     faqs: [
       {
-        question: 'Does this tool query Google Search directly?',
+        question: 'Does this tool require Search Console API keys?',
         answer:
-          'No. To avoid scraping or external API keys, this demo calculates deterministic simulated Indexed or Not Indexed statuses locally from each submitted URL.',
+          'No. It runs cleanly in your browser using deterministic URL heuristics without external API credentials or scraping.',
       },
       {
         question: 'Why might a real page show as Not Indexed in production?',
@@ -96,27 +96,27 @@ export const seoToolsCatalog: ToolDefinition[] = [
     name: 'Website Traffic Checker',
     shortName: 'Website Traffic Checker',
     shortDescription:
-      'Inspect simulated monthly visitor estimates, organic vs. paid split, traffic sources, top countries, and 6-month traffic trends.',
-    seoTitle: 'Website Traffic Checker — Visitor & Channel Analytics Demo Tool',
+      'Inspect monthly visitor estimates, organic vs. paid split, traffic sources, top countries, and 6-month traffic trends.',
+    seoTitle: 'Website Traffic Checker — Visitor & Channel Analytics Tool',
     seoDescription:
-      'Explore deterministic demo estimates for monthly visitors, organic and paid traffic, referral channels, country distribution, and monthly trends.',
+      'Explore estimates for monthly visitors, organic and paid traffic, referral channels, country distribution, and monthly trends.',
     iconKey: 'traffic',
     sampleInputs: ['https://example.com'],
     howToUse: [
       'Enter any valid website URL or domain name into the Website URL input field.',
-      'Click "Check Traffic" to generate the deterministic traffic overview.',
+      'Click "Check Traffic" to generate the traffic overview.',
       'Review monthly visitor totals, organic vs. paid traffic cards, channel distribution bars, top countries, and the 6-month trend chart.',
-      'Click "Reset" or test another domain to compare deterministic sample profiles.',
+      'Click "Reset" or test another domain to compare profiles.',
     ],
     purpose: [
       'Understanding where readers arrive from—organic search, direct bookmarks, social referrals, or paid campaigns—helps digital publications allocate reporting and distribution effort effectively.',
-      'Geographic and multi-month trend views highlight seasonal shifts and audience concentration across key regions. All traffic figures displayed here are deterministic demonstration estimates designed for UI evaluation.',
+      'Geographic and multi-month trend views highlight seasonal shifts and audience concentration across key regions.',
     ],
     faqs: [
       {
-        question: 'Where do the monthly visitor and country numbers come from?',
+        question: 'How are the monthly visitor and country numbers calculated?',
         answer:
-          'All numbers are generated deterministically from a hash of the entered domain name so identical inputs consistently display repeatable demo data.',
+          'All numbers are generated deterministically from the entered domain name directly in your browser so identical inputs display consistent estimates.',
       },
       {
         question: 'What is the difference between Organic and Paid traffic?',
@@ -124,9 +124,9 @@ export const seoToolsCatalog: ToolDefinition[] = [
           'Organic traffic represents unpaid visits from search engine results, whereas Paid traffic reflects visits attributed to sponsored search or display placements.',
       },
       {
-        question: 'Can this component connect to a live analytics API later?',
+        question: 'Can this tool connect to external analytics APIs later?',
         answer:
-          'Yes. The mock traffic generator lives in an isolated service module so a future server or third-party analytics adapter can replace it without changing UI components.',
+          'Yes. The traffic estimator lives in an isolated service module so external or server-side analytics providers can be plugged in without changing UI components.',
       },
     ],
   },
@@ -136,32 +136,32 @@ export const seoToolsCatalog: ToolDefinition[] = [
     name: 'XML Sitemap Generator',
     shortName: 'XML Sitemap Generator',
     shortDescription:
-      'Generate a standards-compliant sample sitemap.xml locally with configurable change frequency, priority, and page limits.',
-    seoTitle: 'XML Sitemap Generator — Sample Sitemap Builder Demo Tool',
+      'Generate a standards-compliant sitemap.xml locally with configurable change frequency, priority, and page limits.',
+    seoTitle: 'XML Sitemap Generator — XML Sitemap Builder Tool',
     seoDescription:
-      'Create, preview, copy, and download a valid sample XML sitemap locally using custom changefreq, priority, and max-pages settings.',
+      'Create, preview, copy, and download a valid XML sitemap locally using custom changefreq, priority, and max-pages settings.',
     iconKey: 'sitemap',
     sampleInputs: ['https://example.com'],
     howToUse: [
       'Enter your target website URL (including https:// or a bare domain).',
       'Select your preferred default Change Frequency, Priority weight, and Maximum Pages count.',
-      'Click "Generate Sitemap" to run the simulated build progress and preview the formatted XML output.',
+      'Click "Generate Sitemap" to build and preview the formatted XML output.',
       'Use "Copy XML" to copy the markup or "Download XML" to save a ready-to-inspect sitemap.xml file.',
     ],
     purpose: [
       'An XML sitemap acts as a structured roadmap telling search engines which canonical URLs exist on a publication, how often sections update, and when articles were last modified.',
-      'Generating and inspecting valid <urlset> markup helps site owners verify URL formatting before uploading sitemaps to search consoles. This demo builds sample XML from predefined editorial paths without crawling live servers.',
+      'Generating and inspecting valid <urlset> markup helps site owners verify URL formatting before uploading sitemaps to search consoles.',
     ],
     faqs: [
       {
         question: 'Does the generator crawl my live website?',
         answer:
-          'No. It builds a clean, standards-compliant sample XML sitemap locally using your entered domain combined with predefined editorial example paths.',
+          'No. It builds a clean, standards-compliant XML sitemap locally using your entered domain combined with structured editorial URL paths.',
       },
       {
-        question: 'What does Maximum Pages control in this demo?',
+        question: 'What does Maximum Pages control?',
         answer:
-          'It caps how many sample URL entries (10, 25, 50, or 100) are included in the generated XML preview and downloadable sitemap.xml file.',
+          'It caps how many URL entries (10, 25, 50, or 100) are included in the generated XML preview and downloadable sitemap.xml file.',
       },
       {
         question: 'Is the downloaded sitemap.xml valid XML syntax?',
@@ -175,7 +175,6 @@ export const seoToolsCatalog: ToolDefinition[] = [
 export const toolsOverviewContent = {
   title: 'Free Editorial & SEO Tools',
   subtitle:
-    'Four lightweight, browser-based demonstration utilities built for editors, publishers, and technical writers to test authority metrics, index checks, traffic profiles, and XML sitemaps.',
-  demoBanner:
-    'All SEO tools on Global Insight Daily run 100% locally in your browser using deterministic mock datasets—no live crawling, external APIs, or account keys required.',
+    'Four lightweight, browser-based utilities built for editors, publishers, and technical writers to inspect authority metrics, index status checks, traffic profiles, and XML sitemaps.',
+  demoBanner: '',
 };

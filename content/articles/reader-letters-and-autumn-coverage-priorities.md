@@ -16,7 +16,7 @@ publishedAt: '2026-11-08T09:00:00Z'
 reviewNote: Archived from removed Blog category; demo reader letter placeholder.
 coverImage:
   id: img-blog-3
-  url: /images/articles/blog-1.jpg
+  url: /images/articles/cloud-telemetry-desk.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Editorial print digest page
   width: 1200

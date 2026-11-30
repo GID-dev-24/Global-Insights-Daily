@@ -18,7 +18,7 @@ reviewNote: >-
   logistics assignment.
 coverImage:
   id: img-news-2
-  url: /images/articles/real-estate-1.jpg
+  url: /images/articles/mechanical-watch.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Urban logistics and transit infrastructure
   width: 1200

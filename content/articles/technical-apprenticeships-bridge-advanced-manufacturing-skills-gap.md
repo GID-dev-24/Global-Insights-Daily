@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-21T09:15:00Z'
 coverImage:
   id: img-edu-1
-  url: /images/articles/education-1.jpg
+  url: /images/articles/cloud-telemetry-desk.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Students studying in a sunlit university library hall
   width: 1200

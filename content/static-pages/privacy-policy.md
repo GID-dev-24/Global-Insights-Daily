@@ -2,15 +2,15 @@
 slug: privacy-policy
 title: Privacy Policy
 seoTitle: Privacy Policy
-seoDescription: Privacy policy describing data handling, cookies, user choices, and future advertising disclosures on Global Insight Daily.
+seoDescription: Privacy policy describing data handling, cookies, user choices, and future advertising disclosures on Global Insights Daily.
 lastUpdated: November 28, 2026
 ---
 
-Global Insight Daily respects visitor privacy. This policy explains what information is processed when you read articles, browse categories, or interact with tools on this website.
+Global Insights Daily respects visitor privacy. This policy explains what information is processed when you read articles, browse categories, or interact with tools on this website.
 
 ## 1. Current Data Processing & Local Interactions
 
-In its current configuration, Global Insight Daily does not require user accounts, collect payment information, or operate third-party behavioral analytics trackers. Search inputs filter local article content in your session, and form validations on our Contact Us page run strictly inside your browser without storing submissions on external servers.
+In its current configuration, Global Insights Daily does not require user accounts, collect payment information, or operate third-party behavioral analytics trackers. Search inputs filter local article content in your session, and form validations on our Contact Us page run strictly inside your browser without storing submissions on external servers.
 
 ## 2. Cookies & Browser Storage
 

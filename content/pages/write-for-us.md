@@ -1,12 +1,18 @@
 ---
 seoTitle: Write for Us – Submit a Guest Post
 seoDescription: >-
-  Read the Global Insight Daily guest posting guidelines, accepted categories
+  Read the Global Insights Daily guest posting guidelines, accepted categories
   and topics, editorial linking standards, and how to submit an article pitch.
 title: Write for Us – Submit a Guest Post
+coverImage:
+  id: write-for-us-cover
+  url: /images/articles/calm-home-workspace.jpg
+  alt: Sunlit writer desk with laptop, notebook, coffee mug, and bookshelves
+  width: 1408
+  height: 768
 introParagraphs:
   - >-
-    Global Insight Daily is an independent digital publication covering
+    Global Insights Daily is an independent digital publication covering
     technology, business, digital marketing, health, fashion, lifestyle, travel,
     education, real estate, food, and everyday practical insight.
   - >-
@@ -18,7 +24,7 @@ invitationParagraphs:
   - >-
     We invite subject-matter specialists, practitioners, researchers, industry
     analysts, educators, and experienced writers to contribute original guest
-    articles to Global Insight Daily.
+    articles to Global Insights Daily.
   - >-
     Whether you are sharing a step-by-step tutorial, a well-researched industry
     analysis, or actionable guidance for small businesses and everyday readers,
@@ -34,7 +40,7 @@ guidelines:
     All submitted articles must be 100% original, unique, relevant, and
     well-written. Previously published, plagiarized, or duplicate content will
     not be accepted.
-  - 'Articles should be between 1,000 and 1,400 words.'
+  - 'Articles should be 600 words only.'
   - >-
     We prefer informative listicles, step-by-step tutorials, practical guides,
     industry insights, and actionable advice for small businesses.
@@ -54,7 +60,7 @@ guidelines:
     All submissions must meet our editorial and quality standards before
     publication.
   - >-
-    Global Insight Daily reserves the right to edit, reject, or request
+    Global Insights Daily reserves the right to edit, reject, or request
     revisions to submitted articles.
 linksHeading: Links and Editorial Requirements
 linksRequirements:
@@ -66,7 +72,7 @@ linksRequirements:
     three editorial links in total, including any author link.
   - >-
     The preferred link structure is two relevant external links to trustworthy
-    websites and one internal link pointing to a relevant Global Insight Daily
+    websites and one internal link pointing to a relevant Global Insights Daily
     article or page.
   - >-
     All links must be naturally placed within the article and relevant to the
@@ -116,7 +122,7 @@ howToSubmitSteps:
     Select one parent category and matching subcategory from our accepted topics
     list above.
   - >-
-    Prepare a clear pitch or complete 1,000–1,400 word draft formatted with
+    Prepare a clear pitch or complete 600-word draft formatted with
     descriptive H2/H3 subheadings and source citations.
   - >-
     Verify that all external links (up to three total editorial links unless
@@ -129,9 +135,8 @@ howToSubmitSteps:
 ctaHeading: Contact the Editorial Team
 ctaDescription: >-
   Ready to propose a guest post or ask a question about our editorial standards?
-  Reach out to the Global Insight Daily desk.
+  Reach out to the Global Insights Daily desk.
 ctaUnavailableNotice: >-
-  Direct editorial email intake is not yet configured in this demonstration
-  edition. Please use our Contact Us page to review contact availability.
+  Direct editorial email submissions can be coordinated through our Contact Us page.
 ---
 

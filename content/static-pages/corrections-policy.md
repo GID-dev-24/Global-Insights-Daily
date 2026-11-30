@@ -2,11 +2,11 @@
 slug: corrections-policy
 title: Corrections Policy
 seoTitle: Corrections Policy
-seoDescription: How readers can report errors and how Global Insight Daily verifies and publishes factual corrections.
+seoDescription: How readers can report errors and how Global Insights Daily verifies and publishes factual corrections.
 lastUpdated: November 28, 2026
 ---
 
-Accuracy is fundamental to Global Insight Daily. When an error occurs in a headline, statistic, attribution, or body paragraph, our editorial desk aims to verify and correct it promptly and transparently.
+Accuracy is fundamental to Global Insights Daily. When an error occurs in a headline, statistic, attribution, or body paragraph, our editorial desk aims to verify and correct it promptly and transparently.
 
 ## How We Handle Corrections
 

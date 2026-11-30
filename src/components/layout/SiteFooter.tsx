@@ -29,28 +29,15 @@ export async function SiteFooter() {
             <p className="text-[13px] leading-relaxed text-neutral-300">
               {settings.description}
             </p>
-            <p className="mt-3 text-[12px] leading-relaxed text-neutral-400">
-              {settings.demoNotice}
-            </p>
-            <p className="mt-3 text-[13px] text-neutral-300">
-              {settings.editorialEmail ? (
-                <>
-                  Editorial desk:{' '}
-                  <a
-                    href={`mailto:${settings.editorialEmail}`}
-                    className="font-medium text-white underline decoration-[var(--accent)] underline-offset-4 hover:text-neutral-200"
-                  >
-                    {settings.editorialEmail}
-                  </a>
-                </>
-              ) : (
-                <Link
-                  href="/contact-us"
-                  className="font-medium text-white underline decoration-[var(--accent)] underline-offset-4 hover:text-neutral-200"
-                >
-                  Contact Editorial Desk &raquo;
-                </Link>
-              )}
+            <p className="mt-3 text-[13px] leading-relaxed text-neutral-300">
+              Have any questions about {settings.name}? You can email us anytime at{' '}
+              <a
+                href={`mailto:${settings.editorialEmail || 'insightsdailyglobal@gmail.com'}`}
+                className="font-medium text-white underline decoration-[var(--accent)] underline-offset-4 hover:text-neutral-200"
+              >
+                {settings.editorialEmail || 'insightsdailyglobal@gmail.com'}
+              </a>
+              .
             </p>
           </div>
 

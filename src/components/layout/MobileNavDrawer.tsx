@@ -47,7 +47,7 @@ export function MobileNavControls({
           href="/"
           className="font-display text-[22px] font-extrabold tracking-tight text-[var(--ink-primary)]"
         >
-          <span className="text-[var(--accent)]">Global Insight</span>{' '}
+          <span className="text-[var(--accent)]">Global Insights</span>{' '}
           <span>Daily</span>
         </Link>
 
@@ -82,7 +82,7 @@ export function MobileNavControls({
           <div className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto overscroll-contain bg-[var(--bg-surface)] shadow-xl">
             <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3.5">
               <span className="font-display text-base font-extrabold tracking-tight">
-                <span className="text-[var(--accent)]">Global Insight</span> Daily
+                <span className="text-[var(--accent)]">Global Insights</span> Daily
               </span>
               <button
                 type="button"

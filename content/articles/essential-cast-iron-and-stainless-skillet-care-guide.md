@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-09T14:20:00Z'
 coverImage:
   id: img-food-3
-  url: /images/articles/lifestyle-1.jpg
+  url: /images/articles/cast-iron-skillet.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Warm home kitchen and dining setting
   width: 1200

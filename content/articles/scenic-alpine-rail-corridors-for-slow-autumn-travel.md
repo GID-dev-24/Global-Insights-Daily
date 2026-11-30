@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-24T08:00:00Z'
 coverImage:
   id: img-trv-1
-  url: /images/articles/travel-1.jpg
+  url: /images/articles/mediterranean-coast.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Scenic mountain railway winding through alpine peaks
   width: 1200

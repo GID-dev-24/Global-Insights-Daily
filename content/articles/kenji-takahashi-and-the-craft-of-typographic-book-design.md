@@ -18,7 +18,7 @@ reviewNote: >-
   editorial review.
 coverImage:
   id: img-bio-2
-  url: /images/articles/blog-1.jpg
+  url: /images/articles/independent-bookshop.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Editorial print broadsheet and typography grid
   width: 1200

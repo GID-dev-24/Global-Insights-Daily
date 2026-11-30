@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-06T09:30:00Z'
 coverImage:
   id: img-crypto-1
-  url: /images/articles/crypto-1.jpg
+  url: /images/articles/hardware-security-keys.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Institutional risk desk reviewing security policies
   width: 1200

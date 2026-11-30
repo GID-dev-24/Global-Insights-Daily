@@ -18,7 +18,7 @@ reviewNote: >-
   editorial review.
 coverImage:
   id: img-bio-3
-  url: /images/articles/biography-1.jpg
+  url: /images/articles/mediterranean-coast.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Archival architectural blueprints stored in a reading room
   width: 1200

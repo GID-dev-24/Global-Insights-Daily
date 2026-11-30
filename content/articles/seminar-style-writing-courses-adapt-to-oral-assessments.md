@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-12T13:30:00Z'
 coverImage:
   id: img-edu-2
-  url: /images/articles/biography-1.jpg
+  url: /images/articles/minimalist-bedroom.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Academic desk with manuscript pages and reading lamp
   width: 1200

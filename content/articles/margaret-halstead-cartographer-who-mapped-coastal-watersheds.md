@@ -18,7 +18,7 @@ reviewNote: >-
   editorial review.
 coverImage:
   id: img-bio-1
-  url: /images/articles/biography-1.jpg
+  url: /images/articles/adaptive-reuse-lofts.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Historic oak reading room housing archival survey folios
   width: 1200

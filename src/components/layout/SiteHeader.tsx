@@ -59,7 +59,7 @@ export async function SiteHeader() {
               translate="no"
               className="font-display text-[36px] font-extrabold leading-none tracking-tight text-[var(--ink-primary)]"
             >
-              <span className="text-[var(--accent)]">Global Insight</span>{' '}
+              <span className="text-[var(--accent)]">Global Insights</span>{' '}
               <span>Daily</span>
             </Link>
             <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--ink-muted)]">

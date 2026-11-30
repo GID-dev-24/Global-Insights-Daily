@@ -8,6 +8,7 @@ import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryW
 import { SidebarListWidget } from '@/components/sidebar/SidebarListWidget';
 import { SportsCarouselWidget } from '@/components/sidebar/SportsCarouselWidget';
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
+import { WriteForUsCard } from '@/components/sidebar/WriteForUsCard';
 import {
   getArticlesByCategory,
   getCategories,
@@ -174,6 +175,11 @@ export default async function HomePage() {
                   />
                 );
               })}
+              <WriteForUsCard
+                siteName={settings.name}
+                editorialEmail={settings.editorialEmail}
+                categoryCount={categories.length}
+              />
             </div>
           </div>
         </div>
@@ -193,7 +199,6 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-8">
               {renderMainSections(config.row2Main, articlesBySection)}
-              <LatestPostsSection articles={latestArticles} initialCount={4} step={4} />
             </div>
 
             <div className="space-y-6 lg:col-span-4">
@@ -208,6 +213,11 @@ export default async function HomePage() {
               <CategoryDirectoryWidget categories={categories} />
             </div>
           </div>
+        </div>
+
+        {/* Latest Posts Full-Width Band */}
+        <div className="editorial-container mt-8">
+          <LatestPostsSection articles={latestArticles} initialCount={4} step={4} />
         </div>
 
         {/* Additional Category Coverage */}

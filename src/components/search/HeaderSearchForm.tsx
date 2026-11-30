@@ -67,7 +67,7 @@ export function HeaderSearchForm({
     <div ref={containerRef} className="relative">
       <form onSubmit={handleSubmit} role="search" className="relative flex items-center">
         <label htmlFor={`site-search-${variant}`} className="sr-only">
-          Search Global Insight Daily
+          Search Global Insights Daily
         </label>
         <input
           id={`site-search-${variant}`}

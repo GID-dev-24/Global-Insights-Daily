@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-15T13:40:00Z'
 coverImage:
   id: img-crypto-2
-  url: /images/articles/tech-2.jpg
+  url: /images/articles/chiplet-wafer-closeup.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Server infrastructure supporting digital settlement pilots
   width: 1200

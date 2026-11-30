@@ -6,13 +6,12 @@ function cleanEnv(value: string | undefined): string | null {
 }
 
 export const siteSettings: SiteSettings = {
-  name: 'Global Insight Daily',
+  name: 'Global Insights Daily',
   tagline: 'Independent Analysis Across Technology, Business, Culture & Everyday Life',
   description:
-    'Global Insight Daily is an editorial digital publication covering technology, business, digital marketing, health, fashion, lifestyle, travel, education, real estate, food, and sports.',
-  editorialEmail: cleanEnv(process.env.NEXT_PUBLIC_EDITORIAL_EMAIL),
-  demoNotice:
-    'Editorial demonstration edition featuring sample articles and local mock datasets.',
+    'Global Insights Daily is an editorial digital publication covering technology, business, digital marketing, health, fashion, lifestyle, travel, education, real estate, food, and sports.',
+  editorialEmail: cleanEnv(process.env.NEXT_PUBLIC_EDITORIAL_EMAIL) ?? 'insightsdailyglobal@gmail.com',
+  demoNotice: '',
   siteUrl: cleanEnv(process.env.NEXT_PUBLIC_SITE_URL),
   adsensePublisherId: cleanEnv(process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID),
   googleSiteVerification: cleanEnv(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION),

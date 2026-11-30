@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-14T11:45:00Z'
 coverImage:
   id: img-re-2
-  url: /images/articles/real-estate-1.jpg
+  url: /images/articles/biomechanics-runner-lab.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Modern energy-efficient residential house exterior
   width: 1200

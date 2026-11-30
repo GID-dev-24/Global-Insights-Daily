@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-07T10:15:00Z'
 coverImage:
   id: img-life-3
-  url: /images/articles/lifestyle-1.jpg
+  url: /images/articles/calm-home-workspace.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Warm natural-wood interior room with calm desk setup
   width: 1200

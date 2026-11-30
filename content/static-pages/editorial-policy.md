@@ -2,11 +2,11 @@
 slug: editorial-policy
 title: Editorial Policy
 seoTitle: Editorial Policy
-seoDescription: Editorial standards for originality, sourcing, fact-checking, AI review, sponsorship disclosure, and independence at Global Insight Daily.
+seoDescription: Editorial standards for originality, sourcing, fact-checking, AI review, sponsorship disclosure, and independence at Global Insights Daily.
 lastUpdated: November 28, 2026
 ---
 
-Global Insight Daily is committed to clear, accurate, reader-focused publishing across all editorial categories. Every piece is held to the following standards before publication.
+Global Insights Daily is committed to clear, accurate, reader-focused publishing across all editorial categories. Every piece is held to the following standards before publication.
 
 ## Originality & Attribution
 

@@ -180,10 +180,32 @@ async function main() {
     await page.getByRole('menuitem', { name: 'Cryptocurrency' }).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
 
+    // Verify Tools & More dropdowns align left-0 like other dropdowns (not right-0)
+    await page.getByRole('button', { name: 'Toggle Tools menu' }).click();
+    const toolsMenu = page.getByRole('menu', { name: 'Tools submenu' });
+    await toolsMenu.waitFor({ state: 'visible' });
+    const toolsAlignment = await toolsMenu.evaluate((el) => ({
+      left: el.style.left || getComputedStyle(el).left,
+      hasLeftClass: el.className.includes('left-0'),
+      hasRightClass: el.className.includes('right-0'),
+    }));
+    assert(toolsAlignment.hasLeftClass && !toolsAlignment.hasRightClass, 'Tools dropdown must use left-0 alignment');
+    if (ARTIFACT_DIR) {
+      await page.screenshot({ path: path.join(ARTIFACT_DIR, 'tools_dropdown_desktop.png'), fullPage: false });
+    }
+    await page.keyboard.press('Escape');
+
     await page.getByRole('button', { name: 'Toggle More menu' }).click();
+    const moreMenu = page.getByRole('menu', { name: 'More submenu' });
+    await moreMenu.waitFor({ state: 'visible' });
+    const moreAlignment = await moreMenu.evaluate((el) => ({
+      hasLeftClass: el.className.includes('left-0'),
+      hasRightClass: el.className.includes('right-0'),
+    }));
+    assert(moreAlignment.hasLeftClass && !moreAlignment.hasRightClass, 'More dropdown must use left-0 alignment');
     await page.getByRole('menuitem', { name: 'Food & Recipe' }).waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
-    console.log('3. Desktop Tech & More dropdown menus verified');
+    console.log('3. Desktop Tech, Tools & More left-aligned dropdown menus verified');
 
     // 4. Sports carousel & Latest Posts Load More
     const sportsStatusBefore = await page.locator('text=/Story 1 of/').textContent();
@@ -196,7 +218,11 @@ async function main() {
     await loadMoreBtn.click();
     const afterCards = await page.locator('section:has-text("Latest Posts") article').count();
     assert(afterCards > beforeCards, `Latest Posts Load More should reveal more cards (${beforeCards} -> ${afterCards})`);
-    console.log(`4. Sports carousel & Load More verified (${beforeCards} -> ${afterCards})`);
+    const writeForUsCard = page.locator('aside[aria-label="Write for Us editorial invitation"]');
+    await writeForUsCard.waitFor({ state: 'visible' });
+    const writeForUsCtaHref = await writeForUsCard.locator('a[href="/write-for-us"]').first().getAttribute('href');
+    assert.strictEqual(writeForUsCtaHref, '/write-for-us', 'Homepage Write for Us card must route to /write-for-us');
+    console.log(`4. Sports carousel, Write for Us card & Load More verified (${beforeCards} -> ${afterCards})`);
 
     // 5. Article detail page & Copy Link & Related articles
     const firstFeaturedHref = await page.locator('section[aria-label="Featured stories"] h3 a').first().getAttribute('href');
@@ -281,7 +307,8 @@ async function main() {
       assert.strictEqual(res.status(), 200, `Route ${route} should return 200`);
     }
 
-    // Footer contains all 9 required links
+    // Footer contains updated brand inquiry email and all 9 required links
+    await page.locator('footer a[href="mailto:insightsdailyglobal@gmail.com"]').waitFor({ state: 'visible' });
     for (const href of LEGAL_AND_EDITORIAL_ROUTES) {
       await page.locator(`footer a[href="${href}"]`).first().waitFor({ state: 'attached' });
     }
@@ -333,14 +360,14 @@ async function main() {
 
     // Contact form validation
     await page.goto(`${BASE_URL}/contact-us`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: 'Validate Demo Inquiry' }).click();
+    await page.getByRole('button', { name: 'Send Inquiry' }).click();
     await page.locator('#contact-name-error').waitFor({ state: 'visible' });
     await page.fill('#contact-name', 'Alex Mercer');
     await page.fill('#contact-email', 'alex@example.com');
     await page.fill('#contact-subject', 'Editorial Question');
     await page.fill('#contact-message', 'Testing the accessible contact form validation flow.');
-    await page.getByRole('button', { name: 'Validate Demo Inquiry' }).click();
-    await page.locator('text=Demo Inquiry Validated').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: 'Send Inquiry' }).click();
+    await page.locator('text=Inquiry Submitted').waitFor({ state: 'visible' });
 
     // Draft / needs_review article must NOT appear on direct route or search results
     expectingIntentional404 = true;
@@ -399,7 +426,7 @@ async function main() {
     }
     console.log('9. Mobile viewports (390px & 375px) overflow & drawer verified');
 
-    // 10. Replaced Write for Us page: editorial reading experience, no form, all 11 categories, 1000-1400 words
+    // 10. Replaced Write for Us page: editorial reading experience, no form, all 11 categories, 600 words only
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
     const laptopOverflow = await page.evaluate(() => ({
@@ -415,13 +442,19 @@ async function main() {
     await page.locator('header').getByRole('link', { name: 'Write for Us' }).last().click();
     await page.waitForURL('**/write-for-us');
     await page.locator('h1:has-text("Write for Us – Submit a Guest Post")').waitFor({ state: 'visible' });
+    const wfImgLoaded = await page.locator('main article figure img').first().evaluate((img) => ({
+      complete: img.complete,
+      naturalWidth: img.naturalWidth,
+      src: img.getAttribute('src'),
+    }));
+    assert(wfImgLoaded.complete && wfImgLoaded.naturalWidth > 0, `Write for Us banner image must load cleanly: ${JSON.stringify(wfImgLoaded)}`);
     assert.strictEqual(await page.locator('main form').count(), 0, 'Write for Us must NOT have a form');
     assert.strictEqual(await page.locator('main input[type="file"]').count(), 0, 'Write for Us must NOT have file input');
-    await page.locator('text=1,000 and 1,400 words').waitFor({ state: 'visible' });
+    await page.locator('main article').getByText('600 words only').waitFor({ state: 'visible' });
     for (const slug of PARENT_CATEGORIES) {
       await page.locator(`main a[href="/category/${slug}"]`).first().waitFor({ state: 'attached' });
     }
-    await page.locator('main a[href="/contact-us"]').waitFor({ state: 'visible' });
+    await page.locator('main article a[href^="mailto:insightsdailyglobal@gmail.com"]').waitFor({ state: 'visible' });
 
     if (ARTIFACT_DIR) {
       await page.screenshot({ path: path.join(ARTIFACT_DIR, 'write_for_us_desktop.png'), fullPage: false });
@@ -454,7 +487,7 @@ async function main() {
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Export CSV' }).click(),
     ]);
-    assert.strictEqual(dapaDownload.suggestedFilename(), 'da-pa-demo-results.csv');
+    assert.strictEqual(dapaDownload.suggestedFilename(), 'da-pa-results.csv');
 
     await page.goto(`${BASE_URL}/tools/google-index-checker`, { waitUntil: 'load' });
     await page.getByRole('button', { name: 'Check Index Status' }).click();
@@ -463,7 +496,7 @@ async function main() {
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Export CSV' }).click(),
     ]);
-    assert.strictEqual(indexDownload.suggestedFilename(), 'google-index-demo-report.csv');
+    assert.strictEqual(indexDownload.suggestedFilename(), 'google-index-report.csv');
 
     await page.goto(`${BASE_URL}/tools/website-traffic-checker`, { waitUntil: 'load' });
     await page.getByRole('button', { name: 'Check Traffic' }).click();

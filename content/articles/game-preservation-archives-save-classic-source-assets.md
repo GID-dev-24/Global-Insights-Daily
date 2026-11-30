@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-22T15:00:00Z'
 coverImage:
   id: img-gam-1
-  url: /images/articles/gaming-1.jpg
+  url: /images/articles/entertainment-1.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Competitive gaming stage monitors lit inside an esports arena
   width: 1200

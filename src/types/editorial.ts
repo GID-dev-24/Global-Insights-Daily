@@ -200,6 +200,7 @@ export interface WriteForUsEditorialContent {
   seoTitle: string;
   seoDescription: string;
   title: string;
+  coverImage?: MediaAsset;
   introParagraphs: string[];
   invitationHeading: string;
   invitationParagraphs: string[];

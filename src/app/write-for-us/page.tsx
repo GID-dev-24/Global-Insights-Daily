@@ -4,6 +4,7 @@ import { ArticleContent } from '@/components/articles/ArticleContent';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { EditorialImage } from '@/components/ui/EditorialImage';
 import {
   getCategories,
   getSiteSettings,
@@ -39,11 +40,23 @@ export default async function WriteForUsPage() {
               ]}
             />
 
+            {content.coverImage ? (
+              <figure className="mt-4 mb-6">
+                <div className="relative h-[200px] w-full overflow-hidden rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] sm:h-[280px] lg:h-[340px]">
+                  <EditorialImage
+                    asset={content.coverImage}
+                    sizes="(max-width: 1400px) 100vw, 1280px"
+                    priority
+                  />
+                </div>
+              </figure>
+            ) : null}
+
             <h1 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-[var(--ink-primary)] sm:text-[34px]">
               {content.title}
             </h1>
 
-            {/* Introduction to Global Insight Daily */}
+            {/* Introduction to Global Insights Daily */}
             <div className="mt-5 space-y-4 border-b border-[var(--border-hairline)] pb-6 text-[15.5px] leading-[1.8] text-[var(--ink-secondary)]">
               {content.introParagraphs.map((paragraph, idx) => (
                 <p key={`intro-${idx}`}>{paragraph}</p>
@@ -179,7 +192,7 @@ export default async function WriteForUsPage() {
                 {settings.editorialEmail ? (
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <a
-                      href={`mailto:${settings.editorialEmail}?subject=${encodeURIComponent('Guest Post Submission – Global Insight Daily')}`}
+                      href={`mailto:${settings.editorialEmail}?subject=${encodeURIComponent('Guest Post Submission – Global Insights Daily')}`}
                       className="inline-flex items-center rounded-[2px] bg-[var(--accent)] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[var(--accent-hover)]"
                     >
                       Email Editorial Desk ({settings.editorialEmail})

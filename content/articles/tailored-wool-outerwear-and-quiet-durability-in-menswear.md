@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-25T10:00:00Z'
 coverImage:
   id: img-fash-1
-  url: /images/articles/fashion-1.jpg
+  url: /images/articles/mechanical-watch.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Minimalist tailored wool coat displayed in an editorial studio
   width: 1200

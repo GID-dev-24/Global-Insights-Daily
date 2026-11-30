@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-18T08:30:00Z'
 coverImage:
   id: img-hlth-2
-  url: /images/articles/lifestyle-1.jpg
+  url: /images/articles/minimalist-bedroom.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Sunlit morning interior illustrating natural circadian daylight
   width: 1200

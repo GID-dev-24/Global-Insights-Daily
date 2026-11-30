@@ -2,18 +2,19 @@
 id: fas-124
 slug: timeless-fashion-essentials-modern-wardrobe
 title: 7 Timeless Fashion Essentials for a Modern Wardrobe
-excerpt: Discover seven timeless fashion essentials that help you build a
-  stylish, versatile, and sustainable wardrobe for every occasion.
+excerpt: >-
+  Discover seven timeless fashion essentials that help you build a stylish,
+  versatile, and sustainable wardrobe for every occasion.
 editorialStatus: published
 category: cat-fashion
 subcategory: sub-fashion__fashion-trends
 author: auth-elena-rostova
 tags:
   - Fashion Trends
-publishedAt: 2026-11-30T02:16:00Z
-updatedAt: 30/11/2026 02:16 AM
+publishedAt: 2026-11-30T02:16:00.000Z
+updatedAt: '30/11/2026 02:16 AM'
 coverImage:
-  id: "123"
+  id: '123'
   url: /images/articles/freestocks-_3Q3tsJ01nc-unsplash.jpg
   alt: Timeless fashion essentials arranged in a modern neutral wardrobe
   width: 1200
@@ -27,9 +28,9 @@ flags:
   isEditorsPick: true
 seo:
   metaTitle: 7 Timeless Fashion Essentials for a Modern Wardrobe
-  metaDescription: Explore seven timeless fashion essentials to build a versatile,
-    stylish, and sustainable modern wardrobe with practical everyday styling
-    tips.
+  metaDescription: >-
+    Explore seven timeless fashion essentials to build a versatile, stylish, and
+    sustainable modern wardrobe with practical everyday styling tips.
 ---
 Fashion trends come and go, but a well-curated wardrobe remains relevant throughout the seasons. Building a collection of timeless essentials can simplify everyday styling, reduce unnecessary purchases, and help you develop a confident personal style.
 

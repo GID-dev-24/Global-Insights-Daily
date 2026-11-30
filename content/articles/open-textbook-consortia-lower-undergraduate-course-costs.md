@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-02T11:00:00Z'
 coverImage:
   id: img-edu-3
-  url: /images/articles/education-1.jpg
+  url: /images/articles/stoneware-coffee.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Academic reference stacks inside a campus reading room
   width: 1200

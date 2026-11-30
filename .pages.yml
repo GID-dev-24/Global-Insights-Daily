@@ -516,6 +516,30 @@ content:
         label: Page Heading (H1)
         type: string
         required: true
+      - name: coverImage
+        label: Page Banner Image
+        type: object
+        fields:
+          - name: id
+            label: Image Asset ID
+            type: string
+          - name: url
+            label: Image File
+            type: image
+            options:
+              media: articles
+              extensions: [jpg, jpeg, png, webp, svg]
+          - name: alt
+            label: Image Alt Text
+            type: string
+          - name: width
+            label: Width (px)
+            type: number
+            default: 1408
+          - name: height
+            label: Height (px)
+            type: number
+            default: 768
       - name: introParagraphs
         label: Introduction Paragraphs
         type: text

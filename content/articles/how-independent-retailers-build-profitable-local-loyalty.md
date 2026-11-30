@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-12T08:45:00Z'
 coverImage:
   id: img-bus-4
-  url: /images/articles/business-2.jpg
+  url: /images/articles/independent-bookshop.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Retail leadership reviewing quarterly store performance
   width: 1200

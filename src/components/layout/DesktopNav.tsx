@@ -102,9 +102,7 @@ export function DesktopNav({ primaryNavItems }: { primaryNavItems: NavItem[] }) 
                 <div
                   role="menu"
                   aria-label={`${item.label} submenu`}
-                  className={`absolute top-full z-50 border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 shadow-lg ${
-                    item.id === 'tools' || item.id === 'more' ? 'right-0' : 'left-0'
-                  } ${
+                  className={`absolute left-0 top-full z-50 border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 shadow-lg ${
                     item.children.length > 7
                       ? 'grid w-[460px] grid-cols-2 gap-x-2'
                       : 'min-w-[230px]'

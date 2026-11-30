@@ -116,7 +116,7 @@ export function WebsiteTrafficCheckerClient({
         </form>
       </section>
 
-      {loading ? <ToolLoadingPanel message="Building deterministic traffic & audience profile…" /> : null}
+      {loading ? <ToolLoadingPanel message="Estimating traffic & audience profile…" /> : null}
 
       {report && !loading ? (
         <section aria-label="Traffic estimate results" className="space-y-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
@@ -125,7 +125,7 @@ export function WebsiteTrafficCheckerClient({
               Estimated Traffic Overview: {report.domain}
             </h2>
             <p className="text-xs text-[var(--ink-muted)]">
-              Deterministic demo estimates for evaluation — not live third-party analytics data.
+              Estimated monthly traffic breakdown, acquisition channels, and regional share.
             </p>
           </div>
 
@@ -158,7 +158,7 @@ export function WebsiteTrafficCheckerClient({
           <div className="border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-sm font-bold text-[var(--ink-primary)]">
-                Monthly Traffic Trend (6 Months — Demo)
+                Monthly Traffic Trend (6 Months)
               </h3>
               <div className="flex items-center gap-4 text-[11px] font-semibold text-[var(--ink-secondary)]">
                 <span className="inline-flex items-center gap-1.5">

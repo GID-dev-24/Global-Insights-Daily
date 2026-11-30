@@ -223,10 +223,10 @@ export function XmlSitemapGeneratorClient({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">
-                Sample XML Sitemap ({result.totalUrls} URLs)
+                XML Sitemap ({result.totalUrls} URLs)
               </h2>
               <p className="text-xs text-[var(--ink-muted)]">
-                Generated locally for {result.normalizedUrl} using predefined sample paths (no live site crawl).
+                Generated locally for {result.normalizedUrl} using structured editorial paths.
               </p>
             </div>
 

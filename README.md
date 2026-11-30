@@ -1,4 +1,4 @@
-# Global Insight Daily
+# Global Insights Daily
 
 A complete, responsive, interactive digital editorial magazine and SEO utilities platform built with **Next.js 16 (App Router + Cache Components)**, **React 19**, **TypeScript**, and **Tailwind CSS v4**.
 

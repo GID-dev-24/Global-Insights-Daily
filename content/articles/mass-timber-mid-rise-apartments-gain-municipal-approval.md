@@ -15,7 +15,7 @@ tags:
 publishedAt: '2026-11-03T10:20:00Z'
 coverImage:
   id: img-re-3
-  url: /images/articles/real-estate-1.jpg
+  url: /images/articles/calm-home-workspace.jpg
   fallbackUrl: /images/fallback-editorial.svg
   alt: Contemporary timber and glass residential architecture
   width: 1200
