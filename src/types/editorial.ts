@@ -50,7 +50,6 @@ export interface Author {
   biography: string;
   profileImage: MediaAsset;
   socialLinks?: AuthorSocialLinks;
-  isDemoProfile: boolean;
 }
 
 export interface Tag {
@@ -168,7 +167,6 @@ export interface SiteSettings {
   tagline: string;
   description: string;
   editorialEmail: string | null;
-  demoNotice: string;
   siteUrl: string | null;
   adsensePublisherId: string | null;
   googleSiteVerification: string | null;

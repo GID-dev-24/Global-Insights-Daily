@@ -1,0 +1,21 @@
+{
+  "id": "auth-farah-alvi",
+  "slug": "farah-alvi",
+  "name": "Farah Alvi",
+  "categoryId": "cat-education",
+  "role": "Education & Workforce Writer",
+  "biography": "Examines technical apprenticeships, open-access academic publishing, civic library initiatives, and curriculum reform.",
+  "profileImage": {
+    "id": "av-education",
+    "url": "/images/articles/health-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Farah Alvi — Education & Workforce Writer",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

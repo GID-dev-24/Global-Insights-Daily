@@ -1,0 +1,21 @@
+{
+  "id": "auth-david-morales",
+  "slug": "david-morales",
+  "name": "David Morales",
+  "categoryId": "cat-travel",
+  "role": "Travel & Transit Correspondent",
+  "biography": "Covers regional passenger rail corridors, seasonal destination preservation, and practical long-haul carry-on packing.",
+  "profileImage": {
+    "id": "av-travel",
+    "url": "/images/articles/sports-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "David Morales — Travel & Transit Correspondent",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

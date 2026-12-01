@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-sports
 subcategory: sub-sports__running
-author: auth-maya-patel
+author: auth-bilal-qureshi
 tags:
   - athletic-science
   - wellness

@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-health
 subcategory: sub-health__healthcare
-author: auth-sophia-alvarez
+author: auth-hannah-fletcher
 tags:
   - preventive-care
   - wellness

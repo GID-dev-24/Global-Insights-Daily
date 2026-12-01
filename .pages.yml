@@ -257,7 +257,7 @@ content:
     filename: "{fields.slug}.json"
     view:
       primary: name
-      fields: [name, categoryId, role, isDemoProfile]
+      fields: [name, categoryId, role]
       default:
         sort: name
         order: asc
@@ -292,10 +292,6 @@ content:
         label: Author Biography
         type: text
         required: true
-      - name: isDemoProfile
-        label: Demo Profile Flag
-        type: boolean
-        default: false
       - name: profileImage
         label: Profile Image
         type: object
@@ -672,10 +668,6 @@ content:
         required: true
       - name: description
         label: Site Description
-        type: text
-        required: true
-      - name: demoNotice
-        label: Editorial / Demo Notice
         type: text
         required: true
       - name: copyrightYear

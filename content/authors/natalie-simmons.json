@@ -1,0 +1,21 @@
+{
+  "id": "auth-natalie-simmons",
+  "slug": "natalie-simmons",
+  "name": "Natalie Simmons",
+  "categoryId": "cat-fashion",
+  "role": "Fashion & Textile Editor",
+  "biography": "Writes about garment craftsmanship, natural dyeing techniques, enduring tailoring, and capsule wardrobe design.",
+  "profileImage": {
+    "id": "av-fashion",
+    "url": "/images/articles/freestocks-_3Q3tsJ01nc-unsplash.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Natalie Simmons — Fashion & Textile Editor",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

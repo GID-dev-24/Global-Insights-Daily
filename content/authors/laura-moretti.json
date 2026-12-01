@@ -1,0 +1,21 @@
+{
+  "id": "auth-laura-moretti",
+  "slug": "laura-moretti",
+  "name": "Laura Moretti",
+  "categoryId": "cat-food-recipe",
+  "role": "Culinary & Home Kitchen Writer",
+  "biography": "Develops practical batch-cooking frameworks, seasonal whole-food recipes, and cookware care guides for everyday kitchens.",
+  "profileImage": {
+    "id": "av-food",
+    "url": "/images/articles/calm-home-workspace.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Laura Moretti — Culinary & Home Kitchen Writer",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

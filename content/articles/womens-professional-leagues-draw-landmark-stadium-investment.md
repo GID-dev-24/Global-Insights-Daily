@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-sports
 subcategory: sub-sports__sports-news
-author: auth-maya-patel
+author: auth-bilal-qureshi
 tags:
   - global-markets
   - athletic-science

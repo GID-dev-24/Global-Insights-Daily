@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: needs_review
 category: cat-digital-marketing
 subcategory: sub-digital-marketing__content-marketing
-author: auth-nadia-osei
+author: auth-zara-siddiqui
 tags:
   - streaming-media
   - independent-film

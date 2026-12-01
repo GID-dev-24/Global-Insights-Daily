@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-digital-marketing
 subcategory: sub-digital-marketing__seo
-author: auth-nadia-osei
+author: auth-zara-siddiqui
 tags:
   - data-infrastructure
   - editorial-notes

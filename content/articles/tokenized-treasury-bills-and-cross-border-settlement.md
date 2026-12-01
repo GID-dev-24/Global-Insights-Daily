@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-tech
 subcategory: sub-tech__blockchain-web3
-author: auth-marcus-chen
+author: auth-daniel-brooks
 tags:
   - digital-finance
   - public-policy

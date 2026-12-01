@@ -1,0 +1,21 @@
+{
+  "id": "auth-owen-callahan",
+  "slug": "owen-callahan",
+  "name": "Owen Callahan",
+  "categoryId": "cat-lifestyle",
+  "role": "Lifestyle & Interior Writer",
+  "biography": "Explores restorative home architecture, ergonomic workspaces, everyday craft traditions, and cultural habits.",
+  "profileImage": {
+    "id": "av-lifestyle",
+    "url": "/images/articles/adaptive-reuse-lofts.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Owen Callahan — Lifestyle & Interior Writer",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

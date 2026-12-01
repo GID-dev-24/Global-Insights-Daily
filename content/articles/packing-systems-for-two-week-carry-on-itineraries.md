@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-travel
 subcategory: sub-travel__travel-tips
-author: auth-tomas-herrera
+author: auth-david-morales
 tags:
   - slow-travel
   - craftsmanship

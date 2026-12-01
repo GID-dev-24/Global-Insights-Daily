@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-food-recipe
 subcategory: sub-food-recipe__healthy-recipes
-author: auth-camille-laurent
+author: auth-laura-moretti
 tags:
   - wellness
   - preventive-care

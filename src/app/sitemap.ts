@@ -24,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getCategories(),
     getAuthors(),
   ]);
-  // Uses configured production URL; falls back to an unroutable placeholder in demo mode (where robots.txt disallows crawling)
+  // Uses configured production URL; falls back to an unroutable placeholder when siteUrl is unset (where robots.txt disallows crawling)
   const baseUrl = (settings.siteUrl ?? 'https://example.invalid').replace(/\/$/, '');
 
   const staticRoutes: MetadataRoute.Sitemap = [

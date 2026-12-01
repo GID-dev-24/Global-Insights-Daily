@@ -98,7 +98,7 @@ export function GoogleIndexCheckerClient({
               }}
               className="text-xs font-semibold text-[var(--accent)] hover:underline"
             >
-              Load Sample URLs
+              Load Example URLs
             </button>
           </div>
 

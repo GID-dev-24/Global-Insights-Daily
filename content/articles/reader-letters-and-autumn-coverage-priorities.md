@@ -8,12 +8,12 @@ excerpt: >-
 editorialStatus: needs_review
 category: cat-digital-marketing
 subcategory: sub-digital-marketing__content-marketing
-author: auth-nadia-osei
+author: auth-zara-siddiqui
 tags:
   - editorial-notes
   - public-policy
 publishedAt: '2026-11-08T09:00:00Z'
-reviewNote: Archived from removed Blog category; demo reader letter placeholder.
+reviewNote: Archived from prior section taxonomy; held for editorial review.
 coverImage:
   id: img-blog-3
   url: /images/articles/cloud-telemetry-desk.jpg
@@ -30,4 +30,4 @@ seo:
   metaTitle: ''
   metaDescription: ''
 ---
-Demo reader feedback digest from the removed Blog category.
+Reader feedback digest held for upcoming editorial review.

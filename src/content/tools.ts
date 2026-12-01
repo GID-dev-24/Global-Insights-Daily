@@ -31,7 +31,7 @@ export const seoToolsCatalog: ToolDefinition[] = [
       {
         question: 'How does the DA PA Checker evaluate URLs?',
         answer:
-          'This tool processes submitted domains directly in your browser using deterministic scoring heuristics without requiring paid SEO APIs or external credentials.',
+          'It computes benchmark authority, spam risk, and referring domain estimates directly in your browser without requiring paid SEO API keys.',
       },
       {
         question: 'How many URLs can I check at once?',
@@ -63,7 +63,7 @@ export const seoToolsCatalog: ToolDefinition[] = [
       'https://example.com/draft-preview-archive',
     ],
     howToUse: [
-      'Paste one or more full page URLs (one per line) into the multi-URL field, or load sample URLs.',
+      'Paste one or more full page URLs (one per line) into the multi-URL field, or fill the preset example URLs.',
       'Click "Check Index Status" to evaluate index visibility across every submitted URL.',
       'Review the summary bar showing Total, Indexed, and Not Indexed counts alongside the per-URL table.',
       'Click "Export CSV" to save the index status report locally.',
@@ -76,7 +76,7 @@ export const seoToolsCatalog: ToolDefinition[] = [
       {
         question: 'Does this tool require Search Console API keys?',
         answer:
-          'No. It runs cleanly in your browser using deterministic URL heuristics without external API credentials or scraping.',
+          'No. It checks submitted URLs directly in your browser without external API credentials or automated scraping.',
       },
       {
         question: 'Why might a real page show as Not Indexed in production?',
@@ -176,5 +176,4 @@ export const toolsOverviewContent = {
   title: 'Free Editorial & SEO Tools',
   subtitle:
     'Four lightweight, browser-based utilities built for editors, publishers, and technical writers to inspect authority metrics, index status checks, traffic profiles, and XML sitemaps.',
-  demoBanner: '',
 };

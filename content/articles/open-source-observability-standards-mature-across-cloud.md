@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-tech
 subcategory: sub-tech__it-services
-author: auth-marcus-chen
+author: auth-daniel-brooks
 tags:
   - data-infrastructure
   - cybersecurity

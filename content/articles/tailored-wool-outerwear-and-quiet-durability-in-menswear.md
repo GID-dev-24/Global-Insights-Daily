@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-fashion
 subcategory: sub-fashion__mens-fashion
-author: auth-elena-rostova
+author: auth-natalie-simmons
 tags:
   - craftsmanship
   - sustainable-design

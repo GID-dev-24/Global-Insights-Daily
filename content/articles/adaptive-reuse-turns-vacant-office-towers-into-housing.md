@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-real-estate
 subcategory: sub-real-estate__commercial-real-estate
-author: auth-arthur-vance
+author: auth-robert-coleman
 tags:
   - architecture
   - urban-planning

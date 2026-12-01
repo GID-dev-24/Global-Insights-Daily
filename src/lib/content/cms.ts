@@ -192,7 +192,6 @@ export function loadCmsCatalog(): CmsCatalog {
       400,
     ),
     socialLinks: data.socialLinks,
-    isDemoProfile: Boolean(data.isDemoProfile),
   }));
   const authorIdsById = new Map(authors.map((a) => [a.id, a.id]));
   const authorIdsBySlug = new Map(authors.map((a) => [a.slug, a.id]));
@@ -312,7 +311,6 @@ export function loadCmsCatalog(): CmsCatalog {
       cleanOptionalString(cmsSite.tagline) ??
       'Independent Analysis Across Technology, Business, Culture & Everyday Life',
     description: cleanOptionalString(cmsSite.description) ?? '',
-    demoNotice: cleanOptionalString(cmsSite.demoNotice) ?? '',
     copyrightYear:
       typeof cmsSite.copyrightYear === 'number' ? cmsSite.copyrightYear : 2026,
     editorialEmail:

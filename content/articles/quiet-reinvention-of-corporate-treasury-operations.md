@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-business
 subcategory: sub-business__finance-investment
-author: auth-claire-bennett
+author: auth-rachel-foster
 tags:
   - global-markets
   - digital-finance

@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-tech
 subcategory: sub-tech__technology
-author: auth-marcus-chen
+author: auth-daniel-brooks
 tags:
   - semiconductors
   - data-infrastructure

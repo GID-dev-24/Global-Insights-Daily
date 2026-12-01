@@ -1,0 +1,21 @@
+{
+  "id": "auth-daniel-brooks",
+  "slug": "daniel-brooks",
+  "name": "Daniel Brooks",
+  "categoryId": "cat-tech",
+  "role": "Technology Editor",
+  "biography": "Covers semiconductor supply chains, artificial intelligence engineering, enterprise cybersecurity, and cloud infrastructure at Global Insights Daily.",
+  "profileImage": {
+    "id": "av-tech",
+    "url": "/images/articles/tech-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Daniel Brooks — Technology Editor",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

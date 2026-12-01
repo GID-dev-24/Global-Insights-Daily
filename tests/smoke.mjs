@@ -298,9 +298,9 @@ async function main() {
     console.log('7. Search results, category filter & no-results verified');
 
     // 8. Author isolation, all 9 editorial/legal pages, /ads.txt, /robots.txt, /sitemap.xml
-    await page.goto(`${BASE_URL}/author/marcus-chen`, { waitUntil: 'networkidle' });
-    const marcusBadges = await page.locator('main article a[href^="/category/tech"]').count();
-    assert(marcusBadges >= 3, 'Marcus Chen should render Tech articles');
+    await page.goto(`${BASE_URL}/author/daniel-brooks`, { waitUntil: 'networkidle' });
+    const danielBadges = await page.locator('main article a[href^="/category/tech"]').count();
+    assert(danielBadges >= 3, 'Daniel Brooks should render Tech articles');
 
     for (const route of [...LEGAL_AND_EDITORIAL_ROUTES, '/tag/global-markets']) {
       const res = await page.goto(`${BASE_URL}${route}`, { waitUntil: 'domcontentloaded' });
@@ -344,7 +344,7 @@ async function main() {
       '/terms',
       '/category/business',
       '/category/tech/artificial-intelligence',
-      '/author/claire-bennett',
+      '/author/rachel-foster',
       '/regional-supply-corridors-reshape-industrial-logistics',
     ]) {
       assert(sitemapXml.includes(expectedPath), `/sitemap.xml missing route ${expectedPath}`);
@@ -426,7 +426,7 @@ async function main() {
     }
     console.log('9. Mobile viewports (390px & 375px) overflow & drawer verified');
 
-    // 10. Replaced Write for Us page: editorial reading experience, no form, all 11 categories, 600 words only
+    // 10. Replaced Write for Us page: editorial reading experience, no form, all 11 categories, 800 characters
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
     const laptopOverflow = await page.evaluate(() => ({
@@ -450,7 +450,7 @@ async function main() {
     assert(wfImgLoaded.complete && wfImgLoaded.naturalWidth > 0, `Write for Us banner image must load cleanly: ${JSON.stringify(wfImgLoaded)}`);
     assert.strictEqual(await page.locator('main form').count(), 0, 'Write for Us must NOT have a form');
     assert.strictEqual(await page.locator('main input[type="file"]').count(), 0, 'Write for Us must NOT have file input');
-    await page.locator('main article').getByText('600 words only').waitFor({ state: 'visible' });
+    await page.locator('main article').getByText('800 characters').waitFor({ state: 'visible' });
     for (const slug of PARENT_CATEGORIES) {
       await page.locator(`main a[href="/category/${slug}"]`).first().waitFor({ state: 'attached' });
     }
@@ -480,7 +480,7 @@ async function main() {
     await page.getByRole('button', { name: 'Reset' }).click();
     await page.getByRole('button', { name: 'Check Authority' }).click();
     await page.locator('#dapa-error').waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: 'Load Sample URLs' }).click();
+    await page.getByRole('button', { name: 'Load Example URLs' }).click();
     await page.getByRole('button', { name: 'Check Authority' }).click();
     await page.locator('section[aria-label="Authority check results"] table tbody tr').first().waitFor({ state: 'visible' });
     const [dapaDownload] = await Promise.all([

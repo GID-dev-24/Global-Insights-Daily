@@ -1,0 +1,21 @@
+{
+  "id": "auth-rachel-foster",
+  "slug": "rachel-foster",
+  "name": "Rachel Foster",
+  "categoryId": "cat-business",
+  "role": "Business & Finance Writer",
+  "biography": "Reports on corporate treasury operations, regional supply corridors, small business economics, and operational management.",
+  "profileImage": {
+    "id": "av-business",
+    "url": "/images/articles/business-2.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Rachel Foster — Business & Finance Writer",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "auth-robert-coleman",
+  "slug": "robert-coleman",
+  "name": "Robert Coleman",
+  "categoryId": "cat-real-estate",
+  "role": "Real Estate & Architecture Editor",
+  "biography": "Writes on adaptive office-to-residential reuse, passive building retrofits, mass timber housing, and municipal planning.",
+  "profileImage": {
+    "id": "av-real-estate",
+    "url": "/images/articles/news-1.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Robert Coleman — Real Estate & Architecture Editor",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

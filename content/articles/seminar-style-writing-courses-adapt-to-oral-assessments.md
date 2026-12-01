@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-education
 subcategory: sub-education__higher-education
-author: auth-priya-nair
+author: auth-farah-alvi
 tags:
   - higher-education
   - editorial-notes

@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-business
 subcategory: sub-business__entrepreneurship
-author: auth-claire-bennett
+author: auth-rachel-foster
 tags:
   - workplace-culture
   - global-markets

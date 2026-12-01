@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-fashion
 subcategory: sub-fashion__fashion-trends
-author: auth-elena-rostova
+author: auth-natalie-simmons
 tags:
   - Fashion Trends
 publishedAt: 2026-11-30T02:16:00.000Z

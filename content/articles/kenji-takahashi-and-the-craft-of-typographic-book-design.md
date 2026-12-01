@@ -8,14 +8,13 @@ excerpt: >-
 editorialStatus: needs_review
 category: cat-digital-marketing
 subcategory: sub-digital-marketing__branding
-author: auth-nadia-osei
+author: auth-zara-siddiqui
 tags:
   - longform-profile
   - craftsmanship
 publishedAt: '2026-11-11T16:00:00Z'
 reviewNote: >-
-  Archived from removed Biography category; fictionalized demo profile held for
-  editorial review.
+  Archived from prior section taxonomy; held for editorial review.
 coverImage:
   id: img-bio-2
   url: /images/articles/independent-bookshop.jpg
@@ -32,4 +31,4 @@ seo:
   metaTitle: ''
   metaDescription: ''
 ---
-Demo essay on proportional leading, optical kerning, and the transition from print composing rooms to digital publication typography.
+Editorial essay on proportional leading, optical kerning, and the transition from print composing rooms to digital publication typography.

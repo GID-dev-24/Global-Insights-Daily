@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: needs_review
 category: cat-lifestyle
 subcategory: sub-lifestyle__personal-development
-author: auth-henrik-lindqvist
+author: auth-owen-callahan
 tags:
   - independent-film
   - longform-profile

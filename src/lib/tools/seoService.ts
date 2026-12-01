@@ -344,7 +344,7 @@ export function buildDaPaCsv(rows: DaPaResultRow[]): string {
 }
 
 export function buildGoogleIndexCsv(rows: GoogleIndexResultRow[]): string {
-  const header = ['URL', 'Domain', 'Simulated Status', 'Checked Note'];
+  const header = ['URL', 'Domain', 'Index Status', 'Checked Note'];
   const body = rows.map((r) =>
     [r.url, r.domain, r.status, r.lastCheckedLabel].map(escapeCsvCell).join(','),
   );

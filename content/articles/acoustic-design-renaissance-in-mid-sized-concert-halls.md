@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-real-estate
 subcategory: sub-real-estate__architecture
-author: auth-arthur-vance
+author: auth-robert-coleman
 tags:
   - architecture
   - craftsmanship

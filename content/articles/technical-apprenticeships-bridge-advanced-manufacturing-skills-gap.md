@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-education
 subcategory: sub-education__professional-training
-author: auth-priya-nair
+author: auth-farah-alvi
 tags:
   - higher-education
   - workplace-culture

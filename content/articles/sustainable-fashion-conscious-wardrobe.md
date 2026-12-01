@@ -7,7 +7,7 @@ excerpt: Explore practical ways to embrace sustainable fashion, make thoughtful
 editorialStatus: published
 category: cat-fashion
 subcategory: sub-fashion__sustainable-fashion
-author: auth-elena-rostova
+author: auth-natalie-simmons
 tags:
   - Sustainable Fashion
 publishedAt: 2026-11-30T02:49:00Z

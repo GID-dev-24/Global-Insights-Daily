@@ -1,0 +1,21 @@
+{
+  "id": "auth-bilal-qureshi",
+  "slug": "bilal-qureshi",
+  "name": "Bilal Qureshi",
+  "categoryId": "cat-sports",
+  "role": "Sports Science & Athletics Writer",
+  "biography": "Covers endurance biomechanics, racket sports tactics, youth academy development, and modern sports facility investment.",
+  "profileImage": {
+    "id": "av-sports",
+    "url": "/images/articles/cast-iron-skillet.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Bilal Qureshi — Sports Science & Athletics Writer",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

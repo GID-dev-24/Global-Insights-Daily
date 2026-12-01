@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-lifestyle
 subcategory: sub-lifestyle__home-improvement
-author: auth-henrik-lindqvist
+author: auth-owen-callahan
 tags:
   - workplace-culture
   - architecture

@@ -75,7 +75,7 @@ export function WebsiteTrafficCheckerClient({
                 }}
                 className="text-xs font-semibold text-[var(--accent)] hover:underline"
               >
-                Use Sample Domain
+                Use Example Domain
               </button>
             </div>
             <input

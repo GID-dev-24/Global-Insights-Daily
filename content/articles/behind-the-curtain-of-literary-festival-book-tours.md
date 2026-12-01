@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: needs_review
 category: cat-education
 subcategory: sub-education__student-resources
-author: auth-priya-nair
+author: auth-farah-alvi
 tags:
   - longform-profile
   - editorial-notes

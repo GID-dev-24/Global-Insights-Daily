@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-sports
 subcategory: sub-sports__fitness-training
-author: auth-maya-patel
+author: auth-bilal-qureshi
 tags:
   - higher-education
   - athletic-science

@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-travel
 subcategory: sub-travel__destination-guides
-author: auth-tomas-herrera
+author: auth-david-morales
 tags:
   - slow-travel
   - urban-planning

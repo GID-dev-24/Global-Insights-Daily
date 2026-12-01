@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-fashion
 subcategory: sub-fashion__jewelry-accessories
-author: auth-elena-rostova
+author: auth-natalie-simmons
 tags:
   - craftsmanship
   - editorial-notes

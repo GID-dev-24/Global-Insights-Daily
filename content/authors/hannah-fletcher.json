@@ -1,0 +1,21 @@
+{
+  "id": "auth-hannah-fletcher",
+  "slug": "hannah-fletcher",
+  "name": "Hannah Fletcher",
+  "categoryId": "cat-health",
+  "role": "Health & Wellness Writer",
+  "biography": "Translates public health guidance, sleep physiology research, and preventive clinical practices into accessible guides.",
+  "profileImage": {
+    "id": "av-health",
+    "url": "/images/articles/mediterranean-coast.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Hannah Fletcher — Health & Wellness Writer",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

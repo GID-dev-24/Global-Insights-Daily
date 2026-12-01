@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-tech
 subcategory: sub-tech__data-science
-author: auth-marcus-chen
+author: auth-daniel-brooks
 tags:
   - machine-learning
   - preventive-care

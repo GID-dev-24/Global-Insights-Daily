@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-business
 subcategory: sub-business__business-management
-author: auth-claire-bennett
+author: auth-rachel-foster
 tags:
   - supply-chain
   - global-markets

@@ -1,0 +1,21 @@
+{
+  "id": "auth-zara-siddiqui",
+  "slug": "zara-siddiqui",
+  "name": "Zara Siddiqui",
+  "categoryId": "cat-digital-marketing",
+  "role": "Digital Strategy & SEO Editor",
+  "biography": "Specializes in technical SEO audits, editorial information architecture, audience retention loops, and search analytics.",
+  "profileImage": {
+    "id": "av-digital-marketing",
+    "url": "/images/articles/editorial-newsletter-desk.jpg",
+    "fallbackUrl": "/images/fallback-editorial.svg",
+    "alt": "Zara Siddiqui — Digital Strategy & SEO Editor",
+    "width": 400,
+    "height": 400
+  },
+  "socialLinks": {
+    "website": "",
+    "linkedin": "",
+    "x": ""
+  }
+}

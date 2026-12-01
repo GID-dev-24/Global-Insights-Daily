@@ -18,4 +18,4 @@ Reporting and analysis across Business, Personal Finance, Cryptocurrency, and Re
 
 ## Editorial SEO Tools
 
-The utilities under [/tools](/tools) operate locally in your browser using deterministic scoring heuristics and should not be relied upon as live third-party search telemetry.
+The utilities under [/tools](/tools) provide quick browser-based planning estimates and diagnostic checks and should be verified alongside Google Search Console or your primary analytics suite for live reporting.

@@ -18,7 +18,7 @@ Original articles and contributor inquiries are governed by our [Editorial Polic
 
 ## 3. Editorial SEO Utilities
 
-Interactive SEO utilities under `/tools` operate locally in your browser for quick diagnostics and are marked `noindex`.
+Interactive SEO utilities under `/tools` provide quick diagnostics for editors and publishers and are marked `noindex`.
 
 ## 4. Privacy, Cookies & Advertising Disclosures
 

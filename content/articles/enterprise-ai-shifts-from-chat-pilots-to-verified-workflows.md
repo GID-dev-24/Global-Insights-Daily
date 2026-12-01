@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-tech
 subcategory: sub-tech__artificial-intelligence
-author: auth-marcus-chen
+author: auth-daniel-brooks
 tags:
   - machine-learning
   - data-infrastructure

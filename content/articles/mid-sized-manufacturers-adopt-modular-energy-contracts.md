@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-business
 subcategory: sub-business__small-business
-author: auth-claire-bennett
+author: auth-rachel-foster
 tags:
   - clean-energy
   - global-markets

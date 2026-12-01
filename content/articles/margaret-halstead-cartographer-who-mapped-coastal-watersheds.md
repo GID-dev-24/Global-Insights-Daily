@@ -8,14 +8,13 @@ excerpt: >-
 editorialStatus: needs_review
 category: cat-real-estate
 subcategory: sub-real-estate__architecture
-author: auth-arthur-vance
+author: auth-robert-coleman
 tags:
   - longform-profile
   - urban-planning
 publishedAt: '2026-11-20T14:00:00Z'
 reviewNote: >-
-  Archived from removed Biography category; fictionalized demo profile held for
-  editorial review.
+  Archived from prior section taxonomy; held for editorial review.
 coverImage:
   id: img-bio-1
   url: /images/articles/adaptive-reuse-lofts.jpg
@@ -32,4 +31,4 @@ seo:
   metaTitle: ''
   metaDescription: ''
 ---
-Demo long-form profile exploring hand-drafted hydrological coastal surveys and wetland protection practices.
+Long-form profile exploring hand-drafted hydrological coastal surveys and wetland protection practices.

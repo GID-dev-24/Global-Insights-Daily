@@ -213,7 +213,7 @@ export function XmlSitemapGeneratorClient({
 
       {progress !== null ? (
         <ToolLoadingPanel
-          message="Formatting sample XML sitemap entries locally…"
+          message="Formatting XML sitemap entries…"
           progress={progress}
         />
       ) : null}

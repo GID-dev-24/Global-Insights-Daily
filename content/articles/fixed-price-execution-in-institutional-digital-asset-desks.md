@@ -8,7 +8,7 @@ excerpt: >-
 editorialStatus: published
 category: cat-tech
 subcategory: sub-tech__cryptocurrency
-author: auth-marcus-chen
+author: auth-daniel-brooks
 tags:
   - digital-finance
   - global-markets
