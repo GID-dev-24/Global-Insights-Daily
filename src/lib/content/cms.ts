@@ -295,6 +295,13 @@ export function loadCmsCatalog(): CmsCatalog {
     path.join(contentDir, 'settings', 'site.json'),
   );
   const envEmail = cleanNullableString(process.env.NEXT_PUBLIC_EDITORIAL_EMAIL);
+  const vercelProdUrl = cleanNullableString(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  const vercelPreviewUrl = cleanNullableString(process.env.VERCEL_URL);
+  const vercelSiteUrl = vercelProdUrl
+    ? `https://${vercelProdUrl.replace(/^https?:\/\//, '')}`
+    : vercelPreviewUrl
+      ? `https://${vercelPreviewUrl.replace(/^https?:\/\//, '')}`
+      : null;
   const envSiteUrl = cleanNullableString(process.env.NEXT_PUBLIC_SITE_URL);
   const envAdsenseId = cleanNullableString(process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID);
   const envGoogleVerification = cleanNullableString(
@@ -317,7 +324,7 @@ export function loadCmsCatalog(): CmsCatalog {
       envEmail ??
       cleanNullableString(cmsSite.editorialEmail) ??
       'insightsdailyglobal@gmail.com',
-    siteUrl: envSiteUrl ?? cleanNullableString(cmsSite.siteUrl),
+    siteUrl: envSiteUrl ?? cleanNullableString(cmsSite.siteUrl) ?? vercelSiteUrl,
     adsensePublisherId: envAdsenseId ?? cleanNullableString(cmsSite.adsensePublisherId),
     googleSiteVerification:
       envGoogleVerification ?? cleanNullableString(cmsSite.googleSiteVerification),

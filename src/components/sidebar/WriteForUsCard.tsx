@@ -37,7 +37,7 @@ export function WriteForUsCard({
       <ul className="mt-4 space-y-2 border-y border-[var(--border-hairline)] py-3.5 text-[12.5px] text-[var(--ink-secondary)]">
         <li className="flex items-start gap-2">
           <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-          <span>800 characters — 100% original, reader-first journalism</span>
+          <span>800+ words — original articles and blog guides</span>
         </li>
         <li className="flex items-start gap-2">
           <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />

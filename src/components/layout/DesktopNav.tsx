@@ -85,27 +85,32 @@ export function DesktopNav({ primaryNavItems }: { primaryNavItems: NavItem[] }) 
                     aria-expanded={isOpen}
                     aria-haspopup="menu"
                     onClick={() => setOpenDropdown(isOpen ? null : item.id)}
-                    className={`flex h-[50px] items-center pr-1.5 xl:pr-2.5 pl-0 transition-colors ${
+                    className={`flex h-[50px] cursor-pointer items-center pr-1.5 xl:pr-2.5 pl-0 transition-colors ${
                       active
                         ? 'bg-[var(--accent)] text-white'
                         : 'text-neutral-300 hover:bg-[#2c2e34] hover:text-white'
                     }`}
                   >
                     <ChevronDownIcon
-                      className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${isOpen ? 'rotate-180' : ''}`}
                     />
                   </button>
                 ) : null}
               </div>
 
-              {hasChildren && isOpen && item.children ? (
+              {hasChildren && item.children ? (
                 <div
                   role="menu"
                   aria-label={`${item.label} submenu`}
-                  className={`absolute left-0 top-full z-50 border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 shadow-lg ${
+                  aria-hidden={!isOpen}
+                  className={`absolute left-0 top-full z-50 origin-top border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 shadow-lg transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     item.children.length > 7
                       ? 'grid w-[460px] grid-cols-2 gap-x-2'
                       : 'min-w-[230px]'
+                  } ${
+                    isOpen
+                      ? 'translate-y-0 scale-100 opacity-100 visible pointer-events-auto'
+                      : '-translate-y-1.5 scale-[0.98] opacity-0 invisible pointer-events-none'
                   }`}
                 >
                   {item.children.map((child) => (
@@ -113,8 +118,9 @@ export function DesktopNav({ primaryNavItems }: { primaryNavItems: NavItem[] }) 
                       key={child.href}
                       href={child.href}
                       role="menuitem"
+                      tabIndex={isOpen ? undefined : -1}
                       onClick={() => setOpenDropdown(null)}
-                      className="block px-4 py-1.5 text-[12.5px] font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+                      className="block cursor-pointer px-4 py-1.5 text-[12.5px] font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
                     >
                       {child.label}
                     </Link>

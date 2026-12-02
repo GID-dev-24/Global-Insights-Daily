@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -14,7 +13,6 @@ import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { CategoryBadge } from '@/components/ui/CategoryBadge';
 import { EditorialImage } from '@/components/ui/EditorialImage';
-import { EditorialSkeleton } from '@/components/ui/EditorialSkeleton';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { ClockIcon, UserIcon } from '@/components/ui/icons';
 import { RESERVED_APP_SLUGS } from '@/config/site';
@@ -289,16 +287,14 @@ async function ArticleDetailView({ params }: PageProps) {
   );
 }
 
-export default function ArticleDetailPage({ params }: PageProps) {
+export default async function ArticleDetailPage({ params }: PageProps) {
   return (
     <>
       <SiteHeader />
 
       <main id="main-content" className="flex-1 py-6">
         <div className="editorial-container">
-          <Suspense fallback={<EditorialSkeleton label="Loading article…" />}>
-            <ArticleDetailView params={params} />
-          </Suspense>
+          <ArticleDetailView params={params} />
         </div>
       </main>
 

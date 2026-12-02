@@ -1,10 +1,10 @@
-import Link from 'next/link';
 import {
   CompactHorizontalCard,
   FeatureArticleCard,
   OverlayArticleCard,
   SplitFeatureCard,
 } from '@/components/articles/ArticleCard';
+import { CategoryDigestInteractive } from '@/components/sections/CategoryDigestInteractive';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import type { ArticleSummary, CategoryWithCount, HomepageSectionVariant } from '@/types/editorial';
 
@@ -148,56 +148,5 @@ interface CategoryDigestGridProps {
 }
 
 export function CategoryDigestGrid({ items }: CategoryDigestGridProps) {
-  return (
-    <section className="editorial-container mt-8" aria-label="Additional magazine sections">
-      <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
-        <SectionHeading title="Across the Desk — More Sections" href="/sitemap.xml" />
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map(({ category, articles }) => {
-            const [lead, ...others] = articles;
-            if (!lead) return null;
-            return (
-              <div
-                key={category.slug}
-                className="flex flex-col border-b border-[var(--border-hairline)] pb-4 sm:border-b-0 sm:pb-0"
-              >
-                <div className="mb-2.5 flex items-center justify-between border-b border-[var(--border-hairline)] pb-1.5">
-                  <Link
-                    href={`/category/${category.slug}`}
-                    className="font-display text-sm font-bold uppercase tracking-wide text-[var(--accent)] hover:underline"
-                  >
-                    {category.name}
-                  </Link>
-                  <span className="text-[11px] font-semibold text-[var(--ink-muted)] tabular-nums">
-                    {category.articleCount}
-                  </span>
-                </div>
-
-                <FeatureArticleCard
-                  article={lead}
-                  showExcerpt={false}
-                  sizes="(max-width: 640px) 100vw, 270px"
-                />
-
-                {others.length > 0 ? (
-                  <ul className="mt-3 space-y-2 border-t border-[var(--border-hairline)] pt-2.5">
-                    {others.slice(0, 2).map((item) => (
-                      <li key={item.id}>
-                        <Link
-                          href={`/${item.slug}`}
-                          className="block text-xs font-medium leading-snug text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent)] line-clamp-2"
-                        >
-                          &rsaquo; {item.title}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
+  return <CategoryDigestInteractive items={items} />;
 }

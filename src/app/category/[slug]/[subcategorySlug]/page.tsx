@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -9,7 +8,6 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryWidget';
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { EditorialSkeleton } from '@/components/ui/EditorialSkeleton';
 import {
   getAllSubcategoryParams,
   getArticlesBySubcategory,
@@ -162,16 +160,14 @@ async function SubcategoryArchiveView({ params }: PageProps) {
   );
 }
 
-export default function SubcategoryArchivePage({ params }: PageProps) {
+export default async function SubcategoryArchivePage({ params }: PageProps) {
   return (
     <>
       <SiteHeader />
 
       <main id="main-content" className="flex-1 py-6">
         <div className="editorial-container">
-          <Suspense fallback={<EditorialSkeleton label="Loading subcategory archive…" />}>
-            <SubcategoryArchiveView params={params} />
-          </Suspense>
+          <SubcategoryArchiveView params={params} />
         </div>
       </main>
 

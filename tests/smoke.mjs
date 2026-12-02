@@ -222,7 +222,25 @@ async function main() {
     await writeForUsCard.waitFor({ state: 'visible' });
     const writeForUsCtaHref = await writeForUsCard.locator('a[href="/write-for-us"]').first().getAttribute('href');
     assert.strictEqual(writeForUsCtaHref, '/write-for-us', 'Homepage Write for Us card must route to /write-for-us');
-    console.log(`4. Sports carousel, Write for Us card & Load More verified (${beforeCards} -> ${afterCards})`);
+
+    // Interactive Across the Desk tabs & fixed link (never /sitemap.xml)
+    const digestSection = page.locator('section[aria-label="Additional magazine sections"]');
+    await digestSection.waitFor({ state: 'visible' });
+    const initialDigestHref = await digestSection.locator('a:has-text("View All")').first().getAttribute('href');
+    assert.notStrictEqual(initialDigestHref, '/sitemap.xml', 'Across the Desk View All must not link to /sitemap.xml');
+    await digestSection.getByRole('tab', { name: /Travel/i }).click();
+    const travelDigestHref = await digestSection.locator('a:has-text("View All")').first().getAttribute('href');
+    assert.strictEqual(travelDigestHref, '/category/travel', 'Across the Desk Travel tab should route View All to /category/travel');
+    await digestSection.locator('a:has-text("Explore Travel")').waitFor({ state: 'visible' });
+    await digestSection.getByRole('tab', { name: 'All Sections' }).click();
+
+    // Categories directory click-to-expand accordion dropdown
+    const categoriesWidget = page.locator('aside[aria-label="Categories directory"]');
+    await categoriesWidget.waitFor({ state: 'visible' });
+    await categoriesWidget.getByRole('button', { name: /Tech/i }).click();
+    await categoriesWidget.locator('#cat-dropdown-tech a[href="/category/tech/artificial-intelligence"]').waitFor({ state: 'visible' });
+    await categoriesWidget.getByRole('button', { name: /Tech/i }).click();
+    console.log(`4. Sports carousel, Write for Us card, interactive Across the Desk, Categories dropdown & Load More verified (${beforeCards} -> ${afterCards})`);
 
     // 5. Article detail page & Copy Link & Related articles
     const firstFeaturedHref = await page.locator('section[aria-label="Featured stories"] h3 a').first().getAttribute('href');
@@ -230,6 +248,9 @@ async function main() {
     const artRes = await page.goto(`${BASE_URL}${firstFeaturedHref}`, { waitUntil: 'networkidle' });
     assert.strictEqual(artRes.status(), 200, 'Featured article should return 200');
     assert((await page.locator('article h1').count()) === 1, 'Article page must have h1');
+    const rawArticleHtml = await (await fetch(`${BASE_URL}${firstFeaturedHref}`)).text();
+    assert(!rawArticleHtml.includes('Loading article…'), 'Article View Page Source must not render loading skeleton');
+    assert(rawArticleHtml.includes('<h1'), 'Article View Page Source must contain H1 directly');
     await page.getByRole('button', { name: 'Copy article link' }).click();
     await page.locator('button:has-text("Copied!")').waitFor({ state: 'visible' });
     const relatedCount = await page.locator('section[aria-label="Related articles"] article').count();
@@ -301,6 +322,11 @@ async function main() {
     await page.goto(`${BASE_URL}/author/daniel-brooks`, { waitUntil: 'networkidle' });
     const danielBadges = await page.locator('main article a[href^="/category/tech"]').count();
     assert(danielBadges >= 3, 'Daniel Brooks should render Tech articles');
+    assert.strictEqual(
+      await page.locator('text=Assigned Section:').count(),
+      0,
+      'Author page must not display Assigned Section label',
+    );
 
     for (const route of [...LEGAL_AND_EDITORIAL_ROUTES, '/tag/global-markets']) {
       const res = await page.goto(`${BASE_URL}${route}`, { waitUntil: 'domcontentloaded' });
@@ -426,7 +452,7 @@ async function main() {
     }
     console.log('9. Mobile viewports (390px & 375px) overflow & drawer verified');
 
-    // 10. Replaced Write for Us page: editorial reading experience, no form, all 11 categories, 800 characters
+    // 10. Replaced Write for Us page: editorial reading experience, no form, all 11 categories, 800 words
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
     const laptopOverflow = await page.evaluate(() => ({
@@ -450,7 +476,7 @@ async function main() {
     assert(wfImgLoaded.complete && wfImgLoaded.naturalWidth > 0, `Write for Us banner image must load cleanly: ${JSON.stringify(wfImgLoaded)}`);
     assert.strictEqual(await page.locator('main form').count(), 0, 'Write for Us must NOT have a form');
     assert.strictEqual(await page.locator('main input[type="file"]').count(), 0, 'Write for Us must NOT have file input');
-    await page.locator('main article').getByText('800 characters').waitFor({ state: 'visible' });
+    await page.locator('main article').getByText('800 words').waitFor({ state: 'visible' });
     for (const slug of PARENT_CATEGORIES) {
       await page.locator(`main a[href="/category/${slug}"]`).first().waitFor({ state: 'attached' });
     }

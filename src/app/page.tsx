@@ -129,6 +129,9 @@ export default async function HomePage() {
       <SiteHeader />
 
       <main id="main-content" className="flex-1 pb-6">
+        <h1 className="sr-only">
+          {settings.name} — {settings.tagline}
+        </h1>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}

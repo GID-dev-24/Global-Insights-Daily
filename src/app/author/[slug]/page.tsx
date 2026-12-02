@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -9,7 +8,6 @@ import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryW
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { EditorialImage } from '@/components/ui/EditorialImage';
-import { EditorialSkeleton } from '@/components/ui/EditorialSkeleton';
 import {
   getAllAuthorSlugs,
   getArticlesByAuthor,
@@ -78,15 +76,6 @@ async function AuthorArchiveView({ params }: PageProps) {
                 {author.biography}
               </p>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-[var(--ink-muted)]">Assigned Section:</span>
-                  <Link
-                    href={`/category/${author.category.slug}`}
-                    className="rounded-[2px] bg-[var(--accent-soft)] px-2.5 py-0.5 font-bold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
-                  >
-                    {author.category.name}
-                  </Link>
-                </div>
                 <span className="font-bold text-[var(--ink-primary)] tabular-nums">
                   {articles.length} {articles.length === 1 ? 'Article' : 'Articles'}
                 </span>
@@ -128,16 +117,14 @@ async function AuthorArchiveView({ params }: PageProps) {
   );
 }
 
-export default function AuthorArchivePage({ params }: PageProps) {
+export default async function AuthorArchivePage({ params }: PageProps) {
   return (
     <>
       <SiteHeader />
 
       <main id="main-content" className="flex-1 py-6">
         <div className="editorial-container">
-          <Suspense fallback={<EditorialSkeleton label="Loading author profile…" />}>
-            <AuthorArchiveView params={params} />
-          </Suspense>
+          <AuthorArchiveView params={params} />
         </div>
       </main>
 

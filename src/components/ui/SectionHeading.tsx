@@ -49,23 +49,13 @@ export function SectionHeading({
       <div className="flex items-center gap-2">
         {actionSlot}
         {href ? (
-          href.endsWith('.xml') ? (
-            <a
-              href={href}
-              className="inline-flex items-center gap-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
-            >
-              View All
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-            </a>
-          ) : (
-            <Link
-              href={href}
-              className="inline-flex items-center gap-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
-            >
-              View All
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-            </Link>
-          )
+          <Link
+            href={href}
+            className="inline-flex items-center gap-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
+          >
+            View All
+            <ChevronRightIcon className="h-3.5 w-3.5" />
+          </Link>
         ) : null}
       </div>
     </div>

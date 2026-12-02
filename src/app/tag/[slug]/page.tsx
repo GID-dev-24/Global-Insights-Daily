@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,7 +7,6 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryWidget';
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { EditorialSkeleton } from '@/components/ui/EditorialSkeleton';
 import {
   getAllTagSlugs,
   getArticlesByTag,
@@ -103,16 +101,14 @@ async function TagArchiveView({ params }: PageProps) {
   );
 }
 
-export default function TagArchivePage({ params }: PageProps) {
+export default async function TagArchivePage({ params }: PageProps) {
   return (
     <>
       <SiteHeader />
 
       <main id="main-content" className="flex-1 py-6">
         <div className="editorial-container">
-          <Suspense fallback={<EditorialSkeleton label="Loading topic archive…" />}>
-            <TagArchiveView params={params} />
-          </Suspense>
+          <TagArchiveView params={params} />
         </div>
       </main>
 

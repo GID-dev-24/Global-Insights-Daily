@@ -40,7 +40,7 @@ guidelines:
     All submitted articles must be 100% original, unique, relevant, and
     well-written. Previously published, plagiarized, or duplicate content will
     not be accepted.
-  - 'Articles should be 800 characters.'
+  - 'Articles and blog posts should be at least 800 words.'
   - >-
     We prefer informative listicles, step-by-step tutorials, practical guides,
     industry insights, and actionable advice for small businesses.
@@ -68,8 +68,8 @@ linksRequirements:
     All links included in the article must point to relevant, high-quality, and
     trustworthy websites.
   - >-
-    Include only relevant editorial links (with a maximum of three editorial
-    links in total, including any author link).
+    Ideally, include no more than one link per 300 words, with a maximum of
+    three editorial links in total, including any author link.
   - >-
     The preferred link structure is two relevant external links to trustworthy
     websites and one internal link pointing to a relevant Global Insights Daily
@@ -122,8 +122,8 @@ howToSubmitSteps:
     Select one parent category and matching subcategory from our accepted topics
     list above.
   - >-
-    Prepare a clear pitch or complete 800-character draft formatted with
-    descriptive subheadings and source citations.
+    Prepare a clear pitch or complete 800-word article or blog draft formatted
+    with descriptive subheadings and source citations.
   - >-
     Verify that all external links (up to three total editorial links unless
     factual citations require review) are relevant, trustworthy, and properly
