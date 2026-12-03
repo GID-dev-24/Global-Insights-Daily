@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { CloseIcon, MenuIcon, SearchIcon } from '@/components/ui/icons';
 import { footerLegalLinks, toolNavLinks, type NavItem } from '@/config/navigation';
@@ -47,20 +46,10 @@ export function MobileNavControls({
         <Link
           href="/"
           translate="no"
-          className="inline-flex items-center gap-2 font-display text-[19px] sm:text-[22px] font-extrabold tracking-tight text-[var(--ink-primary)]"
+          className="font-display text-[22px] font-extrabold tracking-tight text-[var(--ink-primary)]"
         >
-          <Image
-            src="/images/logo.jpg"
-            alt="Global Insights Daily logo"
-            width={64}
-            height={32}
-            priority
-            className="h-8 w-auto shrink-0 object-contain"
-          />
-          <span>
-            <span className="text-[var(--accent)]">Global Insights</span>{' '}
-            <span>Daily</span>
-          </span>
+          <span className="text-[var(--accent)]">Global Insights</span>{' '}
+          <span>Daily</span>
         </Link>
 
         <button
@@ -92,24 +81,10 @@ export function MobileNavControls({
             aria-hidden="true"
           />
           <div className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto overscroll-contain bg-[var(--bg-surface)] shadow-xl">
-            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3">
-              <Link
-                href="/"
-                onClick={() => setMenuOpen(false)}
-                translate="no"
-                className="inline-flex items-center gap-2 font-display text-base font-extrabold tracking-tight"
-              >
-                <Image
-                  src="/images/logo.jpg"
-                  alt="Global Insights Daily logo"
-                  width={56}
-                  height={28}
-                  className="h-7 w-auto shrink-0 object-contain"
-                />
-                <span>
-                  <span className="text-[var(--accent)]">Global Insights</span> Daily
-                </span>
-              </Link>
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3.5">
+              <span className="font-display text-base font-extrabold tracking-tight">
+                <span className="text-[var(--accent)]">Global Insights</span> Daily
+              </span>
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}

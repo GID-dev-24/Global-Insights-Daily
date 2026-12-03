@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { BreakingTicker } from '@/components/home/BreakingTicker';
 import { DesktopNav } from '@/components/layout/DesktopNav';
@@ -46,7 +45,7 @@ export async function SiteHeader() {
       <BreakingTicker items={breakingItems} dateLabel={dateLabel} />
 
       <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="editorial-container py-4 lg:py-6">
+        <div className="editorial-container py-4 lg:py-7">
           <MobileNavControls
             primaryNavItems={primaryNavItems}
             categories={categories}
@@ -57,26 +56,14 @@ export async function SiteHeader() {
             <Link
               href="/"
               translate="no"
-              className="inline-flex items-center justify-center gap-4 text-left"
+              className="font-display text-[36px] font-extrabold leading-none tracking-tight text-[var(--ink-primary)]"
             >
-              <Image
-                src="/images/logo.jpg"
-                alt={`${settings.name} logo`}
-                width={150}
-                height={75}
-                priority
-                className="h-[64px] w-auto shrink-0 object-contain xl:h-[72px]"
-              />
-              <span className="flex flex-col items-start">
-                <span className="font-display text-[36px] font-extrabold leading-none tracking-tight text-[var(--ink-primary)]">
-                  <span className="text-[var(--accent)]">Global Insights</span>{' '}
-                  <span>Daily</span>
-                </span>
-                <span className="mt-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--ink-muted)]">
-                  {settings.tagline}
-                </span>
-              </span>
+              <span className="text-[var(--accent)]">Global Insights</span>{' '}
+              <span>Daily</span>
             </Link>
+            <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--ink-muted)]">
+              {settings.tagline}
+            </p>
           </div>
         </div>
       </div>
