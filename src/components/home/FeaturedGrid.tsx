@@ -27,7 +27,6 @@ export function FeaturedGrid({ articles }: FeaturedGridProps) {
           {second ? (
             <OverlayArticleCard
               article={second}
-              priority
               heightClass="h-[200px] sm:h-[156px] lg:h-[224px]"
               titleClass="text-base sm:text-lg lg:text-[19px] leading-snug"
               sizes="(max-width: 1024px) 100vw, 600px"

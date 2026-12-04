@@ -25,11 +25,10 @@ export function LatestPostsSection({
     <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <SectionHeading title="Latest Posts" />
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {visible.map((article, idx) => (
+        {visible.map((article) => (
           <FeatureArticleCard
             key={article.id}
             article={article}
-            eager={idx === 0}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 320px"
           />
         ))}

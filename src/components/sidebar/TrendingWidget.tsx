@@ -17,7 +17,6 @@ export function TrendingWidget({ articles, title = 'Trending Now' }: TrendingWid
             key={article.id}
             article={article}
             rank={idx + 1}
-            eager={idx === 0}
           />
         ))}
       </div>
