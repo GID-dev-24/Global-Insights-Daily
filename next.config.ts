@@ -1,11 +1,32 @@
 import type { NextConfig } from "next";
 
+const wpHosts = new Set<string>(["young-darkgray-narwhal-56.hostingersite.com"]);
+const rawWpBase = process.env.WP_BASE_URL?.trim();
+if (rawWpBase) {
+  try {
+    const parsed = new URL(rawWpBase);
+    if (parsed.hostname) {
+      wpHosts.add(parsed.hostname);
+    }
+  } catch {
+    // Validated strictly at runtime in server-only WordPress client.
+  }
+}
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    formats: ["image/avif", "image/webp"],
+    qualities: [75, 85],
+    minimumCacheTTL: 3600,
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    remotePatterns: Array.from(wpHosts).map((hostname) => ({
+      protocol: "https" as const,
+      hostname,
+      pathname: "/wp-content/uploads/**",
+    })),
   },
   async redirects() {
     return [

@@ -7,11 +7,14 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryWidget';
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { PaginationNav } from '@/components/ui/PaginationNav';
+import { ArchiveSkeleton } from '@/components/ui/Skeletons';
 import { SearchIcon } from '@/components/ui/icons';
+import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
   getCategories,
   getTrendingArticles,
-  searchArticles,
+  searchArticlesPaginated,
 } from '@/lib/content/repository';
 
 export const metadata: Metadata = {
@@ -33,19 +36,39 @@ const QUICK_SUGGESTIONS = [
 async function SearchResultsView({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; page?: string }>;
 }) {
-  const { q = '', category = '' } = await searchParams;
+  const { q = '', category = '', page: rawPage } = await searchParams;
   const trimmed = q.trim();
   const categoryFilter = category.trim();
+  const page = boundPageNumber(rawPage ?? 1);
 
-  const [results, trending, categories] = await Promise.all([
+  const [paginated, trending, categories] = await Promise.all([
     trimmed || categoryFilter
-      ? searchArticles(trimmed, categoryFilter || undefined)
-      : Promise.resolve([]),
+      ? searchArticlesPaginated({
+          query: trimmed,
+          categorySlug: categoryFilter || undefined,
+          page,
+          perPage: DEFAULT_PAGE_SIZE,
+        })
+      : Promise.resolve({
+          items: [],
+          pagination: {
+            page: 1,
+            perPage: DEFAULT_PAGE_SIZE,
+            total: 0,
+            totalPages: 0,
+            hasPreviousPage: false,
+            hasNextPage: false,
+            previousPage: null,
+            nextPage: null,
+          },
+        }),
     getTrendingArticles(5),
     getCategories(),
   ]);
+  const results = paginated.items;
+  const totalResults = paginated.pagination.total;
 
   const activeCategoryName = categories.find((c) => c.slug === categoryFilter)?.name;
 
@@ -130,7 +153,7 @@ async function SearchResultsView({
           <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
             <div className="mb-5 flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
               <p className="text-sm font-semibold text-[var(--ink-primary)] tabular-nums">
-                {results.length} {results.length === 1 ? 'result' : 'results'}
+                {totalResults} {totalResults === 1 ? 'result' : 'results'}
                 {trimmed ? (
                   <>
                     {' '}for <span className="text-[var(--accent)]">&ldquo;{trimmed}&rdquo;</span>
@@ -143,15 +166,26 @@ async function SearchResultsView({
             </div>
 
             {results.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                {results.map((article) => (
-                  <FeatureArticleCard
-                    key={article.id}
-                    article={article}
-                    sizes="(max-width: 640px) 100vw, 360px"
-                  />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  {results.map((article) => (
+                    <FeatureArticleCard
+                      key={article.id}
+                      article={article}
+                      sizes="(max-width: 640px) 100vw, 360px"
+                    />
+                  ))}
+                </div>
+                <PaginationNav
+                  pagination={paginated.pagination}
+                  basePath="/search"
+                  queryParams={{
+                    q: trimmed || undefined,
+                    category: categoryFilter || undefined,
+                  }}
+                  itemLabel="results"
+                />
+              </>
             ) : (
               <div className="py-8 text-center">
                 <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">
@@ -197,7 +231,7 @@ async function SearchResultsView({
 export default function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; page?: string }>;
 }) {
   return (
     <>
@@ -205,13 +239,7 @@ export default function SearchPage({
 
       <main id="main-content" className="flex-1 py-6">
         <div className="editorial-container">
-          <Suspense
-            fallback={
-              <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-sm text-[var(--ink-muted)]">
-                Loading search results…
-              </div>
-            }
-          >
+          <Suspense fallback={<ArchiveSkeleton variant="search" />}>
             <SearchResultsView searchParams={searchParams} />
           </Suspense>
         </div>

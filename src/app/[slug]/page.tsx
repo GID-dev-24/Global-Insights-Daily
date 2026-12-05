@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -14,6 +15,7 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { CategoryBadge } from '@/components/ui/CategoryBadge';
 import { EditorialImage } from '@/components/ui/EditorialImage';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { RelatedArticlesSkeleton } from '@/components/ui/Skeletons';
 import { ClockIcon, UserIcon } from '@/components/ui/icons';
 import { RESERVED_APP_SLUGS } from '@/config/site';
 import {
@@ -69,8 +71,7 @@ async function ArticleDetailView({ params }: PageProps) {
     notFound();
   }
 
-  const [related, adjacent, trending, categories] = await Promise.all([
-    getRelatedArticles(article.slug, 4),
+  const [adjacent, trending, categories] = await Promise.all([
     getAdjacentArticles(article.slug),
     getTrendingArticles(5),
     getCategories(),
@@ -256,22 +257,9 @@ async function ArticleDetailView({ params }: PageProps) {
             </div>
           </nav>
 
-          {related.length > 0 ? (
-            <section aria-label="Related articles" className="mt-8 border-t border-[var(--border-hairline)] pt-6">
-              <SectionHeading title="Related Articles" showIcon={false} />
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                {related.map((item, idx) => (
-                  <FeatureArticleCard
-                    key={item.id}
-                    article={item}
-                    eager={idx < 2}
-                    showExcerpt={false}
-                    sizes="(max-width: 640px) 100vw, 340px"
-                  />
-                ))}
-              </div>
-            </section>
-          ) : null}
+          <Suspense fallback={<RelatedArticlesSkeleton />}>
+            <RelatedArticlesSection slug={article.slug} />
+          </Suspense>
         </article>
 
         <div className="space-y-6 lg:col-span-4">
@@ -284,6 +272,27 @@ async function ArticleDetailView({ params }: PageProps) {
         </div>
       </div>
     </>
+  );
+}
+
+async function RelatedArticlesSection({ slug }: { slug: string }) {
+  const related = await getRelatedArticles(slug, 4);
+  if (related.length === 0) return null;
+
+  return (
+    <section aria-label="Related articles" className="mt-8 border-t border-[var(--border-hairline)] pt-6">
+      <SectionHeading title="Related Articles" showIcon={false} />
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        {related.map((item) => (
+          <FeatureArticleCard
+            key={item.id}
+            article={item}
+            showExcerpt={false}
+            sizes="(max-width: 640px) 100vw, 340px"
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -1,3 +1,10 @@
+export interface MediaVariants {
+  thumbnail?: string;
+  medium?: string;
+  mediumLarge?: string;
+  large?: string;
+}
+
 export interface MediaAsset {
   id: string;
   url: string;
@@ -7,6 +14,7 @@ export interface MediaAsset {
   height: number;
   caption?: string;
   credit?: string;
+  variants?: MediaVariants;
 }
 
 export interface Category {
@@ -77,6 +85,8 @@ export type ContentBlock =
   | {
       type: 'image';
       asset: MediaAsset;
+      align?: 'left' | 'center' | 'right' | 'wide' | 'full';
+      linkUrl?: string;
     }
   | {
       type: 'list';

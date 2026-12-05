@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Image from 'next/image';
 import type { MediaAsset } from '@/types/editorial';
 
+export type EditorialImageVariant = 'thumbnail' | 'card' | 'hero' | 'original';
+
 interface EditorialImageProps {
   asset: MediaAsset;
   sizes: string;
@@ -11,6 +13,24 @@ interface EditorialImageProps {
   eager?: boolean;
   className?: string;
   fill?: boolean;
+  variant?: EditorialImageVariant;
+  quality?: number;
+}
+
+function selectPreferredAssetUrl(asset: MediaAsset, variant: EditorialImageVariant): string {
+  const v = asset.variants;
+  if (!v) return asset.url;
+
+  if (variant === 'thumbnail') {
+    return v.medium || v.thumbnail || v.mediumLarge || asset.url;
+  }
+  if (variant === 'card') {
+    return v.mediumLarge || v.large || v.medium || asset.url;
+  }
+  if (variant === 'hero') {
+    return v.large || asset.url;
+  }
+  return asset.url;
 }
 
 export function EditorialImage({
@@ -20,13 +40,25 @@ export function EditorialImage({
   eager = false,
   className = 'object-cover',
   fill = true,
+  variant = 'original',
+  quality = 75,
 }: EditorialImageProps) {
+  const preferredUrl = selectPreferredAssetUrl(asset, variant);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const src = failedSrc === asset.url ? asset.fallbackUrl : asset.url;
+  const src =
+    failedSrc === preferredUrl
+      ? preferredUrl !== asset.url
+        ? asset.url
+        : asset.fallbackUrl
+      : failedSrc === asset.url
+        ? asset.fallbackUrl
+        : preferredUrl;
   const loadMode = priority || eager ? 'eager' : 'lazy';
 
   const handleError = () => {
-    if (src !== asset.fallbackUrl) {
+    if (src === preferredUrl && preferredUrl !== asset.url) {
+      setFailedSrc(preferredUrl);
+    } else if (src !== asset.fallbackUrl) {
       setFailedSrc(asset.url);
     }
   };
@@ -37,6 +69,7 @@ export function EditorialImage({
         src={src}
         alt={asset.alt}
         fill
+        quality={quality}
         sizes={sizes}
         preload={priority}
         loading={loadMode}
@@ -52,6 +85,7 @@ export function EditorialImage({
       alt={asset.alt}
       width={asset.width}
       height={asset.height}
+      quality={quality}
       sizes={sizes}
       preload={priority}
       loading={loadMode}

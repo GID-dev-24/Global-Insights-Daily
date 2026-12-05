@@ -33,6 +33,7 @@ export function OverlayArticleCard({
           sizes={sizes}
           priority={priority}
           eager={eager}
+          variant={priority ? 'hero' : 'card'}
           className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
         <div
@@ -89,6 +90,7 @@ export function FeatureArticleCard({
             sizes={sizes}
             priority={priority}
             eager={eager}
+            variant="card"
             className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         </Link>
@@ -150,6 +152,7 @@ export function SplitFeatureCard({
             asset={article.coverImage}
             sizes="(max-width: 768px) 100vw, 380px"
             priority={priority}
+            variant="card"
             className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         </Link>
@@ -210,6 +213,7 @@ export function CompactHorizontalCard({
           asset={article.coverImage}
           sizes="96px"
           eager={eager}
+          variant="thumbnail"
           className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
         />
       </Link>
@@ -266,6 +270,7 @@ export function RankedListCard({
             asset={article.coverImage}
             sizes="84px"
             eager={eager}
+            variant="thumbnail"
             className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
           />
         </Link>

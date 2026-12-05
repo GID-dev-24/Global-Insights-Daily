@@ -7,14 +7,18 @@ import type { ArticleSummary } from '@/types/editorial';
 interface CategoryArchiveClientProps {
   articles: ArticleSummary[];
   categoryName: string;
+  totalArticles?: number;
+  initialSort?: 'newest' | 'oldest';
 }
 
 export function CategoryArchiveClient({
   articles,
   categoryName,
+  totalArticles,
+  initialSort = 'newest',
 }: CategoryArchiveClientProps) {
-  const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
-  const [visibleCount, setVisibleCount] = useState(6);
+  const [sort, setSort] = useState<'newest' | 'oldest'>(initialSort);
+  const [visibleCount, setVisibleCount] = useState(11);
 
   if (articles.length === 0) {
     return (
@@ -46,8 +50,8 @@ export function CategoryArchiveClient({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3">
         <p className="text-xs font-medium text-[var(--ink-secondary)] tabular-nums">
-          Showing {Math.min(1 + visibleRest.length, ordered.length)} of {ordered.length}{' '}
-          {ordered.length === 1 ? 'article' : 'articles'}
+          Showing {Math.min(1 + visibleRest.length, ordered.length)} of {totalArticles ?? ordered.length}{' '}
+          {(totalArticles ?? ordered.length) === 1 ? 'article' : 'articles'}
         </p>
         <div className="flex items-center gap-2">
           <label

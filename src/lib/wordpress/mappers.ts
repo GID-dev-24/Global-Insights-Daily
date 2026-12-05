@@ -1,0 +1,661 @@
+import { sanitizeImageUrl } from '@/lib/content/markdown';
+import { calculateReadingTime, countContentWords, extractHeadings } from '@/lib/utils/editorial';
+import type {
+  WpAuthorArticleDto,
+  WpAuthorDto,
+  WpCategoryDto,
+  WpMediaDto,
+  WpMediaSummary,
+  WpPageDto,
+  WpPostDto,
+  WpTagDto,
+} from '@/lib/wordpress/types';
+import type {
+  ArticleDetail,
+  ArticleFlags,
+  ArticleSeoMetadata,
+  ArticleSummary,
+  Author,
+  Category,
+  CategoryWithCount,
+  ContentBlock,
+  MediaAsset,
+  MediaVariants,
+  Subcategory,
+  SubcategoryWithCount,
+  Tag,
+} from '@/types/editorial';
+
+const DEFAULT_FALLBACK_IMAGE = '/images/fallback-editorial.svg';
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  rsquo: '’',
+  lsquo: '‘',
+  rdquo: '”',
+  ldquo: '“',
+  ndash: '–',
+  mdash: '—',
+  hellip: '…',
+};
+
+export function decodeHtmlEntities(input: string): string {
+  return String(input || '')
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&([a-z]+);/gi, (full, name: string) => NAMED_ENTITIES[name.toLowerCase()] ?? full);
+}
+
+export function stripHtmlToText(html: string): string {
+  return decodeHtmlEntities(
+    String(html || '')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
+}
+
+function slugifyHeading(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+function extractAttr(attrs: string, name: string): string | undefined {
+  const dq = attrs.match(new RegExp(`${name}\\s*=\\s*"([^"]*)"`, 'i'));
+  if (dq) return decodeHtmlEntities(dq[1]).trim();
+  const sq = attrs.match(new RegExp(`${name}\\s*=\\s*'([^']*)'`, 'i'));
+  if (sq) return decodeHtmlEntities(sq[1]).trim();
+  return undefined;
+}
+
+function htmlFragmentToInlineMarkdown(fragment: string): string {
+  let out = String(fragment || '').replace(/<!--[\s\S]*?-->/g, '');
+
+  out = out.replace(/<br\s*\/?>/gi, ' ');
+  out = out.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_, attrs: string, inner: string) => {
+    const href = extractAttr(attrs, 'href') ?? '';
+    const label = stripHtmlToText(inner);
+    if (!label) return '';
+    if (!href) return label;
+    return `[${label}](${href})`;
+  });
+  out = out.replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, __, inner: string) => {
+    const clean = stripHtmlToText(inner);
+    return clean ? `**${clean}**` : '';
+  });
+  out = out.replace(/<(em|i)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, __, inner: string) => {
+    const clean = stripHtmlToText(inner);
+    return clean ? `*${clean}*` : '';
+  });
+  out = out.replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, (_, inner: string) => {
+    const clean = stripHtmlToText(inner);
+    return clean ? `\`${clean}\`` : '';
+  });
+
+  return decodeHtmlEntities(out.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+}
+
+/**
+ * Convert WordPress Gutenberg / HTML content into the structured `ContentBlock[]`
+ * format consumed by `ArticleContent` and `TableOfContents` without altering UI rendering.
+ */
+export function parseWordPressHtmlToBlocks(rawHtml: string): ContentBlock[] {
+  const html = String(rawHtml || '')
+    .replace(/<!--[\s\S]*?-->/g, '\n')
+    .replace(/\r\n/g, '\n')
+    .trim();
+  if (!html) return [];
+
+  const blocks: ContentBlock[] = [];
+  const usedHeadingIds = new Set<string>();
+  const tokenRe =
+    /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>|<figure\b[^>]*>([\s\S]*?)<\/figure>|<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>|<(ul|ol)\b[^>]*>([\s\S]*?)<\/\5>|<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+
+  let match: RegExpExecArray | null;
+  while ((match = tokenRe.exec(html)) !== null) {
+    const [, headingTag, headingInner, figureInner, quoteInner, listTag, listInner, paraInner] =
+      match;
+
+    if (headingTag && headingInner !== undefined) {
+      const levelNum = Number.parseInt(headingTag.slice(1), 10);
+      const level: 2 | 3 = levelNum >= 3 ? 3 : 2;
+      const text = stripHtmlToText(headingInner);
+      if (!text) continue;
+      let id = slugifyHeading(text) || `section-${blocks.length + 1}`;
+      if (usedHeadingIds.has(id)) {
+        let suffix = 2;
+        while (usedHeadingIds.has(`${id}-${suffix}`)) suffix += 1;
+        id = `${id}-${suffix}`;
+      }
+      usedHeadingIds.add(id);
+      blocks.push({ type: 'heading', id, level, text });
+      continue;
+    }
+
+    if (figureInner !== undefined) {
+      const imgMatch = figureInner.match(/<img\b([^>]*)>/i);
+      if (!imgMatch) continue;
+      const fullFigureOpen = match[0].match(/^<figure\b([^>]*)>/i)?.[1] ?? '';
+      const figureClass = extractAttr(fullFigureOpen, 'class') || '';
+      const align: 'left' | 'center' | 'right' | 'wide' | 'full' | undefined =
+        /\balignleft\b/i.test(figureClass)
+          ? 'left'
+          : /\balignright\b/i.test(figureClass)
+            ? 'right'
+            : /\balignwide\b/i.test(figureClass)
+              ? 'wide'
+              : /\balignfull\b/i.test(figureClass)
+                ? 'full'
+                : /\baligncenter\b/i.test(figureClass)
+                  ? 'center'
+                  : undefined;
+
+      const anchorMatch = figureInner.match(/<a\b([^>]*)>\s*<img\b/i);
+      const rawHref = anchorMatch ? extractAttr(anchorMatch[1], 'href') : undefined;
+      const linkUrl =
+        rawHref && /^(https?:\/\/|\/(?!\/))/i.test(rawHref) ? rawHref : undefined;
+
+      const src = extractAttr(imgMatch[1], 'src');
+      const alt = extractAttr(imgMatch[1], 'alt') || 'Editorial illustration';
+      const width = Number.parseInt(extractAttr(imgMatch[1], 'width') || '1200', 10) || 1200;
+      const height = Number.parseInt(extractAttr(imgMatch[1], 'height') || '800', 10) || 800;
+      const capMatch = figureInner.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i);
+      const caption = capMatch ? stripHtmlToText(capMatch[1]) : undefined;
+
+      blocks.push({
+        type: 'image',
+        asset: {
+          id: `wp-inline-${blocks.length + 1}`,
+          url: sanitizeImageUrl(src),
+          fallbackUrl: DEFAULT_FALLBACK_IMAGE,
+          alt,
+          width,
+          height,
+          ...(caption ? { caption } : {}),
+        },
+        ...(align ? { align } : {}),
+        ...(linkUrl ? { linkUrl } : {}),
+      });
+      continue;
+    }
+
+    if (quoteInner !== undefined) {
+      const citeMatch = quoteInner.match(/<cite\b[^>]*>([\s\S]*?)<\/cite>/i);
+      const attribution = citeMatch ? stripHtmlToText(citeMatch[1]) : undefined;
+      const withoutCite = quoteInner.replace(/<cite\b[^>]*>[\s\S]*?<\/cite>/gi, '');
+      const text = htmlFragmentToInlineMarkdown(withoutCite);
+      if (text) {
+        blocks.push({
+          type: 'quote',
+          text,
+          ...(attribution ? { attribution } : {}),
+        });
+      }
+      continue;
+    }
+
+    if (listTag && listInner !== undefined) {
+      const items: string[] = [];
+      const liRe = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
+      let liMatch: RegExpExecArray | null;
+      while ((liMatch = liRe.exec(listInner)) !== null) {
+        const text = htmlFragmentToInlineMarkdown(liMatch[1]);
+        if (text) items.push(text);
+      }
+      if (items.length > 0) {
+        blocks.push({
+          type: 'list',
+          ordered: listTag.toLowerCase() === 'ol',
+          items,
+        });
+      }
+      continue;
+    }
+
+    if (paraInner !== undefined) {
+      const imgInPara = paraInner.match(/^<img\b([^>]*)>\s*$/i);
+      if (imgInPara) {
+        const src = extractAttr(imgInPara[1], 'src');
+        const alt = extractAttr(imgInPara[1], 'alt') || 'Editorial illustration';
+        blocks.push({
+          type: 'image',
+          asset: {
+            id: `wp-inline-${blocks.length + 1}`,
+            url: sanitizeImageUrl(src),
+            fallbackUrl: DEFAULT_FALLBACK_IMAGE,
+            alt,
+            width: 1200,
+            height: 800,
+          },
+        });
+        continue;
+      }
+
+      const text = htmlFragmentToInlineMarkdown(paraInner);
+      if (text) {
+        blocks.push({ type: 'paragraph', text });
+      }
+    }
+  }
+
+  if (blocks.length === 0) {
+    const plain = stripHtmlToText(html);
+    if (plain) {
+      blocks.push({ type: 'paragraph', text: plain });
+    }
+  }
+
+  return blocks;
+}
+
+export function extractRankMathSeoFromHead(headHtml: string): ArticleSeoMetadata | undefined {
+  if (!headHtml) return undefined;
+  const titleMatch =
+    headHtml.match(/<meta\s+property="og:title"\s+content="([^"]*)"/i) ||
+    headHtml.match(/<meta\s+name="twitter:title"\s+content="([^"]*)"/i) ||
+    headHtml.match(/<title>([\s\S]*?)<\/title>/i);
+  const descMatch =
+    headHtml.match(/<meta\s+name="description"\s+content="([^"]*)"/i) ||
+    headHtml.match(/<meta\s+property="og:description"\s+content="([^"]*)"/i);
+
+  const metaTitle = titleMatch ? decodeHtmlEntities(titleMatch[1]).trim() : undefined;
+  const metaDescription = descMatch ? decodeHtmlEntities(descMatch[1]).trim() : undefined;
+
+  if (!metaTitle && !metaDescription) return undefined;
+  return {
+    ...(metaTitle ? { metaTitle } : {}),
+    ...(metaDescription ? { metaDescription } : {}),
+  };
+}
+
+export interface WpCatalogLookups {
+  categories: CategoryWithCount[];
+  categoryByWpId: Map<number, CategoryWithCount>;
+  categoryBySlug: Map<string, CategoryWithCount>;
+  subcategoryByWpId: Map<number, SubcategoryWithCount>;
+  authorByWpId: Map<number, Author & { wpId: number; category: Category; articleCount: number }>;
+  authorBySlug: Map<string, Author & { wpId: number; category: Category; articleCount: number }>;
+  tagByWpId: Map<number, Tag>;
+  contactPage: WpPageDto | null;
+  breakingPosts: WpAuthorArticleDto[];
+  trendingPosts: WpAuthorArticleDto[];
+  latestPosts: WpAuthorArticleDto[];
+}
+
+export function mapWpCategoryTree(wpCategories: WpCategoryDto[]): {
+  categories: CategoryWithCount[];
+  categoryByWpId: Map<number, CategoryWithCount>;
+  categoryBySlug: Map<string, CategoryWithCount>;
+  subcategoryByWpId: Map<number, SubcategoryWithCount>;
+} {
+  const valid = wpCategories.filter((c) => c.slug !== 'uncategorized');
+  const parents = valid
+    .filter((c) => c.parent === 0)
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const childrenByParent = new Map<number, WpCategoryDto[]>();
+  for (const cat of valid) {
+    if (cat.parent > 0) {
+      const bucket = childrenByParent.get(cat.parent) ?? [];
+      bucket.push(cat);
+      childrenByParent.set(cat.parent, bucket);
+    }
+  }
+
+  const categories: CategoryWithCount[] = [];
+  const categoryByWpId = new Map<number, CategoryWithCount>();
+  const categoryBySlug = new Map<string, CategoryWithCount>();
+  const subcategoryByWpId = new Map<number, SubcategoryWithCount>();
+
+  for (const parent of parents) {
+    const rawSubs = (childrenByParent.get(parent.id) ?? []).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+    const subcategories: SubcategoryWithCount[] = rawSubs.map((sub) => {
+      const mappedSub: SubcategoryWithCount = {
+        id: `wp-sub-${sub.id}`,
+        parentCategoryId: `wp-cat-${parent.id}`,
+        slug: sub.slug,
+        name: decodeHtmlEntities(sub.name),
+        description: stripHtmlToText(sub.description ?? ''),
+        parentCategorySlug: parent.slug,
+        parentCategoryName: decodeHtmlEntities(parent.name),
+        articleCount: Number(sub.count) || 0,
+      };
+      subcategoryByWpId.set(sub.id, mappedSub);
+      return mappedSub;
+    });
+
+    const mappedParent: CategoryWithCount = {
+      id: `wp-cat-${parent.id}`,
+      slug: parent.slug,
+      name: decodeHtmlEntities(parent.name),
+      description: stripHtmlToText(parent.description ?? ''),
+      articleCount: Number(parent.count) || 0,
+      subcategories,
+    };
+
+    categories.push(mappedParent);
+    categoryByWpId.set(parent.id, mappedParent);
+    categoryBySlug.set(mappedParent.slug, mappedParent);
+  }
+
+  return { categories, categoryByWpId, categoryBySlug, subcategoryByWpId };
+}
+
+function sanitizeMediaVariants(raw: {
+  thumbnail?: string;
+  medium?: string;
+  mediumLarge?: string;
+  large?: string;
+} | undefined | null): MediaVariants | undefined {
+  if (!raw) return undefined;
+  const out: MediaVariants = {};
+  if (raw.thumbnail) out.thumbnail = sanitizeImageUrl(raw.thumbnail);
+  if (raw.medium) out.medium = sanitizeImageUrl(raw.medium);
+  if (raw.mediumLarge) out.mediumLarge = sanitizeImageUrl(raw.mediumLarge);
+  if (raw.large) out.large = sanitizeImageUrl(raw.large);
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function mapMediaAssetFromDto(
+  mediaDto: WpMediaDto | WpMediaSummary | undefined | null,
+  fallbackId: string,
+  fallbackAlt: string,
+  widthFallback = 1200,
+  heightFallback = 800,
+): MediaAsset {
+  if (!mediaDto) {
+    return {
+      id: fallbackId,
+      url: DEFAULT_FALLBACK_IMAGE,
+      fallbackUrl: DEFAULT_FALLBACK_IMAGE,
+      alt: fallbackAlt,
+      width: widthFallback,
+      height: heightFallback,
+    };
+  }
+
+  const isSummary = 'url' in mediaDto;
+  const rawUrl = isSummary ? mediaDto.url : mediaDto.source_url;
+  const alt = isSummary
+    ? mediaDto.alt || fallbackAlt
+    : decodeHtmlEntities(mediaDto.alt_text || '') || fallbackAlt;
+  const width = isSummary
+    ? mediaDto.width || widthFallback
+    : mediaDto.media_details?.width || widthFallback;
+  const height = isSummary
+    ? mediaDto.height || heightFallback
+    : mediaDto.media_details?.height || heightFallback;
+  const caption = !isSummary && mediaDto.caption?.rendered
+    ? stripHtmlToText(mediaDto.caption.rendered)
+    : undefined;
+  const variants = isSummary
+    ? sanitizeMediaVariants(mediaDto.variants)
+    : sanitizeMediaVariants({
+        thumbnail: mediaDto.media_details?.sizes?.thumbnail?.source_url,
+        medium: mediaDto.media_details?.sizes?.medium?.source_url,
+        mediumLarge: mediaDto.media_details?.sizes?.medium_large?.source_url,
+        large: mediaDto.media_details?.sizes?.large?.source_url,
+      });
+
+  return {
+    id: `wp-media-${mediaDto.id || fallbackId}`,
+    url: sanitizeImageUrl(rawUrl),
+    fallbackUrl: DEFAULT_FALLBACK_IMAGE,
+    alt,
+    width,
+    height,
+    ...(caption ? { caption } : {}),
+    ...(variants ? { variants } : {}),
+  };
+}
+
+export function mapWpAuthorDto(
+  dto: WpAuthorDto,
+  categoryByWpId: Map<number, CategoryWithCount>,
+  fallbackCategory: Category,
+): Author & { wpId: number; category: Category; articleCount: number } {
+  const name = decodeHtmlEntities(dto.title?.rendered ?? dto.slug);
+  const primaryCatWpId = Number(dto.acf?.primary_category ?? 0);
+  const category = categoryByWpId.get(primaryCatWpId) ?? fallbackCategory;
+  const mediaSource = dto.featured_media_data ?? dto._embedded?.['wp:featuredmedia']?.[0];
+
+  return {
+    wpId: dto.id,
+    id: `wp-author-${dto.id}`,
+    slug: dto.slug,
+    name,
+    categoryId: category.id,
+    role: decodeHtmlEntities(dto.acf?.author_role ?? 'Editorial Contributor'),
+    biography: stripHtmlToText(dto.content?.rendered ?? ''),
+    profileImage: mapMediaAssetFromDto(
+      mediaSource,
+      `wp-author-img-${dto.id}`,
+      `${name} editorial profile image`,
+      400,
+      400,
+    ),
+    category,
+    articleCount: Number(dto.published_article_count ?? 0),
+  };
+}
+
+function buildFallbackSubcategory(category: Category): Subcategory {
+  return {
+    id: `${category.id}__general`,
+    parentCategoryId: category.id,
+    slug: category.slug,
+    name: category.name,
+    description: category.description,
+  };
+}
+
+function resolvePostTerms(
+  wpPost: WpPostDto | WpAuthorArticleDto,
+  lookups: WpCatalogLookups,
+): { category: Category; subcategory: Subcategory; tags: Tag[] } {
+  const embeddedGroups = '_embedded' in wpPost ? wpPost._embedded?.['wp:term'] ?? [] : [];
+  const catIds = new Set<number>(wpPost.categories ?? []);
+  const tagIds = new Set<number>(wpPost.tags ?? []);
+
+  let matchedParent: Category | undefined;
+  let matchedSub: Subcategory | undefined;
+  const tags: Tag[] = [];
+  const seenTagSlugs = new Set<string>();
+
+  for (const cid of catIds) {
+    if (!matchedParent) {
+      matchedParent = lookups.categoryByWpId.get(cid);
+    }
+    if (!matchedSub) {
+      matchedSub = lookups.subcategoryByWpId.get(cid);
+    }
+  }
+
+  for (const group of embeddedGroups) {
+    for (const term of group) {
+      if (term.taxonomy === 'category') {
+        const catTerm = term as WpCategoryDto;
+        if (catTerm.parent === 0 && !matchedParent) {
+          matchedParent = lookups.categoryByWpId.get(catTerm.id);
+        } else if (catTerm.parent > 0 && !matchedSub) {
+          matchedSub = lookups.subcategoryByWpId.get(catTerm.id);
+        }
+      } else if (term.taxonomy === 'post_tag') {
+        const tagTerm = term as WpTagDto;
+        if (!seenTagSlugs.has(tagTerm.slug)) {
+          seenTagSlugs.add(tagTerm.slug);
+          tags.push({
+            id: `wp-tag-${tagTerm.id}`,
+            slug: tagTerm.slug,
+            name: decodeHtmlEntities(tagTerm.name),
+          });
+        }
+      }
+    }
+  }
+
+  if (tags.length === 0) {
+    for (const tid of tagIds) {
+      const resolved = lookups.tagByWpId.get(tid);
+      if (resolved && !seenTagSlugs.has(resolved.slug)) {
+        seenTagSlugs.add(resolved.slug);
+        tags.push(resolved);
+      }
+    }
+  }
+
+  const category = matchedParent ?? lookups.categories[0];
+  const subcategory = matchedSub ?? buildFallbackSubcategory(category);
+
+  return { category, subcategory, tags };
+}
+
+function resolvePostAuthor(
+  wpPost: WpPostDto | WpAuthorArticleDto,
+  lookups: WpCatalogLookups,
+  fallbackCategory: Category,
+): Author {
+  const authorWpId = Number(wpPost.acf?.author_profile ?? 0);
+  if (authorWpId > 0) {
+    const cached = lookups.authorByWpId.get(authorWpId);
+    if (cached) return cached;
+  }
+
+  if ('_embedded' in wpPost && wpPost._embedded?.['acf:post']?.[0]) {
+    return mapWpAuthorDto(
+      wpPost._embedded['acf:post'][0],
+      lookups.categoryByWpId,
+      fallbackCategory,
+    );
+  }
+
+  const firstAuthor = Array.from(lookups.authorByWpId.values())[0];
+  if (firstAuthor) return firstAuthor;
+
+  return {
+    id: 'wp-author-fallback',
+    slug: 'editorial-desk',
+    name: 'Editorial Desk',
+    categoryId: fallbackCategory.id,
+    role: 'Editorial Contributor',
+    biography: '',
+    profileImage: {
+      id: 'fallback-avatar',
+      url: DEFAULT_FALLBACK_IMAGE,
+      fallbackUrl: DEFAULT_FALLBACK_IMAGE,
+      alt: 'Global Insights Daily',
+      width: 400,
+      height: 400,
+    },
+  };
+}
+
+function toSafeIso(rawDate: string | undefined, fallback = '2026-11-28T00:00:00.000Z'): string {
+  if (!rawDate) return fallback;
+  const normalized =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(rawDate) ? `${rawDate}Z` : rawDate;
+  const parsed = new Date(normalized);
+  return Number.isNaN(parsed.getTime()) ? fallback : parsed.toISOString();
+}
+
+function mapPostFlags(acf: WpPostDto['acf']): ArticleFlags {
+  return {
+    isFeatured: Boolean(acf?.is_featured),
+    isBreaking: Boolean(acf?.is_breaking),
+    isTrending: Boolean(acf?.is_trending),
+    isEditorsPick: Boolean(acf?.is_editors_pick),
+  };
+}
+
+/**
+ * Map a WordPress post DTO (or custom author-article summary) into public `ArticleSummary`.
+ * Explicitly excludes any private fields (`review_note`, internal flags, edit URLs).
+ */
+export function mapWpPostToSummary(
+  wpPost: WpPostDto | WpAuthorArticleDto,
+  lookups: WpCatalogLookups,
+): ArticleSummary {
+  const title = decodeHtmlEntities(wpPost.title?.rendered ?? wpPost.slug);
+  const excerpt = stripHtmlToText(wpPost.excerpt?.rendered ?? '');
+  const { category, subcategory, tags } = resolvePostTerms(wpPost, lookups);
+  const author = resolvePostAuthor(wpPost, lookups, category);
+
+  const mediaSource =
+    'featured_media_data' in wpPost && wpPost.featured_media_data
+      ? wpPost.featured_media_data
+      : '_embedded' in wpPost
+        ? wpPost._embedded?.['wp:featuredmedia']?.[0]
+        : undefined;
+
+  const coverImage = mapMediaAssetFromDto(
+    mediaSource,
+    `wp-cover-${wpPost.id}`,
+    title,
+    1200,
+    800,
+  );
+
+  const publishedAt = toSafeIso(wpPost.date_gmt || wpPost.date);
+  const modifiedAt = toSafeIso(wpPost.modified_gmt || wpPost.modified, publishedAt);
+
+  return {
+    id: `wp-post-${wpPost.id}`,
+    slug: wpPost.slug,
+    title,
+    excerpt,
+    category,
+    subcategory,
+    tags,
+    author,
+    publishedAt,
+    ...(modifiedAt !== publishedAt ? { updatedAt: modifiedAt } : {}),
+    coverImage,
+    flags: mapPostFlags(wpPost.acf),
+    readingTimeMinutes:
+      'content' in wpPost && wpPost.content?.rendered
+        ? calculateReadingTime(parseWordPressHtmlToBlocks(wpPost.content.rendered))
+        : Math.max(2, Math.ceil(excerpt.split(/\s+/).length / 35) + 2),
+  };
+}
+
+/**
+ * Map a single WordPress post DTO into `ArticleDetail`.
+ * Never includes `review_note` or non-published statuses.
+ */
+export function mapWpPostToDetail(
+  wpPost: WpPostDto,
+  lookups: WpCatalogLookups,
+  seo?: ArticleSeoMetadata,
+): ArticleDetail {
+  const summary = mapWpPostToSummary(wpPost, lookups);
+  const content = parseWordPressHtmlToBlocks(wpPost.content?.rendered ?? '');
+  const wordCount = countContentWords(content);
+  const headings = extractHeadings(content);
+
+  return {
+    ...summary,
+    readingTimeMinutes: calculateReadingTime(content),
+    content,
+    wordCount,
+    headings,
+    ...(seo ? { seo } : {}),
+  };
+}

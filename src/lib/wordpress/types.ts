@@ -1,0 +1,259 @@
+export interface PaginationMeta {
+  page: number;
+  perPage: number;
+  total: number;
+  totalPages: number;
+  hasPreviousPage: boolean;
+  hasNextPage: boolean;
+  previousPage: number | null;
+  nextPage: number | null;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  pagination: PaginationMeta;
+}
+
+export interface WpRenderedField {
+  rendered: string;
+}
+
+export interface WpMediaVariants {
+  thumbnail?: string;
+  medium?: string;
+  mediumLarge?: string;
+  large?: string;
+}
+
+export interface WpMediaSummary {
+  id: number;
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+  variants?: WpMediaVariants | null;
+}
+
+export interface WpMediaSizeEntry {
+  source_url?: string;
+  width?: number;
+  height?: number;
+}
+
+export interface WpMediaDto {
+  id: number;
+  slug?: string;
+  source_url?: string;
+  alt_text?: string;
+  caption?: WpRenderedField;
+  media_details?: {
+    width?: number;
+    height?: number;
+    sizes?: {
+      thumbnail?: WpMediaSizeEntry;
+      medium?: WpMediaSizeEntry;
+      medium_large?: WpMediaSizeEntry;
+      large?: WpMediaSizeEntry;
+    };
+  };
+}
+
+export interface WpCategoryDto {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  parent: number;
+  count: number;
+  taxonomy?: string;
+}
+
+export interface WpTagDto {
+  id: number;
+  name: string;
+  slug: string;
+  count: number;
+  taxonomy?: string;
+}
+
+export interface WpAuthorAcf {
+  author_role?: string;
+  primary_category?: number | null;
+  author_categories?: number[];
+}
+
+export interface WpAuthorDto {
+  id: number;
+  slug: string;
+  status?: string;
+  title: WpRenderedField;
+  content?: WpRenderedField;
+  featured_media?: number;
+  featured_media_data?: WpMediaSummary | null;
+  published_article_count?: number;
+  acf?: WpAuthorAcf;
+  _embedded?: {
+    'wp:featuredmedia'?: WpMediaDto[];
+  };
+}
+
+export interface WpCatalogBootstrapResponse {
+  categories: WpCategoryDto[];
+  authors: WpAuthorDto[];
+  tags: WpTagDto[];
+  contactPage: WpPageDto | null;
+  breaking?: WpAuthorArticleDto[];
+  trending?: WpAuthorArticleDto[];
+  latest?: WpAuthorArticleDto[];
+}
+
+export interface WpPublicPostAcf {
+  author_profile?: number | null;
+  is_featured?: boolean;
+  is_breaking?: boolean;
+  is_trending?: boolean;
+  is_editors_pick?: boolean;
+}
+
+export interface WpPostDto {
+  id: number;
+  slug: string;
+  status?: string;
+  link?: string;
+  date: string;
+  date_gmt?: string;
+  modified?: string;
+  modified_gmt?: string;
+  title: WpRenderedField;
+  excerpt?: WpRenderedField;
+  content?: WpRenderedField;
+  featured_media?: number;
+  categories?: number[];
+  tags?: number[];
+  acf?: WpPublicPostAcf;
+  _embedded?: {
+    'wp:featuredmedia'?: WpMediaDto[];
+    'wp:term'?: Array<Array<WpCategoryDto | WpTagDto>>;
+    'acf:post'?: WpAuthorDto[];
+  };
+}
+
+export interface WpAuthorArticleDto {
+  id: number;
+  slug: string;
+  date: string;
+  date_gmt?: string;
+  modified?: string;
+  modified_gmt?: string;
+  title: WpRenderedField;
+  excerpt?: WpRenderedField;
+  categories: number[];
+  tags: number[];
+  featured_media: number;
+  featured_media_data?: WpMediaSummary | null;
+  acf?: WpPublicPostAcf;
+}
+
+export interface WpContactFieldGroup {
+  label?: string;
+  placeholder?: string;
+  validation_message?: string;
+}
+
+export interface WpContactPageAcf {
+  contact_email?: string;
+  form_heading?: string;
+  form_description?: string;
+  name_field?: WpContactFieldGroup;
+  email_field?: WpContactFieldGroup;
+  subject_field?: WpContactFieldGroup;
+  message_field?: WpContactFieldGroup;
+  submit_button_text?: string;
+  success_heading?: string;
+  success_message?: string;
+  error_message?: string;
+}
+
+export interface WpToolPageAcf {
+  short_name?: string;
+  badge_label?: string;
+  cta_label?: string;
+}
+
+export interface WpPageDto {
+  id: number;
+  slug: string;
+  parent?: number;
+  modified?: string;
+  modified_gmt?: string;
+  title: WpRenderedField;
+  content?: WpRenderedField;
+  featured_media?: number;
+  acf?: WpContactPageAcf | WpToolPageAcf | Record<string, unknown>;
+  _embedded?: {
+    'wp:featuredmedia'?: WpMediaDto[];
+  };
+}
+
+export interface WpRankMathHeadResponse {
+  success: boolean;
+  head?: string;
+}
+
+export type RevalidateEventName =
+  | 'post.created'
+  | 'post.updated'
+  | 'post.unpublished'
+  | 'post.deleted'
+  | 'category.updated'
+  | 'author.updated'
+  | 'page.updated';
+
+export interface RevalidateWebhookPayload {
+  event: RevalidateEventName;
+  objectType?: 'post' | 'authors' | 'page' | 'category';
+  objectId: number;
+  slug?: string;
+  previousSlug?: string;
+  categorySlugs?: string[];
+  previousCategorySlugs?: string[];
+  subcategorySlugs?: string[];
+  previousSubcategorySlugs?: string[];
+  tagSlugs?: string[];
+  previousTagSlugs?: string[];
+  authorSlug?: string;
+  previousAuthorSlug?: string;
+  timestamp?: number;
+  delivery?: string;
+}
+
+export class WordPressConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'WordPressConfigError';
+  }
+}
+
+export class WordPressTimeoutError extends Error {
+  readonly endpoint: string;
+
+  constructor(endpoint: string, message: string) {
+    super(message);
+    this.name = 'WordPressTimeoutError';
+    this.endpoint = endpoint;
+  }
+}
+
+export class WordPressHttpError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+  readonly endpoint: string;
+
+  constructor(status: number, code: string | null, endpoint: string, message: string) {
+    super(message);
+    this.name = 'WordPressHttpError';
+    this.status = status;
+    this.code = code;
+    this.endpoint = endpoint;
+  }
+}

@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,16 +9,19 @@ import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryW
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { EditorialImage } from '@/components/ui/EditorialImage';
+import { PaginationNav } from '@/components/ui/PaginationNav';
+import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
   getAllAuthorSlugs,
-  getArticlesByAuthor,
   getAuthorBySlug,
   getCategories,
+  getPaginatedArticlesByAuthor,
   getTrendingArticles,
 } from '@/lib/content/repository';
 
 type PageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
 };
 
 export async function generateStaticParams() {
@@ -35,18 +39,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-async function AuthorArchiveView({ params }: PageProps) {
-  const { slug } = await params;
+async function AuthorArchiveContent({
+  slug,
+  page,
+}: {
+  slug: string;
+  page: number;
+}) {
   const author = await getAuthorBySlug(slug);
   if (!author) {
     notFound();
   }
 
-  const [articles, trending, categories] = await Promise.all([
-    getArticlesByAuthor(author.slug),
+  const [paginated, trending, categories] = await Promise.all([
+    getPaginatedArticlesByAuthor({
+      authorSlug: author.slug,
+      page,
+      perPage: DEFAULT_PAGE_SIZE,
+    }),
     getTrendingArticles(5),
     getCategories(),
   ]);
+  const articles = paginated.items;
+  const totalCount = paginated.pagination.total;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -61,7 +76,7 @@ async function AuthorArchiveView({ params }: PageProps) {
           />
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--bg-subtle)]">
-              <EditorialImage asset={author.profileImage} sizes="80px" priority />
+              <EditorialImage asset={author.profileImage} sizes="80px" eager />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -77,7 +92,7 @@ async function AuthorArchiveView({ params }: PageProps) {
               </p>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-[var(--ink-primary)] tabular-nums">
-                  {articles.length} {articles.length === 1 ? 'Article' : 'Articles'}
+                  {totalCount} {totalCount === 1 ? 'Article' : 'Articles'}
                 </span>
               </div>
             </div>
@@ -86,17 +101,23 @@ async function AuthorArchiveView({ params }: PageProps) {
 
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
           {articles.length > 0 ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              {articles.map((article, idx) => (
-                <FeatureArticleCard
-                  key={article.id}
-                  article={article}
-                  priority={idx === 0}
-                  eager={idx < 2 || article.coverImage.url === author.profileImage.url}
-                  sizes="(max-width: 640px) 100vw, 360px"
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                {articles.map((article, idx) => (
+                  <FeatureArticleCard
+                    key={article.id}
+                    article={article}
+                    priority={idx === 0}
+                    eager={idx < 2 || article.coverImage.url === author.profileImage.url}
+                    sizes="(max-width: 640px) 100vw, 360px"
+                  />
+                ))}
+              </div>
+              <PaginationNav
+                pagination={paginated.pagination}
+                basePath={`/author/${author.slug}`}
+              />
+            </>
           ) : (
             <p className="text-sm text-[var(--ink-secondary)]">
               No published stories assigned to this contributor yet.{' '}
@@ -117,14 +138,27 @@ async function AuthorArchiveView({ params }: PageProps) {
   );
 }
 
-export default async function AuthorArchivePage({ params }: PageProps) {
+async function AuthorArchiveDynamic({ params, searchParams }: PageProps) {
+  const [{ slug }, { page: rawPage }] = await Promise.all([params, searchParams]);
+  const page = boundPageNumber(rawPage ?? 1);
+  return <AuthorArchiveContent slug={slug} page={page} />;
+}
+
+async function AuthorArchiveFallback({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return <AuthorArchiveContent slug={slug} page={1} />;
+}
+
+export default async function AuthorArchivePage({ params, searchParams }: PageProps) {
   return (
     <>
       <SiteHeader />
 
       <main id="main-content" className="flex-1 py-6">
         <div className="editorial-container">
-          <AuthorArchiveView params={params} />
+          <Suspense fallback={<AuthorArchiveFallback params={params} />}>
+            <AuthorArchiveDynamic params={params} searchParams={searchParams} />
+          </Suspense>
         </div>
       </main>
 

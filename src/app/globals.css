@@ -112,6 +112,21 @@ textarea:focus-visible {
   top: 12px;
 }
 
+@keyframes gid-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.gid-skeleton {
+  background: linear-gradient(90deg, #e7e9ee 25%, #f3f4f7 50%, #e7e9ee 75%);
+  background-size: 200% 100%;
+  animation: gid-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -122,5 +137,9 @@ textarea:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .gid-skeleton {
+    animation: none !important;
+    background: #e7e9ee !important;
   }
 }

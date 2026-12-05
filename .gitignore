@@ -36,6 +36,7 @@ yarn-error.log*
 
 # logs
 debug.log
+/scripts/migration-logs/
 
 # vercel
 .vercel

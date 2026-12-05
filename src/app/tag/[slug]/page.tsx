@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -7,16 +8,19 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryWidget';
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { PaginationNav } from '@/components/ui/PaginationNav';
+import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
   getAllTagSlugs,
-  getArticlesByTag,
   getCategories,
+  getPaginatedArticlesByTag,
   getTagBySlug,
   getTrendingArticles,
 } from '@/lib/content/repository';
 
 type PageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
 };
 
 export async function generateStaticParams() {
@@ -34,18 +38,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-async function TagArchiveView({ params }: PageProps) {
-  const { slug } = await params;
+async function TagArchiveContent({
+  slug,
+  page,
+}: {
+  slug: string;
+  page: number;
+}) {
   const tag = await getTagBySlug(slug);
   if (!tag) {
     notFound();
   }
 
-  const [articles, trending, categories] = await Promise.all([
-    getArticlesByTag(tag.slug),
+  const [paginated, trending, categories] = await Promise.all([
+    getPaginatedArticlesByTag({ tagSlug: tag.slug, page, perPage: DEFAULT_PAGE_SIZE }),
     getTrendingArticles(5),
     getCategories(),
   ]);
+  const articles = paginated.items;
+  const totalCount = paginated.pagination.total;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -63,24 +74,30 @@ async function TagArchiveView({ params }: PageProps) {
               Topic: #{tag.name}
             </h1>
             <span className="rounded-[2px] bg-[var(--accent)] px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white tabular-nums">
-              {articles.length} {articles.length === 1 ? 'Article' : 'Articles'}
+              {totalCount} {totalCount === 1 ? 'Article' : 'Articles'}
             </span>
           </div>
         </header>
 
         <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
           {articles.length > 0 ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              {articles.map((article, idx) => (
-                <FeatureArticleCard
-                  key={article.id}
-                  article={article}
-                  priority={idx === 0}
-                  eager={idx < 2 || article.coverImage.url === articles[0]?.coverImage.url}
-                  sizes="(max-width: 640px) 100vw, 360px"
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                {articles.map((article, idx) => (
+                  <FeatureArticleCard
+                    key={article.id}
+                    article={article}
+                    priority={idx === 0}
+                    eager={idx < 2 || article.coverImage.url === articles[0]?.coverImage.url}
+                    sizes="(max-width: 640px) 100vw, 360px"
+                  />
+                ))}
+              </div>
+              <PaginationNav
+                pagination={paginated.pagination}
+                basePath={`/tag/${tag.slug}`}
+              />
+            </>
           ) : (
             <p className="text-sm text-[var(--ink-secondary)]">
               No articles found under this topic.{' '}
@@ -101,14 +118,27 @@ async function TagArchiveView({ params }: PageProps) {
   );
 }
 
-export default async function TagArchivePage({ params }: PageProps) {
+async function TagArchiveDynamic({ params, searchParams }: PageProps) {
+  const [{ slug }, { page: rawPage }] = await Promise.all([params, searchParams]);
+  const page = boundPageNumber(rawPage ?? 1);
+  return <TagArchiveContent slug={slug} page={page} />;
+}
+
+async function TagArchiveFallback({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return <TagArchiveContent slug={slug} page={1} />;
+}
+
+export default async function TagArchivePage({ params, searchParams }: PageProps) {
   return (
     <>
       <SiteHeader />
 
       <main id="main-content" className="flex-1 py-6">
         <div className="editorial-container">
-          <TagArchiveView params={params} />
+          <Suspense fallback={<TagArchiveFallback params={params} />}>
+            <TagArchiveDynamic params={params} searchParams={searchParams} />
+          </Suspense>
         </div>
       </main>
 

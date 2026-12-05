@@ -154,14 +154,48 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
         }
 
         if (block.type === 'image') {
+          const width = Math.max(100, block.asset.width || 1200);
+          const height = Math.max(100, block.asset.height || 800);
+          const alignClass =
+            block.align === 'left'
+              ? 'my-4 sm:float-left sm:mr-6 sm:mb-4 sm:w-[320px]'
+              : block.align === 'right'
+                ? 'my-4 sm:float-right sm:ml-6 sm:mb-4 sm:w-[320px]'
+                : block.align === 'center'
+                  ? 'mx-auto my-6 max-w-[680px]'
+                  : 'my-6 w-full';
+          const sizesAttr =
+            block.align === 'left' || block.align === 'right'
+              ? '(max-width: 640px) 100vw, 320px'
+              : '(max-width: 1024px) 100vw, 760px';
+
+          const mediaElement = (
+            <div
+              className="relative w-full overflow-hidden rounded-[2px] bg-[var(--bg-subtle)]"
+              style={{ aspectRatio: `${width} / ${height}` }}
+            >
+              <EditorialImage
+                asset={block.asset}
+                sizes={sizesAttr}
+                variant={block.align === 'left' || block.align === 'right' ? 'thumbnail' : 'card'}
+              />
+            </div>
+          );
+
           return (
-            <figure key={`img-${idx}`} className="my-6">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[2px] bg-[var(--bg-subtle)]">
-                <EditorialImage
-                  asset={block.asset}
-                  sizes="(max-width: 1024px) 100vw, 760px"
-                />
-              </div>
+            <figure key={`img-${idx}`} className={alignClass}>
+              {block.linkUrl ? (
+                <a
+                  href={block.linkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block"
+                >
+                  {mediaElement}
+                </a>
+              ) : (
+                mediaElement
+              )}
               {block.asset.caption ? (
                 <figcaption className="mt-2 text-xs text-[var(--ink-muted)]">
                   {block.asset.caption}

@@ -6,6 +6,7 @@ import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { ContactForm } from '@/components/ui/ContactForm';
 import {
   getCategories,
+  getContactPageConfig,
   getSiteSettings,
   getStaticPageBySlug,
   getTrendingArticles,
@@ -21,9 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactUsPage() {
-  const [page, settings, categories, trending] = await Promise.all([
+  const [page, settings, contactConfig, categories, trending] = await Promise.all([
     getStaticPageBySlug('contact-us'),
     getSiteSettings(),
+    getContactPageConfig(),
     getCategories(),
     getTrendingArticles(5),
   ]);
@@ -59,7 +61,10 @@ export default async function ContactUsPage() {
       )}
 
       <div className="mt-6">
-        <ContactForm />
+        <ContactForm
+          config={contactConfig}
+          editorialEmail={settings.editorialEmail ?? undefined}
+        />
       </div>
     </StaticEditorialPage>
   );

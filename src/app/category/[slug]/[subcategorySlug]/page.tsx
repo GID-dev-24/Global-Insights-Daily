@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,10 +9,13 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryWidget';
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { PaginationNav } from '@/components/ui/PaginationNav';
+import { ArchiveSkeleton } from '@/components/ui/Skeletons';
+import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
   getAllSubcategoryParams,
-  getArticlesBySubcategory,
   getCategories,
+  getPaginatedArticlesBySubcategory,
   getSiteSettings,
   getSubcategoryBySlugs,
   getTrendingArticles,
@@ -24,6 +28,7 @@ import {
 
 type PageProps = {
   params: Promise<{ slug: string; subcategorySlug: string }>;
+  searchParams: Promise<{ page?: string; sort?: string }>;
 };
 
 export async function generateStaticParams() {
@@ -44,8 +49,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return buildSubcategoryMetadata(resolved.category, resolved.subcategory, settings);
 }
 
-async function SubcategoryArchiveView({ params }: PageProps) {
-  const { slug, subcategorySlug } = await params;
+async function SubcategoryArchiveContent({
+  slug,
+  subcategorySlug,
+  page,
+  sort,
+}: {
+  slug: string;
+  subcategorySlug: string;
+  page: number;
+  sort: 'newest' | 'oldest';
+}) {
   const [resolved, settings] = await Promise.all([
     getSubcategoryBySlugs(slug, subcategorySlug),
     getSiteSettings(),
@@ -56,8 +70,14 @@ async function SubcategoryArchiveView({ params }: PageProps) {
 
   const { category, subcategory } = resolved;
 
-  const [articles, trending, allCategories] = await Promise.all([
-    getArticlesBySubcategory(category.slug, subcategory.slug),
+  const [paginated, trending, allCategories] = await Promise.all([
+    getPaginatedArticlesBySubcategory({
+      categorySlug: category.slug,
+      subcategorySlug: subcategory.slug,
+      page,
+      perPage: DEFAULT_PAGE_SIZE,
+      sort,
+    }),
     getTrendingArticles(5),
     getCategories(),
   ]);
@@ -138,9 +158,18 @@ async function SubcategoryArchiveView({ params }: PageProps) {
           </header>
 
           <CategoryArchiveClient
-            articles={articles}
+            articles={paginated.items}
             categoryName={`${category.name} — ${subcategory.name}`}
+            totalArticles={paginated.pagination.total}
+            initialSort={sort}
           />
+          <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 pb-5">
+            <PaginationNav
+              pagination={paginated.pagination}
+              basePath={`/category/${category.slug}/${subcategory.slug}`}
+              queryParams={sort === 'oldest' ? { sort: 'oldest' } : undefined}
+            />
+          </div>
         </div>
 
         <div className="space-y-6 lg:col-span-4">
@@ -160,14 +189,59 @@ async function SubcategoryArchiveView({ params }: PageProps) {
   );
 }
 
-export default async function SubcategoryArchivePage({ params }: PageProps) {
+async function SubcategoryArchiveDynamic({ params, searchParams }: PageProps) {
+  const [{ slug, subcategorySlug }, { page: rawPage, sort: rawSort }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const page = boundPageNumber(rawPage ?? 1);
+  const sort: 'newest' | 'oldest' = rawSort === 'oldest' ? 'oldest' : 'newest';
+  return (
+    <SubcategoryArchiveContent
+      slug={slug}
+      subcategorySlug={subcategorySlug}
+      page={page}
+      sort={sort}
+    />
+  );
+}
+
+async function SubcategoryArchiveFallback({
+  params,
+}: {
+  params: Promise<{ slug: string; subcategorySlug: string }>;
+}) {
+  const { slug, subcategorySlug } = await params;
+  const paginated = await getPaginatedArticlesBySubcategory({
+    categorySlug: slug,
+    subcategorySlug,
+    page: 1,
+    perPage: DEFAULT_PAGE_SIZE,
+    sort: 'newest',
+  });
+  if (paginated.items.length === 0) {
+    return <ArchiveSkeleton variant="category" />;
+  }
+  return (
+    <SubcategoryArchiveContent
+      slug={slug}
+      subcategorySlug={subcategorySlug}
+      page={1}
+      sort="newest"
+    />
+  );
+}
+
+export default async function SubcategoryArchivePage({ params, searchParams }: PageProps) {
   return (
     <>
       <SiteHeader />
 
       <main id="main-content" className="flex-1 py-6">
         <div className="editorial-container">
-          <SubcategoryArchiveView params={params} />
+          <Suspense fallback={<SubcategoryArchiveFallback params={params} />}>
+            <SubcategoryArchiveDynamic params={params} searchParams={searchParams} />
+          </Suspense>
         </div>
       </main>
 

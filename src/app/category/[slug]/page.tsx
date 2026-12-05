@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,11 +9,14 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryWidget';
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { PaginationNav } from '@/components/ui/PaginationNav';
+import { ArchiveSkeleton } from '@/components/ui/Skeletons';
+import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
   getAllCategorySlugs,
-  getArticlesByCategory,
   getCategories,
   getCategoryBySlug,
+  getPaginatedArticlesByCategory,
   getSiteSettings,
   getTrendingArticles,
 } from '@/lib/content/repository';
@@ -24,6 +28,7 @@ import {
 
 type PageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string; sort?: string }>;
 };
 
 export async function generateStaticParams() {
@@ -41,8 +46,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return buildCategoryMetadata(category, settings);
 }
 
-async function CategoryArchiveView({ params }: PageProps) {
-  const { slug } = await params;
+async function CategoryArchiveContent({
+  slug,
+  page,
+  sort,
+}: {
+  slug: string;
+  page: number;
+  sort: 'newest' | 'oldest';
+}) {
   const [category, settings] = await Promise.all([
     getCategoryBySlug(slug),
     getSiteSettings(),
@@ -51,8 +63,13 @@ async function CategoryArchiveView({ params }: PageProps) {
     notFound();
   }
 
-  const [articles, trending, allCategories] = await Promise.all([
-    getArticlesByCategory(category.slug),
+  const [paginated, trending, allCategories] = await Promise.all([
+    getPaginatedArticlesByCategory({
+      categorySlug: category.slug,
+      page,
+      perPage: DEFAULT_PAGE_SIZE,
+      sort,
+    }),
     getTrendingArticles(5),
     getCategories(),
   ]);
@@ -114,9 +131,18 @@ async function CategoryArchiveView({ params }: PageProps) {
           </header>
 
           <CategoryArchiveClient
-            articles={articles}
+            articles={paginated.items}
             categoryName={category.name}
+            totalArticles={paginated.pagination.total}
+            initialSort={sort}
           />
+          <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 pb-5">
+            <PaginationNav
+              pagination={paginated.pagination}
+              basePath={`/category/${category.slug}`}
+              queryParams={sort === 'oldest' ? { sort: 'oldest' } : undefined}
+            />
+          </div>
         </div>
 
         <div className="space-y-6 lg:col-span-4">
@@ -132,14 +158,37 @@ async function CategoryArchiveView({ params }: PageProps) {
   );
 }
 
-export default async function CategoryArchivePage({ params }: PageProps) {
+async function CategoryArchiveDynamic({ params, searchParams }: PageProps) {
+  const [{ slug }, { page: rawPage, sort: rawSort }] = await Promise.all([params, searchParams]);
+  const page = boundPageNumber(rawPage ?? 1);
+  const sort: 'newest' | 'oldest' = rawSort === 'oldest' ? 'oldest' : 'newest';
+  return <CategoryArchiveContent slug={slug} page={page} sort={sort} />;
+}
+
+async function CategoryArchiveFallback({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const paginated = await getPaginatedArticlesByCategory({
+    categorySlug: slug,
+    page: 1,
+    perPage: DEFAULT_PAGE_SIZE,
+    sort: 'newest',
+  });
+  if (paginated.items.length === 0) {
+    return <ArchiveSkeleton variant="category" />;
+  }
+  return <CategoryArchiveContent slug={slug} page={1} sort="newest" />;
+}
+
+export default async function CategoryArchivePage({ params, searchParams }: PageProps) {
   return (
     <>
       <SiteHeader />
 
       <main id="main-content" className="flex-1 py-6">
         <div className="editorial-container">
-          <CategoryArchiveView params={params} />
+          <Suspense fallback={<CategoryArchiveFallback params={params} />}>
+            <CategoryArchiveDynamic params={params} searchParams={searchParams} />
+          </Suspense>
         </div>
       </main>
 

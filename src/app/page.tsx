@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { AdSlot } from '@/components/ads/AdSlot';
 import { FeaturedGrid } from '@/components/home/FeaturedGrid';
 import { LatestPostsSection } from '@/components/home/LatestPostsSection';
@@ -9,6 +10,7 @@ import { SidebarListWidget } from '@/components/sidebar/SidebarListWidget';
 import { SportsCarouselWidget } from '@/components/sidebar/SportsCarouselWidget';
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { WriteForUsCard } from '@/components/sidebar/WriteForUsCard';
+import { CoverageDigestSkeleton } from '@/components/ui/Skeletons';
 import {
   getArticlesByCategory,
   getCategories,
@@ -19,7 +21,7 @@ import {
   getTrendingArticles,
 } from '@/lib/content/repository';
 import { buildOrganizationJsonLd, serializeJsonLd } from '@/lib/seo/metadata';
-import type { ArticleSummary, HomepageSectionConfig } from '@/types/editorial';
+import type { ArticleSummary, CategoryWithCount, HomepageSectionConfig } from '@/types/editorial';
 
 async function resolveSectionArticles(
   sections: HomepageSectionConfig[],
@@ -107,20 +109,7 @@ export default async function HomePage() {
     ...config.row2Sidebar,
   ];
 
-  const [articlesBySection, digestCategories] = await Promise.all([
-    resolveSectionArticles(allConfiguredSections),
-    Promise.all(
-      config.additionalCoverageCategories.map(async (slug) => {
-        const category = categories.find((c) => c.slug === slug);
-        const articles = await getArticlesByCategory(slug);
-        return category ? { category, articles } : null;
-      }),
-    ),
-  ]);
-
-  const validDigest = digestCategories.filter(
-    (item): item is NonNullable<typeof item> => Boolean(item),
-  );
+  const articlesBySection = await resolveSectionArticles(allConfiguredSections);
 
   const organizationJsonLd = buildOrganizationJsonLd(settings);
 
@@ -224,10 +213,37 @@ export default async function HomePage() {
         </div>
 
         {/* Additional Category Coverage */}
-        <CategoryDigestGrid items={validDigest} />
+        <Suspense fallback={<CoverageDigestSkeleton />}>
+          <CoverageDigestSection
+            slugs={config.additionalCoverageCategories}
+            categories={categories}
+          />
+        </Suspense>
       </main>
 
       <SiteFooter />
     </>
   );
+}
+
+async function CoverageDigestSection({
+  slugs,
+  categories,
+}: {
+  slugs: string[];
+  categories: CategoryWithCount[];
+}) {
+  const digestCategories = await Promise.all(
+    slugs.map(async (slug) => {
+      const category = categories.find((c) => c.slug === slug);
+      const articles = await getArticlesByCategory(slug);
+      return category ? { category, articles } : null;
+    }),
+  );
+
+  const validDigest = digestCategories.filter(
+    (item): item is NonNullable<typeof item> => Boolean(item),
+  );
+
+  return <CategoryDigestGrid items={validDigest} />;
 }
