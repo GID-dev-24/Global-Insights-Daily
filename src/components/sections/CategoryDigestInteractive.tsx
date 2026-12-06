@@ -32,7 +32,7 @@ export function CategoryDigestInteractive({ items }: { items: CategoryDigestItem
   return (
     <section className="editorial-container mt-8" aria-label="Additional magazine sections">
       <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
-        <SectionHeading title="Across the Desk — More Sections" href={sectionHref} />
+        <SectionHeading title="Explore Our Coverage" href={sectionHref} />
 
         <div
           role="tablist"

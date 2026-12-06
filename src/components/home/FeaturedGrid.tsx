@@ -27,6 +27,7 @@ export function FeaturedGrid({ articles }: FeaturedGridProps) {
           {second ? (
             <OverlayArticleCard
               article={second}
+              eager
               heightClass="h-[200px] sm:h-[156px] lg:h-[224px]"
               titleClass="text-base sm:text-lg lg:text-[19px] leading-snug"
               sizes="(max-width: 1024px) 100vw, 600px"
@@ -37,6 +38,7 @@ export function FeaturedGrid({ articles }: FeaturedGridProps) {
             {third ? (
               <OverlayArticleCard
                 article={third}
+                eager
                 heightClass="h-[220px] sm:h-[164px] lg:h-[224px]"
                 titleClass="text-base sm:text-[15px] lg:text-[16px] leading-snug line-clamp-3"
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 295px"
@@ -45,6 +47,7 @@ export function FeaturedGrid({ articles }: FeaturedGridProps) {
             {fourth ? (
               <OverlayArticleCard
                 article={fourth}
+                eager
                 heightClass="h-[220px] sm:h-[164px] lg:h-[224px]"
                 titleClass="text-base sm:text-[15px] lg:text-[16px] leading-snug line-clamp-3"
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 295px"

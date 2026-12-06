@@ -1449,7 +1449,7 @@ async function runLiveMigration({
     // 6. Pages ACF & Write for Us Featured Media
     const contactPage = existingPageBySlug.get('contact-us');
     if (contactPage) {
-      const contactEmail = cleanStr(catalog.siteJson.editorialEmail) || 'insightsdailyglobal@gmail.com';
+      const contactEmail = cleanStr(catalog.siteJson.editorialEmail) || 'info@globalinsightsdaily.com';
       const contactAcf = { contact_email: contactEmail, ...CONTACT_FORM_DEFAULTS };
       try {
         await wp.request(`/wp/v2/pages/${contactPage.id}`, {

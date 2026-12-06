@@ -61,7 +61,7 @@ export const siteSettings: SiteSettings = {
   tagline: 'Independent Analysis Across Technology, Business, Culture & Everyday Life',
   description:
     'Global Insights Daily is an editorial digital publication covering technology, business, digital marketing, health, fashion, lifestyle, travel, education, real estate, food, and sports.',
-  editorialEmail: cleanEnv(process.env.NEXT_PUBLIC_EDITORIAL_EMAIL) ?? 'insightsdailyglobal@gmail.com',
+  editorialEmail: cleanEnv(process.env.NEXT_PUBLIC_EDITORIAL_EMAIL) ?? 'info@globalinsightsdaily.com',
   siteUrl: initialSiteUrl,
   allowIndexing: resolveAllowIndexing(initialSiteUrl),
   adsensePublisherId: cleanEnv(process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID),

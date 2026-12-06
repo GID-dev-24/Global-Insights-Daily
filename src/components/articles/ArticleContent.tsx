@@ -177,7 +177,7 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
               <EditorialImage
                 asset={block.asset}
                 sizes={sizesAttr}
-                variant={block.align === 'left' || block.align === 'right' ? 'thumbnail' : 'card'}
+                variant={block.align === 'left' || block.align === 'right' ? 'thumbnail' : 'body'}
               />
             </div>
           );

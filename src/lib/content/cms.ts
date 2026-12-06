@@ -319,7 +319,7 @@ export function loadCmsCatalog(): CmsCatalog {
     editorialEmail:
       envEmail ??
       cleanNullableString(cmsSite.editorialEmail) ??
-      'insightsdailyglobal@gmail.com',
+      'info@globalinsightsdaily.com',
     siteUrl: resolvedSiteUrl,
     allowIndexing: resolveAllowIndexing(resolvedSiteUrl),
     adsensePublisherId: envAdsenseId ?? cleanNullableString(cmsSite.adsensePublisherId),

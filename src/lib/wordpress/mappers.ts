@@ -6,6 +6,7 @@ import type {
   WpCategoryDto,
   WpMediaDto,
   WpMediaSummary,
+  WpMediaVariants,
   WpPageDto,
   WpPostDto,
   WpTagDto,
@@ -359,18 +360,16 @@ export function mapWpCategoryTree(wpCategories: WpCategoryDto[]): {
   return { categories, categoryByWpId, categoryBySlug, subcategoryByWpId };
 }
 
-function sanitizeMediaVariants(raw: {
-  thumbnail?: string;
-  medium?: string;
-  mediumLarge?: string;
-  large?: string;
-} | undefined | null): MediaVariants | undefined {
+function sanitizeMediaVariants(raw: WpMediaVariants | undefined | null): MediaVariants | undefined {
   if (!raw) return undefined;
   const out: MediaVariants = {};
   if (raw.thumbnail) out.thumbnail = sanitizeImageUrl(raw.thumbnail);
   if (raw.medium) out.medium = sanitizeImageUrl(raw.medium);
   if (raw.mediumLarge) out.mediumLarge = sanitizeImageUrl(raw.mediumLarge);
   if (raw.large) out.large = sanitizeImageUrl(raw.large);
+  if (raw.card) out.card = sanitizeImageUrl(raw.card);
+  if (raw.body) out.body = sanitizeImageUrl(raw.body);
+  if (raw.featured) out.featured = sanitizeImageUrl(raw.featured);
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -413,6 +412,9 @@ function mapMediaAssetFromDto(
         medium: mediaDto.media_details?.sizes?.medium?.source_url,
         mediumLarge: mediaDto.media_details?.sizes?.medium_large?.source_url,
         large: mediaDto.media_details?.sizes?.large?.source_url,
+        card: mediaDto.media_details?.sizes?.['gid-card']?.source_url,
+        body: mediaDto.media_details?.sizes?.['gid-body']?.source_url,
+        featured: mediaDto.media_details?.sizes?.['gid-featured']?.source_url,
       });
 
   return {

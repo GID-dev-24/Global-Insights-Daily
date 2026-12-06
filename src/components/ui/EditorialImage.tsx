@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import type { MediaAsset } from '@/types/editorial';
 
-export type EditorialImageVariant = 'thumbnail' | 'card' | 'hero' | 'original';
+export type EditorialImageVariant = 'thumbnail' | 'card' | 'body' | 'hero' | 'original';
 
 interface EditorialImageProps {
   asset: MediaAsset;
@@ -22,13 +22,16 @@ function selectPreferredAssetUrl(asset: MediaAsset, variant: EditorialImageVaria
   if (!v) return asset.url;
 
   if (variant === 'thumbnail') {
-    return v.medium || v.thumbnail || v.mediumLarge || asset.url;
+    return v.card || v.thumbnail || v.medium || v.mediumLarge || asset.url;
   }
   if (variant === 'card') {
-    return v.mediumLarge || v.large || v.medium || asset.url;
+    return v.card || v.mediumLarge || v.medium || v.large || asset.url;
+  }
+  if (variant === 'body') {
+    return v.body || v.large || v.mediumLarge || asset.url;
   }
   if (variant === 'hero') {
-    return v.large || asset.url;
+    return v.featured || v.large || asset.url;
   }
   return asset.url;
 }

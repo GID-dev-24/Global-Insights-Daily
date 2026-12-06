@@ -338,7 +338,7 @@ async function main() {
     }
 
     // Footer contains updated brand inquiry email and all 9 required links
-    await page.locator('footer a[href="mailto:insightsdailyglobal@gmail.com"]').waitFor({ state: 'visible' });
+    await page.locator('footer a[href="mailto:info@globalinsightsdaily.com"]').waitFor({ state: 'visible' });
     for (const href of LEGAL_AND_EDITORIAL_ROUTES) {
       await page.locator(`footer a[href="${href}"]`).first().waitFor({ state: 'attached' });
     }
@@ -486,7 +486,7 @@ async function main() {
     for (const slug of PARENT_CATEGORIES) {
       await page.locator(`main a[href="/category/${slug}"]`).first().waitFor({ state: 'attached' });
     }
-    await page.locator('main article a[href^="mailto:insightsdailyglobal@gmail.com"]').waitFor({ state: 'visible' });
+    await page.locator('main article a[href^="mailto:info@globalinsightsdaily.com"]').waitFor({ state: 'visible' });
 
     if (ARTIFACT_DIR) {
       await page.screenshot({ path: path.join(ARTIFACT_DIR, 'write_for_us_desktop.png'), fullPage: false });

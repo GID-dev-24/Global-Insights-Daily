@@ -783,7 +783,15 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 export async function getContactPageConfig(): Promise<WpContactPageAcf | undefined> {
   if (!isWordPressConfigured()) return undefined;
   const page = await wpGetPageBySlug('contact-us');
-  return page?.acf as WpContactPageAcf | undefined;
+  const acf = page?.acf as WpContactPageAcf | undefined;
+  const envEmail = process.env.NEXT_PUBLIC_EDITORIAL_EMAIL?.trim();
+  if (acf && envEmail) {
+    return {
+      ...acf,
+      contact_email: envEmail,
+    };
+  }
+  return acf;
 }
 
 export async function getWriteForUsContent(): Promise<WriteForUsEditorialContent> {

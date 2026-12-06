@@ -3,6 +3,9 @@ export interface MediaVariants {
   medium?: string;
   mediumLarge?: string;
   large?: string;
+  card?: string;
+  body?: string;
+  featured?: string;
 }
 
 export interface MediaAsset {

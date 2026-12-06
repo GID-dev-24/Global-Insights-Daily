@@ -60,7 +60,7 @@ export function ContactForm({ config, editorialEmail }: ContactFormProps) {
   const [errors, setErrors] = useState<FormErrors>({});
   const [submittedPreview, setSubmittedPreview] = useState<FormValues | null>(null);
 
-  const contactEmail = config?.contact_email || editorialEmail || 'insightsdailyglobal@gmail.com';
+  const contactEmail = editorialEmail || config?.contact_email || 'info@globalinsightsdaily.com';
   const nameLabel = config?.name_field?.label || 'Full Name';
   const namePlaceholder = config?.name_field?.placeholder || 'Jane Doe…';
   const emailLabel = config?.email_field?.label || 'Email Address';

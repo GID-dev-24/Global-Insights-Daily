@@ -23,6 +23,9 @@ export interface WpMediaVariants {
   medium?: string;
   mediumLarge?: string;
   large?: string;
+  card?: string;
+  body?: string;
+  featured?: string;
 }
 
 export interface WpMediaSummary {
@@ -54,6 +57,9 @@ export interface WpMediaDto {
       medium?: WpMediaSizeEntry;
       medium_large?: WpMediaSizeEntry;
       large?: WpMediaSizeEntry;
+      'gid-card'?: WpMediaSizeEntry;
+      'gid-body'?: WpMediaSizeEntry;
+      'gid-featured'?: WpMediaSizeEntry;
     };
   };
 }

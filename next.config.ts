@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
-const wpHosts = new Set<string>(["young-darkgray-narwhal-56.hostingersite.com"]);
+const wpHosts = new Set<string>([
+  "cms.globalinsightsdaily.com",
+  "young-darkgray-narwhal-56.hostingersite.com",
+]);
 const rawWpBase = process.env.WP_BASE_URL?.trim();
 if (rawWpBase) {
   try {

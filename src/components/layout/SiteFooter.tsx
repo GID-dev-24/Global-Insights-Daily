@@ -62,10 +62,10 @@ async function SiteFooterContent() {
             <p className="mt-3 text-[13px] leading-relaxed text-neutral-300">
               Have any questions about {settings.name}? You can email us anytime at{' '}
               <a
-                href={`mailto:${settings.editorialEmail || 'insightsdailyglobal@gmail.com'}`}
+                href={`mailto:${settings.editorialEmail || 'info@globalinsightsdaily.com'}`}
                 className="font-medium text-white underline decoration-[var(--accent)] underline-offset-4 hover:text-neutral-200"
               >
-                {settings.editorialEmail || 'insightsdailyglobal@gmail.com'}
+                {settings.editorialEmail || 'info@globalinsightsdaily.com'}
               </a>
               .
             </p>
