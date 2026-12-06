@@ -1,11 +1,27 @@
 import type { Metadata } from 'next';
-import { siteSettings as defaultSiteSettings } from '@/config/site';
+import { resolveAllowIndexing, siteSettings as defaultSiteSettings } from '@/config/site';
 import type {
   ArticleDetail,
+  Author,
+  Category,
   CategoryWithCount,
   SiteSettings,
   SubcategoryWithCount,
+  Tag,
 } from '@/types/editorial';
+
+export function isIndexingEnabled(settings: SiteSettings = defaultSiteSettings): boolean {
+  if (typeof settings.allowIndexing === 'boolean') {
+    return settings.allowIndexing;
+  }
+  return resolveAllowIndexing(settings.siteUrl);
+}
+
+function getRobotsPolicy(
+  settings: SiteSettings = defaultSiteSettings,
+): Metadata['robots'] | undefined {
+  return isIndexingEnabled(settings) ? undefined : { index: false, follow: false };
+}
 
 export function buildCanonical(
   pathname: string,
@@ -32,7 +48,7 @@ export function buildSiteMetadata(
       template: `%s | ${settings.name}`,
     },
     description: settings.description,
-    robots: settings.siteUrl
+    robots: isIndexingEnabled(settings)
       ? { index: true, follow: true }
       : { index: false, follow: false },
     verification: settings.googleSiteVerification
@@ -49,6 +65,16 @@ export function buildSiteMetadata(
   };
 }
 
+export function buildHomepageMetadata(
+  settings: SiteSettings = defaultSiteSettings,
+): Metadata {
+  const canonical = buildCanonical('/', settings);
+  return {
+    alternates: canonical ? { canonical } : undefined,
+    robots: getRobotsPolicy(settings),
+  };
+}
+
 export function buildArticleMetadata(
   article: ArticleDetail,
   settings: SiteSettings = defaultSiteSettings,
@@ -62,6 +88,7 @@ export function buildArticleMetadata(
     description: seoDescription,
     authors: [{ name: article.author.name }],
     alternates: canonical ? { canonical } : undefined,
+    robots: getRobotsPolicy(settings),
     openGraph: {
       type: 'article',
       title: seoTitle,
@@ -87,14 +114,16 @@ export function buildCategoryMetadata(
   settings: SiteSettings = defaultSiteSettings,
 ): Metadata {
   const canonical = buildCanonical(`/category/${category.slug}`, settings);
+  const robots = !isIndexingEnabled(settings)
+    ? { index: false, follow: false }
+    : category.articleCount === 0
+      ? { index: false, follow: true }
+      : undefined;
   return {
     title: `${category.name} — Articles & Guides`,
     description: category.description,
     alternates: canonical ? { canonical } : undefined,
-    robots:
-      category.articleCount === 0
-        ? { index: false, follow: true }
-        : undefined,
+    robots,
     openGraph: {
       type: 'website',
       title: `${category.name} | ${settings.name}`,
@@ -112,19 +141,60 @@ export function buildSubcategoryMetadata(
     `/category/${category.slug}/${subcategory.slug}`,
     settings,
   );
+  const robots = !isIndexingEnabled(settings)
+    ? { index: false, follow: false }
+    : subcategory.articleCount === 0
+      ? { index: false, follow: true }
+      : undefined;
   return {
     title: `${subcategory.name} — ${category.name}`,
     description: subcategory.description,
     alternates: canonical ? { canonical } : undefined,
-    robots:
-      subcategory.articleCount === 0
-        ? { index: false, follow: true }
-        : undefined,
+    robots,
     openGraph: {
       type: 'website',
       title: `${subcategory.name} | ${category.name} | ${settings.name}`,
       description: subcategory.description,
     },
+  };
+}
+
+export function buildAuthorMetadata(
+  author: Author & { category: Category },
+  settings: SiteSettings = defaultSiteSettings,
+): Metadata {
+  const canonical = buildCanonical(`/author/${author.slug}`, settings);
+  return {
+    title: `${author.name} — ${author.category.name} Contributor`,
+    description: author.biography,
+    alternates: canonical ? { canonical } : undefined,
+    robots: getRobotsPolicy(settings),
+  };
+}
+
+export function buildTagMetadata(
+  tag: Pick<Tag, 'slug' | 'name'>,
+  settings: SiteSettings = defaultSiteSettings,
+): Metadata {
+  const canonical = buildCanonical(`/tag/${tag.slug}`, settings);
+  return {
+    title: `#${tag.name} — Topic Archive`,
+    description: `Articles tagged with ${tag.name} on ${settings.name}.`,
+    alternates: canonical ? { canonical } : undefined,
+    robots: getRobotsPolicy(settings),
+  };
+}
+
+export function buildStaticPageMetadata(
+  page: { path: string; title: string; description: string },
+  settings: SiteSettings = defaultSiteSettings,
+): Metadata {
+  const canonical = buildCanonical(page.path, settings);
+  return {
+    title: page.title,
+    description: page.description,
+    alternates: canonical ? { canonical } : undefined,
+    robots: getRobotsPolicy(settings),
   };
 }
 

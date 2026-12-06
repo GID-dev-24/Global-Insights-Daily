@@ -24,16 +24,17 @@ import {
   stripHtmlToText,
   type WpCatalogLookups,
 } from '@/lib/wordpress/mappers';
-import type {
-  PaginatedResult,
-  WpAuthorArticleDto,
-  WpAuthorDto,
-  WpCatalogBootstrapResponse,
-  WpCategoryDto,
-  WpPageDto,
-  WpPostDto,
-  WpRankMathHeadResponse,
-  WpTagDto,
+import {
+  WordPressHttpError,
+  type PaginatedResult,
+  type WpAuthorArticleDto,
+  type WpAuthorDto,
+  type WpCatalogBootstrapResponse,
+  type WpCategoryDto,
+  type WpPageDto,
+  type WpPostDto,
+  type WpRankMathHeadResponse,
+  type WpTagDto,
 } from '@/lib/wordpress/types';
 import type {
   ArticleDetail,
@@ -96,18 +97,12 @@ async function fetchAllTaxonomyPages<T>(
 
   const all = [...first.items];
   const totalPages = Math.min(first.pagination.totalPages || 1, 20);
-  if (totalPages > 1) {
-    const restPages = await Promise.all(
-      Array.from({ length: totalPages - 1 }, (_, i) =>
-        wpPublicRequestPaginated<T>(endpoint, {
-          searchParams: { page: i + 2, per_page: 50, orderby: 'name', order: 'asc' },
-          fields,
-        }),
-      ),
-    );
-    for (const res of restPages) {
-      all.push(...res.items);
-    }
+  for (let page = 2; page <= totalPages; page++) {
+    const res = await wpPublicRequestPaginated<T>(endpoint, {
+      searchParams: { page, per_page: 50, orderby: 'name', order: 'asc' },
+      fields,
+    });
+    all.push(...res.items);
   }
   return all;
 }
@@ -147,18 +142,26 @@ export async function wpGetCatalogLookups(): Promise<WpCatalogLookups> {
       trendingPosts = Array.isArray(bootstrap.data.trending) ? bootstrap.data.trending : [];
       latestPosts = Array.isArray(bootstrap.data.latest) ? bootstrap.data.latest : [];
     }
-  } catch {
-    const [catPages, authPage, tagPages] = await Promise.all([
-      fetchAllTaxonomyPages<WpCategoryDto>('/wp/v2/categories', CATEGORY_FIELDS),
-      wpPublicRequestPaginated<WpAuthorDto>('/wp/v2/authors', {
-        searchParams: { page: 1, per_page: 50, orderby: 'title', order: 'asc' },
-        fields: AUTHOR_FIELDS,
-        embed: ['wp:featuredmedia'],
-        caller: 'wpGetCatalogLookups:fallback',
-        purpose: 'Fallback author list fetch',
-      }),
-      fetchAllTaxonomyPages<WpTagDto>('/wp/v2/tags', TAG_FIELDS),
-    ]);
+  } catch (err) {
+    const isRouteMissing =
+      err instanceof WordPressHttpError &&
+      (err.status === 404 || err.code === 'rest_no_route');
+    if (!isRouteMissing) {
+      throw err;
+    }
+
+    const catPages = await fetchAllTaxonomyPages<WpCategoryDto>(
+      '/wp/v2/categories',
+      CATEGORY_FIELDS,
+    );
+    const authPage = await wpPublicRequestPaginated<WpAuthorDto>('/wp/v2/authors', {
+      searchParams: { page: 1, per_page: 50, orderby: 'title', order: 'asc' },
+      fields: AUTHOR_FIELDS,
+      embed: ['wp:featuredmedia'],
+      caller: 'wpGetCatalogLookups:fallback',
+      purpose: 'Fallback author list fetch',
+    });
+    const tagPages = await fetchAllTaxonomyPages<WpTagDto>('/wp/v2/tags', TAG_FIELDS);
     rawCategories = catPages;
     rawAuthors = authPage.items;
     rawTags = tagPages;
@@ -857,21 +860,15 @@ export async function wpGetArticleSitemapEntries(): Promise<
 
   const all = [...first.items];
   const totalPages = Math.min(first.pagination.totalPages || 1, 20);
-  if (totalPages > 1) {
-    const rest = await Promise.all(
-      Array.from({ length: totalPages - 1 }, (_, i) =>
-        wpPublicRequestPaginated<Pick<WpPostDto, 'slug' | 'date_gmt' | 'modified_gmt'>>(
-          '/wp/v2/posts',
-          {
-            searchParams: { page: i + 2, per_page: 50, orderby: 'date', order: 'desc' },
-            fields: ['slug', 'date_gmt', 'modified_gmt'],
-          },
-        ),
-      ),
+  for (let page = 2; page <= totalPages; page++) {
+    const res = await wpPublicRequestPaginated<Pick<WpPostDto, 'slug' | 'date_gmt' | 'modified_gmt'>>(
+      '/wp/v2/posts',
+      {
+        searchParams: { page, per_page: 50, orderby: 'date', order: 'desc' },
+        fields: ['slug', 'date_gmt', 'modified_gmt'],
+      },
     );
-    for (const r of rest) {
-      all.push(...r.items);
-    }
+    all.push(...res.items);
   }
 
   return all.map((p) => ({

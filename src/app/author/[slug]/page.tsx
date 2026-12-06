@@ -10,33 +10,30 @@ import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { EditorialImage } from '@/components/ui/EditorialImage';
 import { PaginationNav } from '@/components/ui/PaginationNav';
+import { ArchiveSkeleton } from '@/components/ui/Skeletons';
 import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
-  getAllAuthorSlugs,
   getAuthorBySlug,
+  getBaseSiteSettings,
   getCategories,
   getPaginatedArticlesByAuthor,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { buildAuthorMetadata } from '@/lib/seo/metadata';
+import { isWordPressConfigured } from '@/lib/wordpress/client';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 type PageProps = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ page?: string }>;
 };
 
-export async function generateStaticParams() {
-  const slugs = await getAllAuthorSlugs();
-  return slugs.map((slug) => ({ slug }));
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const { slug } = await params;
   const author = await getAuthorBySlug(slug);
-  if (!author) return { title: 'Author Not Found' };
-  return {
-    title: `${author.name} — ${author.category.name} Contributor`,
-    description: author.biography,
-  };
+  if (!author) return { title: 'Author Not Found', robots: { index: false, follow: false } };
+  return buildAuthorMetadata(author, getBaseSiteSettings());
 }
 
 async function AuthorArchiveContent({
@@ -139,12 +136,16 @@ async function AuthorArchiveContent({
 }
 
 async function AuthorArchiveDynamic({ params, searchParams }: PageProps) {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [{ slug }, { page: rawPage }] = await Promise.all([params, searchParams]);
   const page = boundPageNumber(rawPage ?? 1);
   return <AuthorArchiveContent slug={slug} page={page} />;
 }
 
 async function AuthorArchiveFallback({ params }: { params: Promise<{ slug: string }> }) {
+  if (isWordPressConfigured()) {
+    return <ArchiveSkeleton variant="author" />;
+  }
   const { slug } = await params;
   return <AuthorArchiveContent slug={slug} page={1} />;
 }

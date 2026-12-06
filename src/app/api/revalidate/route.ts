@@ -5,6 +5,7 @@ import path from 'node:path';
 import { NextResponse, type NextRequest } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { CACHE_TAGS } from '@/lib/wordpress/cache';
+import { invalidatePublishedSlugIndex } from '@/lib/wordpress/slug-index';
 import type { RevalidateEventName, RevalidateWebhookPayload } from '@/lib/wordpress/types';
 
 const ALLOWED_EVENTS = new Set<RevalidateEventName>([
@@ -351,6 +352,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const tagsToRevalidate = collectInvalidatedTags(payload as RevalidateWebhookPayload);
+  if (payload.event.startsWith('post.')) {
+    invalidatePublishedSlugIndex();
+  }
   for (const tag of tagsToRevalidate) {
     // Immediate server cache expiration so the very next request renders fresh WordPress data.
     revalidateTag(tag, { expire: 0 });

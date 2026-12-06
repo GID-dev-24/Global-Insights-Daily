@@ -1,18 +1,31 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { StaticEditorialPage } from '@/components/layout/StaticEditorialPage';
-import { getCategories, getStaticPageBySlug } from '@/lib/content/repository';
+import { StaticEditorialContent, StaticEditorialShell } from '@/components/layout/StaticEditorialPage';
+import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
+import {
+  getBaseSiteSettings,
+  getCategories,
+  getStaticPageBySlug,
+} from '@/lib/content/repository';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export async function generateMetadata(): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const page = await getStaticPageBySlug('corrections-policy');
-  if (!page) return { title: 'Corrections Policy' };
-  return {
-    title: page.seoTitle,
-    description: page.seoDescription,
-  };
+  return buildStaticPageMetadata(
+    {
+      path: '/corrections-policy',
+      title: page?.seoTitle ?? 'Corrections Policy',
+      description: page?.seoDescription ?? '',
+    },
+    getBaseSiteSettings(),
+  );
 }
 
-export default async function CorrectionsPolicyPage() {
+async function CorrectionsPolicyContent() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [page, categories] = await Promise.all([
     getStaticPageBySlug('corrections-policy'),
     getCategories(),
@@ -20,11 +33,21 @@ export default async function CorrectionsPolicyPage() {
   if (!page) notFound();
 
   return (
-    <StaticEditorialPage
+    <StaticEditorialContent
       breadcrumbLabel="Corrections Policy"
       title={page.title}
       content={page.content}
       categories={categories}
     />
+  );
+}
+
+export default function CorrectionsPolicyPage() {
+  return (
+    <StaticEditorialShell>
+      <Suspense fallback={<ArticleDetailSkeleton />}>
+        <CorrectionsPolicyContent />
+      </Suspense>
+    </StaticEditorialShell>
   );
 }

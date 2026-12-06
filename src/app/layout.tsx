@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
-import { getSiteSettings } from '@/lib/content/repository';
+import { getBaseSiteSettings } from '@/lib/content/repository';
 import { buildSiteMetadata } from '@/lib/seo/metadata';
 
 const poppins = localFont({
@@ -15,8 +15,8 @@ const poppins = localFont({
   display: 'swap',
 });
 
-export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getSiteSettings();
+export function generateMetadata(): Metadata {
+  const settings = getBaseSiteSettings();
   return buildSiteMetadata(settings);
 }
 

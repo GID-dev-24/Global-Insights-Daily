@@ -15,18 +15,20 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { CategoryBadge } from '@/components/ui/CategoryBadge';
 import { EditorialImage } from '@/components/ui/EditorialImage';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { RelatedArticlesSkeleton } from '@/components/ui/Skeletons';
+import { ArticleDetailSkeleton, RelatedArticlesSkeleton } from '@/components/ui/Skeletons';
 import { ClockIcon, UserIcon } from '@/components/ui/icons';
 import { RESERVED_APP_SLUGS } from '@/config/site';
+import type { ArticleDetail } from '@/types/editorial';
 import {
   getAdjacentArticles,
-  getAllArticleSlugs,
   getArticleBySlug,
+  getBaseSiteSettings,
   getCategories,
   getRelatedArticles,
   getSiteSettings,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 import {
   buildArticleJsonLd,
   buildArticleMetadata,
@@ -39,39 +41,23 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateStaticParams() {
-  const slugs = await getAllArticleSlugs();
-  return slugs
-    .filter((slug) => !RESERVED_APP_SLUGS.has(slug))
-    .map((slug) => ({ slug }));
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug } = await params;
-  if (RESERVED_APP_SLUGS.has(slug)) return {};
-  const [article, settings] = await Promise.all([
-    getArticleBySlug(slug),
-    getSiteSettings(),
-  ]);
-  if (!article) return { title: 'Article Not Found' };
-  return buildArticleMetadata(article, settings);
-}
-
-async function ArticleDetailView({ params }: PageProps) {
+  await deferBuildToRequestWhenWordPressConfigured();
   const { slug } = await params;
   if (RESERVED_APP_SLUGS.has(slug)) {
     notFound();
   }
-
-  const [article, settings] = await Promise.all([
-    getArticleBySlug(slug),
-    getSiteSettings(),
-  ]);
+  const article = await getArticleBySlug(slug);
+  const settings = getBaseSiteSettings();
   if (!article) {
     notFound();
   }
+  return buildArticleMetadata(article, settings);
+}
 
-  const [adjacent, trending, categories] = await Promise.all([
+async function ArticleDetailView({ article }: { article: ArticleDetail }) {
+  const [settings, adjacent, trending, categories] = await Promise.all([
+    getSiteSettings(),
     getAdjacentArticles(article.slug),
     getTrendingArticles(5),
     getCategories(),
@@ -297,13 +283,26 @@ async function RelatedArticlesSection({ slug }: { slug: string }) {
 }
 
 export default async function ArticleDetailPage({ params }: PageProps) {
+  await deferBuildToRequestWhenWordPressConfigured();
+  const { slug } = await params;
+  if (RESERVED_APP_SLUGS.has(slug)) {
+    notFound();
+  }
+
+  const article = await getArticleBySlug(slug);
+  if (!article) {
+    notFound();
+  }
+
   return (
     <>
       <SiteHeader />
 
       <main id="main-content" className="flex-1 py-6">
         <div className="editorial-container">
-          <ArticleDetailView params={params} />
+          <Suspense fallback={<ArticleDetailSkeleton />}>
+            <ArticleDetailView article={article} />
+          </Suspense>
         </div>
       </main>
 

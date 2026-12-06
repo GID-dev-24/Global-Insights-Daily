@@ -1,26 +1,36 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { StaticEditorialPage } from '@/components/layout/StaticEditorialPage';
+import { StaticEditorialContent, StaticEditorialShell } from '@/components/layout/StaticEditorialPage';
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
+import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
 import {
   getAuthors,
+  getBaseSiteSettings,
   getCategories,
   getSiteSettings,
   getStaticPageBySlug,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export async function generateMetadata(): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const page = await getStaticPageBySlug('about-us');
-  if (!page) return { title: 'About Us' };
-  return {
-    title: page.seoTitle,
-    description: page.seoDescription,
-  };
+  return buildStaticPageMetadata(
+    {
+      path: '/about-us',
+      title: page?.seoTitle ?? 'About Us',
+      description: page?.seoDescription ?? '',
+    },
+    getBaseSiteSettings(),
+  );
 }
 
-export default async function AboutUsPage() {
+async function AboutUsContent() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [page, settings, authors, categories, trending] = await Promise.all([
     getStaticPageBySlug('about-us'),
     getSiteSettings(),
@@ -31,7 +41,7 @@ export default async function AboutUsPage() {
   if (!page) notFound();
 
   return (
-    <StaticEditorialPage
+    <StaticEditorialContent
       breadcrumbLabel="About Us"
       title={page.title}
       lastUpdated={page.lastUpdated}
@@ -80,6 +90,16 @@ export default async function AboutUsPage() {
           </div>
         ))}
       </div>
-    </StaticEditorialPage>
+    </StaticEditorialContent>
+  );
+}
+
+export default function AboutUsPage() {
+  return (
+    <StaticEditorialShell>
+      <Suspense fallback={<ArticleDetailSkeleton />}>
+        <AboutUsContent />
+      </Suspense>
+    </StaticEditorialShell>
   );
 }

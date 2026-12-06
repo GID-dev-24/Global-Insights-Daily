@@ -178,6 +178,7 @@ export interface SiteSettings {
   description: string;
   editorialEmail: string | null;
   siteUrl: string | null;
+  allowIndexing?: boolean;
   adsensePublisherId: string | null;
   googleSiteVerification: string | null;
   adsenseConsentReady: boolean;

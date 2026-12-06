@@ -1,22 +1,32 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { StaticEditorialPage } from '@/components/layout/StaticEditorialPage';
+import { StaticEditorialContent, StaticEditorialShell } from '@/components/layout/StaticEditorialPage';
+import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
 import {
+  getBaseSiteSettings,
   getCategories,
   getSiteSettings,
   getStaticPageBySlug,
 } from '@/lib/content/repository';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export async function generateMetadata(): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const page = await getStaticPageBySlug('cookie-policy');
-  if (!page) return { title: 'Cookie Policy' };
-  return {
-    title: page.seoTitle,
-    description: page.seoDescription,
-  };
+  return buildStaticPageMetadata(
+    {
+      path: '/cookie-policy',
+      title: page?.seoTitle ?? 'Cookie Policy',
+      description: page?.seoDescription ?? '',
+    },
+    getBaseSiteSettings(),
+  );
 }
 
-export default async function CookiePolicyPage() {
+async function CookiePolicyContent() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [page, settings, categories] = await Promise.all([
     getStaticPageBySlug('cookie-policy'),
     getSiteSettings(),
@@ -28,7 +38,7 @@ export default async function CookiePolicyPage() {
     Boolean(settings.adsensePublisherId) && settings.adsenseConsentReady;
 
   return (
-    <StaticEditorialPage
+    <StaticEditorialContent
       breadcrumbLabel="Cookie Policy"
       title={page.title}
       lastUpdated={page.lastUpdated}
@@ -45,6 +55,16 @@ export default async function CookiePolicyPage() {
             : 'Third-party advertising and analytics cookies are currently inactive. Before enabling Google AdSense in regions requiring consent (such as the EEA, UK, and Switzerland), the publisher must configure Google Privacy & Messaging or another Google-certified CMP.'}
         </p>
       </div>
-    </StaticEditorialPage>
+    </StaticEditorialContent>
+  );
+}
+
+export default function CookiePolicyPage() {
+  return (
+    <StaticEditorialShell>
+      <Suspense fallback={<ArticleDetailSkeleton />}>
+        <CookiePolicyContent />
+      </Suspense>
+    </StaticEditorialShell>
   );
 }

@@ -13,13 +13,14 @@ import { PaginationNav } from '@/components/ui/PaginationNav';
 import { ArchiveSkeleton } from '@/components/ui/Skeletons';
 import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
-  getAllSubcategoryParams,
   getCategories,
   getPaginatedArticlesBySubcategory,
   getSiteSettings,
   getSubcategoryBySlugs,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { isWordPressConfigured } from '@/lib/wordpress/client';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 import {
   buildBreadcrumbJsonLd,
   buildSubcategoryMetadata,
@@ -31,15 +32,8 @@ type PageProps = {
   searchParams: Promise<{ page?: string; sort?: string }>;
 };
 
-export async function generateStaticParams() {
-  const list = await getAllSubcategoryParams();
-  return list.map(({ categorySlug, subcategorySlug }) => ({
-    slug: categorySlug,
-    subcategorySlug,
-  }));
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const { slug, subcategorySlug } = await params;
   const [resolved, settings] = await Promise.all([
     getSubcategoryBySlugs(slug, subcategorySlug),
@@ -190,6 +184,7 @@ async function SubcategoryArchiveContent({
 }
 
 async function SubcategoryArchiveDynamic({ params, searchParams }: PageProps) {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [{ slug, subcategorySlug }, { page: rawPage, sort: rawSort }] = await Promise.all([
     params,
     searchParams,
@@ -211,6 +206,9 @@ async function SubcategoryArchiveFallback({
 }: {
   params: Promise<{ slug: string; subcategorySlug: string }>;
 }) {
+  if (isWordPressConfigured()) {
+    return <ArchiveSkeleton variant="category" />;
+  }
   const { slug, subcategorySlug } = await params;
   const paginated = await getPaginatedArticlesBySubcategory({
     categorySlug: slug,

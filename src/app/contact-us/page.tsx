@@ -1,27 +1,37 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { StaticEditorialPage } from '@/components/layout/StaticEditorialPage';
+import { StaticEditorialContent, StaticEditorialShell } from '@/components/layout/StaticEditorialPage';
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { ContactForm } from '@/components/ui/ContactForm';
+import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
 import {
+  getBaseSiteSettings,
   getCategories,
   getContactPageConfig,
   getSiteSettings,
   getStaticPageBySlug,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export async function generateMetadata(): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const page = await getStaticPageBySlug('contact-us');
-  if (!page) return { title: 'Contact Us' };
-  return {
-    title: page.seoTitle,
-    description: page.seoDescription,
-  };
+  return buildStaticPageMetadata(
+    {
+      path: '/contact-us',
+      title: page?.seoTitle ?? 'Contact Us',
+      description: page?.seoDescription ?? '',
+    },
+    getBaseSiteSettings(),
+  );
 }
 
-export default async function ContactUsPage() {
+async function ContactUsContent() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [page, settings, contactConfig, categories, trending] = await Promise.all([
     getStaticPageBySlug('contact-us'),
     getSiteSettings(),
@@ -32,7 +42,7 @@ export default async function ContactUsPage() {
   if (!page) notFound();
 
   return (
-    <StaticEditorialPage
+    <StaticEditorialContent
       breadcrumbLabel="Contact Us"
       title={page.title}
       content={page.content}
@@ -66,6 +76,16 @@ export default async function ContactUsPage() {
           editorialEmail={settings.editorialEmail ?? undefined}
         />
       </div>
-    </StaticEditorialPage>
+    </StaticEditorialContent>
+  );
+}
+
+export default function ContactUsPage() {
+  return (
+    <StaticEditorialShell>
+      <Suspense fallback={<ArticleDetailSkeleton />}>
+        <ContactUsContent />
+      </Suspense>
+    </StaticEditorialShell>
   );
 }

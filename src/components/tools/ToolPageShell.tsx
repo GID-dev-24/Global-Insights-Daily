@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -6,11 +7,13 @@ import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { ToolIcon } from '@/components/tools/ToolIcon';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { SidebarWidgetSkeleton } from '@/components/ui/Skeletons';
 import {
   getCategories,
   getSeoTools,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 import type { ToolDefinition } from '@/types/tools';
 
 interface ToolPageShellProps {
@@ -18,13 +21,22 @@ interface ToolPageShellProps {
   children: React.ReactNode;
 }
 
-export async function ToolPageShell({ tool, children }: ToolPageShellProps) {
-  const [allTools, trending, categories] = await Promise.all([
-    getSeoTools(),
+async function ToolPageSidebar() {
+  await deferBuildToRequestWhenWordPressConfigured();
+  const [trending, categories] = await Promise.all([
     getTrendingArticles(5),
     getCategories(),
   ]);
+  return (
+    <div className="space-y-6 lg:col-span-4">
+      <TrendingWidget articles={trending} title="Trending Now" />
+      <CategoryDirectoryWidget categories={categories} />
+    </div>
+  );
+}
 
+export async function ToolPageShell({ tool, children }: ToolPageShellProps) {
+  const allTools = await getSeoTools();
   const relatedTools = allTools.filter((item) => item.slug !== tool.slug);
 
   return (
@@ -142,10 +154,16 @@ export async function ToolPageShell({ tool, children }: ToolPageShellProps) {
               </section>
             </div>
 
-            <div className="space-y-6 lg:col-span-4">
-              <TrendingWidget articles={trending} title="Trending Now" />
-              <CategoryDirectoryWidget categories={categories} />
-            </div>
+            <Suspense
+              fallback={
+                <div className="space-y-6 lg:col-span-4">
+                  <SidebarWidgetSkeleton rows={5} />
+                  <SidebarWidgetSkeleton rows={4} />
+                </div>
+              }
+            >
+              <ToolPageSidebar />
+            </Suspense>
           </div>
         </div>
       </main>

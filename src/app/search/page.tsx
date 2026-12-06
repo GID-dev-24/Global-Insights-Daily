@@ -16,6 +16,7 @@ import {
   getTrendingArticles,
   searchArticlesPaginated,
 } from '@/lib/content/repository';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export const metadata: Metadata = {
   title: 'Search Articles',
@@ -38,6 +39,7 @@ async function SearchResultsView({
 }: {
   searchParams: Promise<{ q?: string; category?: string; page?: string }>;
 }) {
+  await deferBuildToRequestWhenWordPressConfigured();
   const { q = '', category = '', page: rawPage } = await searchParams;
   const trimmed = q.trim();
   const categoryFilter = category.trim();

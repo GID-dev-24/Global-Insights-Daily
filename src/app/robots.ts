@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next';
-import { getSiteSettings } from '@/lib/content/repository';
+import { getBaseSiteSettings } from '@/lib/content/repository';
+import { isIndexingEnabled } from '@/lib/seo/metadata';
 
-export default async function robots(): Promise<MetadataRoute.Robots> {
-  const settings = await getSiteSettings();
-  if (!settings.siteUrl) {
+export default function robots(): MetadataRoute.Robots {
+  const settings = getBaseSiteSettings();
+  if (!settings.siteUrl || !isIndexingEnabled(settings)) {
     return {
       rules: [
         {

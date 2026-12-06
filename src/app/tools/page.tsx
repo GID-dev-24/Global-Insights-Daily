@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/layout/SiteFooter';
@@ -6,12 +7,14 @@ import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryW
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { ToolIcon } from '@/components/tools/ToolIcon';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { SidebarWidgetSkeleton } from '@/components/ui/Skeletons';
 import {
   getCategories,
   getSeoTools,
   getToolsOverviewContent,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export const metadata: Metadata = {
   title: 'Free Editorial & SEO Tools',
@@ -20,12 +23,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function ToolsHubPage() {
-  const [overview, tools, trending, categories] = await Promise.all([
-    getToolsOverviewContent(),
-    getSeoTools(),
+async function ToolsHubSidebar() {
+  await deferBuildToRequestWhenWordPressConfigured();
+  const [trending, categories] = await Promise.all([
     getTrendingArticles(5),
     getCategories(),
+  ]);
+  return (
+    <div className="space-y-6 lg:col-span-4">
+      <TrendingWidget articles={trending} title="Trending Now" />
+      <CategoryDirectoryWidget categories={categories} />
+    </div>
+  );
+}
+
+export default async function ToolsHubPage() {
+  const [overview, tools] = await Promise.all([
+    getToolsOverviewContent(),
+    getSeoTools(),
   ]);
 
   return (
@@ -87,10 +102,16 @@ export default async function ToolsHubPage() {
               </section>
             </div>
 
-            <div className="space-y-6 lg:col-span-4">
-              <TrendingWidget articles={trending} title="Trending Now" />
-              <CategoryDirectoryWidget categories={categories} />
-            </div>
+            <Suspense
+              fallback={
+                <div className="space-y-6 lg:col-span-4">
+                  <SidebarWidgetSkeleton rows={5} />
+                  <SidebarWidgetSkeleton rows={4} />
+                </div>
+              }
+            >
+              <ToolsHubSidebar />
+            </Suspense>
           </div>
         </div>
       </main>

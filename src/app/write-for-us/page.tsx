@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArticleContent } from '@/components/articles/ArticleContent';
@@ -5,21 +6,31 @@ import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { EditorialImage } from '@/components/ui/EditorialImage';
+import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
 import {
+  getBaseSiteSettings,
   getCategories,
   getSiteSettings,
   getWriteForUsContent,
 } from '@/lib/content/repository';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export async function generateMetadata(): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const content = await getWriteForUsContent();
-  return {
-    title: content.seoTitle,
-    description: content.seoDescription,
-  };
+  return buildStaticPageMetadata(
+    {
+      path: '/write-for-us',
+      title: content.seoTitle,
+      description: content.seoDescription,
+    },
+    getBaseSiteSettings(),
+  );
 }
 
-export default async function WriteForUsPage() {
+async function WriteForUsContent() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [content, categories, settings] = await Promise.all([
     getWriteForUsContent(),
     getCategories(),
@@ -27,12 +38,7 @@ export default async function WriteForUsPage() {
   ]);
 
   return (
-    <>
-      <SiteHeader />
-
-      <main id="main-content" className="flex-1 py-6 sm:py-8">
-        <div className="editorial-container">
-          <article className="w-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10 lg:px-14">
+    <article className="w-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10 lg:px-14">
             <Breadcrumbs
               items={[
                 { label: 'Home', href: '/' },
@@ -228,6 +234,19 @@ export default async function WriteForUsPage() {
               </div>
             </section>
           </article>
+  );
+}
+
+export default function WriteForUsPage() {
+  return (
+    <>
+      <SiteHeader />
+
+      <main id="main-content" className="flex-1 py-6 sm:py-8">
+        <div className="editorial-container">
+          <Suspense fallback={<ArticleDetailSkeleton />}>
+            <WriteForUsContent />
+          </Suspense>
         </div>
       </main>
 

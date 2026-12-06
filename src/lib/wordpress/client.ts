@@ -14,6 +14,48 @@ import {
 } from '@/lib/wordpress/types';
 
 const DEFAULT_TIMEOUT_MS = 12_000;
+const MAX_CONCURRENT_WP_REQUESTS = 4;
+const MAX_GET_RETRIES = 2;
+const RETRYABLE_HTTP_STATUSES = new Set([429, 500, 502, 503, 504]);
+
+let activeWpRequests = 0;
+const wpRequestWaitQueue: Array<() => void> = [];
+const inFlightPublicGets = new Map<
+  string,
+  Promise<{ data: unknown; headerEntries: Array<[string, string]> }>
+>();
+
+async function withWpConcurrencyLimit<T>(fn: () => Promise<T>): Promise<T> {
+  if (activeWpRequests >= MAX_CONCURRENT_WP_REQUESTS) {
+    await new Promise<void>((resolve) => {
+      wpRequestWaitQueue.push(resolve);
+    });
+  }
+  activeWpRequests += 1;
+  try {
+    return await fn();
+  } finally {
+    activeWpRequests -= 1;
+    const next = wpRequestWaitQueue.shift();
+    if (next) next();
+  }
+}
+
+function isRetryableTransientError(err: unknown): boolean {
+  if (err instanceof WordPressTimeoutError) {
+    return true;
+  }
+  if (err instanceof WordPressHttpError) {
+    return RETRYABLE_HTTP_STATUSES.has(err.status);
+  }
+  return false;
+}
+
+function getRetryDelayMs(attempt: number): number {
+  const base = Math.min(2_000, 300 * Math.pow(2, attempt));
+  const jitter = Math.floor(Math.random() * 150);
+  return base + jitter;
+}
 
 export type WpQueryValue = string | number | boolean | null | undefined | Array<string | number>;
 
@@ -207,7 +249,7 @@ function parsePaginationHeaders(
   };
 }
 
-async function executeFetch<T>(
+async function executeFetchOnce<T>(
   url: string,
   endpointLabel: string,
   init: RequestInit,
@@ -289,9 +331,37 @@ async function executeFetch<T>(
   };
 }
 
+async function executeFetch<T>(
+  url: string,
+  endpointLabel: string,
+  init: RequestInit,
+  timeoutMs: number,
+  meta?: { caller?: string; purpose?: string; retryTransient?: boolean },
+): Promise<{ data: T; headers: Headers }> {
+  const maxRetries = meta?.retryTransient ? MAX_GET_RETRIES : 0;
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await withWpConcurrencyLimit(() =>
+        executeFetchOnce<T>(url, endpointLabel, init, timeoutMs, meta),
+      );
+    } catch (err) {
+      lastError = err;
+      if (attempt >= maxRetries || !isRetryableTransientError(err)) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, getRetryDelayMs(attempt)));
+    }
+  }
+
+  throw lastError;
+}
+
 /**
  * Public read-only WordPress REST request.
  * Never attaches authorization headers, never accepts non-GET methods, and rejects `context=edit`.
+ * Deduplicates concurrent in-flight requests to the same URL and uses bounded concurrency + backoff.
  */
 export async function wpPublicRequest<T>(
   endpoint: string,
@@ -300,18 +370,35 @@ export async function wpPublicRequest<T>(
   const baseUrl = requireWordPressBaseUrl();
   const url = buildRestUrl(baseUrl, endpoint, options, { allowEditContext: false });
 
-  return executeFetch<T>(
-    url,
-    endpoint,
-    {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
+  let pending = inFlightPublicGets.get(url);
+  if (!pending) {
+    pending = executeFetch<T>(
+      url,
+      endpoint,
+      {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+        },
       },
-    },
-    options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-    { caller: options.caller, purpose: options.purpose },
-  );
+      options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      { caller: options.caller, purpose: options.purpose, retryTransient: true },
+    )
+      .then((res) => ({
+        data: res.data as unknown,
+        headerEntries: Array.from(res.headers.entries()),
+      }))
+      .finally(() => {
+        inFlightPublicGets.delete(url);
+      });
+    inFlightPublicGets.set(url, pending);
+  }
+
+  const result = await pending;
+  return {
+    data: result.data as T,
+    headers: new Headers(result.headerEntries),
+  };
 }
 
 /**
@@ -382,6 +469,6 @@ export async function wpPrivateRequest<T>(
       cache: 'no-store',
     },
     options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-    { caller: options.caller, purpose: options.purpose },
+    { caller: options.caller, purpose: options.purpose, retryTransient: method === 'GET' },
   );
 }

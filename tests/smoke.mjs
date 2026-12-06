@@ -264,12 +264,14 @@ async function main() {
     for (const slug of PARENT_CATEGORIES) {
       const res = await page.goto(`${BASE_URL}/category/${slug}`, { waitUntil: 'domcontentloaded' });
       assert.strictEqual(res.status(), 200, `Category /category/${slug} must return 200`);
+      await page.locator('main article').first().waitFor({ state: 'visible' });
       const count = await page.locator('main article').count();
       assert(count >= 3, `Category ${slug} should render >= 3 articles, got ${count}`);
     }
     for (const subPath of POPULATED_SUBCATEGORIES) {
       const res = await page.goto(`${BASE_URL}${subPath}`, { waitUntil: 'domcontentloaded' });
       assert.strictEqual(res.status(), 200, `Subcategory ${subPath} must return 200`);
+      await page.locator('main article').first().waitFor({ state: 'visible' });
       const count = await page.locator('main article').count();
       assert(count >= 1, `Subcategory ${subPath} should render >= 1 article`);
     }
@@ -310,11 +312,13 @@ async function main() {
     console.log('6. All 11 parent categories, subcategories, redirects, empty state, and removed-category 404 verified');
 
     // 7. Search with category filter & no-results
-    await page.goto(`${BASE_URL}/search?q=Semiconductor`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/search?q=Semiconductor`, { waitUntil: 'load' });
+    await page.locator('main article').first().waitFor({ state: 'visible' });
     assert((await page.locator('main article').count()) >= 1, 'Search should match semiconductor article');
-    await page.goto(`${BASE_URL}/search?q=supply&category=business`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/search?q=supply&category=business`, { waitUntil: 'load' });
+    await page.locator('main article').first().waitFor({ state: 'visible' });
     assert((await page.locator('main article').count()) >= 1, 'Filtered business search should match supply article');
-    await page.goto(`${BASE_URL}/search?q=xyznonexistent999`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/search?q=xyznonexistent999`, { waitUntil: 'load' });
     await page.locator('text=No matching articles found').waitFor({ state: 'visible' });
     console.log('7. Search results, category filter & no-results verified');
 
@@ -398,14 +402,14 @@ async function main() {
     // Draft / needs_review article must NOT appear on direct route or search results
     expectingIntentional404 = true;
     await page.goto(`${BASE_URL}/independent-cinemas-revive-repertory-programming`, {
-      waitUntil: 'networkidle',
+      waitUntil: 'load',
     });
     await page.locator('h1:has-text("Page Not Found")').waitFor({ state: 'visible' });
-    await page.goto(`${BASE_URL}/nonexistent-editorial-slug-999`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/nonexistent-editorial-slug-999`, { waitUntil: 'load' });
     await page.locator('h1:has-text("Page Not Found")').waitFor({ state: 'visible' });
     expectingIntentional404 = false;
 
-    await page.goto(`${BASE_URL}/search?q=repertory`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/search?q=repertory`, { waitUntil: 'load' });
     await page.locator('text=No matching articles found').waitFor({ state: 'visible' });
     console.log('8. Author isolation, 9 footer legal pages, /ads.txt, /robots.txt, /sitemap.xml, draft exclusion, contact, and 404 verified');
 
@@ -416,7 +420,7 @@ async function main() {
     ]) {
       const mobileContext = await browser.newContext({ viewport: vp });
       const mobilePage = await mobileContext.newPage();
-      await mobilePage.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
+      await mobilePage.goto(`${BASE_URL}/`, { waitUntil: 'load' });
       const overflow = await mobilePage.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
@@ -435,7 +439,8 @@ async function main() {
         await mobilePage.getByRole('button', { name: 'Close navigation menu' }).click();
         await mobilePage.getByRole('dialog', { name: 'Mobile navigation' }).waitFor({ state: 'hidden' });
 
-        await mobilePage.goto(`${BASE_URL}/write-for-us`, { waitUntil: 'networkidle' });
+        await mobilePage.goto(`${BASE_URL}/write-for-us`, { waitUntil: 'load' });
+        await mobilePage.locator('main h1').first().waitFor({ state: 'visible' });
         const wfMobileOverflow = await mobilePage.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
           clientWidth: document.documentElement.clientWidth,
@@ -454,7 +459,8 @@ async function main() {
 
     // 10. Replaced Write for Us page: editorial reading experience, no form, all 11 categories, 800 words
     await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/`, { waitUntil: 'load' });
+    await page.locator('header').getByRole('link', { name: 'Write for Us' }).last().waitFor({ state: 'visible' });
     const laptopOverflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,

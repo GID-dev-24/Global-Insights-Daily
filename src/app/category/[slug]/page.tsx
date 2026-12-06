@@ -13,13 +13,14 @@ import { PaginationNav } from '@/components/ui/PaginationNav';
 import { ArchiveSkeleton } from '@/components/ui/Skeletons';
 import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
-  getAllCategorySlugs,
   getCategories,
   getCategoryBySlug,
   getPaginatedArticlesByCategory,
   getSiteSettings,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { isWordPressConfigured } from '@/lib/wordpress/client';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 import {
   buildBreadcrumbJsonLd,
   buildCategoryMetadata,
@@ -31,12 +32,8 @@ type PageProps = {
   searchParams: Promise<{ page?: string; sort?: string }>;
 };
 
-export async function generateStaticParams() {
-  const slugs = await getAllCategorySlugs();
-  return slugs.map((slug) => ({ slug }));
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const { slug } = await params;
   const [category, settings] = await Promise.all([
     getCategoryBySlug(slug),
@@ -159,6 +156,7 @@ async function CategoryArchiveContent({
 }
 
 async function CategoryArchiveDynamic({ params, searchParams }: PageProps) {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [{ slug }, { page: rawPage, sort: rawSort }] = await Promise.all([params, searchParams]);
   const page = boundPageNumber(rawPage ?? 1);
   const sort: 'newest' | 'oldest' = rawSort === 'oldest' ? 'oldest' : 'newest';
@@ -166,6 +164,9 @@ async function CategoryArchiveDynamic({ params, searchParams }: PageProps) {
 }
 
 async function CategoryArchiveFallback({ params }: { params: Promise<{ slug: string }> }) {
+  if (isWordPressConfigured()) {
+    return <ArchiveSkeleton variant="category" />;
+  }
   const { slug } = await params;
   const paginated = await getPaginatedArticlesByCategory({
     categorySlug: slug,

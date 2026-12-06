@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
+import { resolveAllowIndexing, resolveDeploymentUrl } from '@/config/site';
 import { parseMarkdownToBlocks, sanitizeImageUrl } from '@/lib/content/markdown';
 import type {
   Article,
@@ -295,14 +296,6 @@ export function loadCmsCatalog(): CmsCatalog {
     path.join(contentDir, 'settings', 'site.json'),
   );
   const envEmail = cleanNullableString(process.env.NEXT_PUBLIC_EDITORIAL_EMAIL);
-  const vercelProdUrl = cleanNullableString(process.env.VERCEL_PROJECT_PRODUCTION_URL);
-  const vercelPreviewUrl = cleanNullableString(process.env.VERCEL_URL);
-  const vercelSiteUrl = vercelProdUrl
-    ? `https://${vercelProdUrl.replace(/^https?:\/\//, '')}`
-    : vercelPreviewUrl
-      ? `https://${vercelPreviewUrl.replace(/^https?:\/\//, '')}`
-      : null;
-  const envSiteUrl = cleanNullableString(process.env.NEXT_PUBLIC_SITE_URL);
   const envAdsenseId = cleanNullableString(process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID);
   const envGoogleVerification = cleanNullableString(
     process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
@@ -311,6 +304,9 @@ export function loadCmsCatalog(): CmsCatalog {
     process.env.NEXT_PUBLIC_ADSENSE_CONSENT_READY !== undefined
       ? process.env.NEXT_PUBLIC_ADSENSE_CONSENT_READY === 'true'
       : undefined;
+
+  const resolvedSiteUrl =
+    resolveDeploymentUrl() ?? cleanNullableString(cmsSite.siteUrl);
 
   const siteSettings: SiteSettings = {
     name: cleanOptionalString(cmsSite.name) ?? 'Global Insights Daily',
@@ -324,7 +320,8 @@ export function loadCmsCatalog(): CmsCatalog {
       envEmail ??
       cleanNullableString(cmsSite.editorialEmail) ??
       'insightsdailyglobal@gmail.com',
-    siteUrl: envSiteUrl ?? cleanNullableString(cmsSite.siteUrl) ?? vercelSiteUrl,
+    siteUrl: resolvedSiteUrl,
+    allowIndexing: resolveAllowIndexing(resolvedSiteUrl),
     adsensePublisherId: envAdsenseId ?? cleanNullableString(cmsSite.adsensePublisherId),
     googleSiteVerification:
       envGoogleVerification ?? cleanNullableString(cmsSite.googleSiteVerification),

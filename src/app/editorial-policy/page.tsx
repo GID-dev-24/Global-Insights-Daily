@@ -1,18 +1,31 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { StaticEditorialPage } from '@/components/layout/StaticEditorialPage';
-import { getCategories, getStaticPageBySlug } from '@/lib/content/repository';
+import { StaticEditorialContent, StaticEditorialShell } from '@/components/layout/StaticEditorialPage';
+import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
+import {
+  getBaseSiteSettings,
+  getCategories,
+  getStaticPageBySlug,
+} from '@/lib/content/repository';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export async function generateMetadata(): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const page = await getStaticPageBySlug('editorial-policy');
-  if (!page) return { title: 'Editorial Policy' };
-  return {
-    title: page.seoTitle,
-    description: page.seoDescription,
-  };
+  return buildStaticPageMetadata(
+    {
+      path: '/editorial-policy',
+      title: page?.seoTitle ?? 'Editorial Policy',
+      description: page?.seoDescription ?? '',
+    },
+    getBaseSiteSettings(),
+  );
 }
 
-export default async function EditorialPolicyPage() {
+async function EditorialPolicyContent() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [page, categories] = await Promise.all([
     getStaticPageBySlug('editorial-policy'),
     getCategories(),
@@ -20,11 +33,21 @@ export default async function EditorialPolicyPage() {
   if (!page) notFound();
 
   return (
-    <StaticEditorialPage
+    <StaticEditorialContent
       breadcrumbLabel="Editorial Policy"
       title={page.title}
       content={page.content}
       categories={categories}
     />
+  );
+}
+
+export default function EditorialPolicyPage() {
+  return (
+    <StaticEditorialShell>
+      <Suspense fallback={<ArticleDetailSkeleton />}>
+        <EditorialPolicyContent />
+      </Suspense>
+    </StaticEditorialShell>
   );
 }

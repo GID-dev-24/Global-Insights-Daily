@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { cacheLife, cacheTag } from 'next/cache';
+import { resolveAllowIndexing, resolveDeploymentUrl } from '@/config/site';
 import { seoToolsCatalog, toolsOverviewContent } from '@/content/tools';
 import { loadCmsCatalog, type CmsCatalog } from '@/lib/content/cms';
 import { calculateReadingTime, countContentWords, extractHeadings } from '@/lib/utils/editorial';
@@ -751,23 +752,29 @@ export async function getHomepageSections(): Promise<HomepageSectionsConfig> {
   return getCmsCatalog().homepageSettings;
 }
 
+export function getBaseSiteSettings(): SiteSettings {
+  const base = getCmsCatalog().siteSettings;
+  const siteUrl = resolveDeploymentUrl() ?? base.siteUrl;
+  return {
+    ...base,
+    siteUrl,
+    allowIndexing: resolveAllowIndexing(siteUrl),
+  };
+}
+
 export async function getSiteSettings(): Promise<SiteSettings> {
   'use cache';
   cacheLife(CACHE_LIFETIMES.settings);
   cacheTag(CACHE_TAGS.settings);
-  const localSettings = getCmsCatalog().siteSettings;
+  const localSettings = getBaseSiteSettings();
   if (isWordPressConfigured()) {
-    try {
-      const contactPage = await wpGetPageBySlug('contact-us');
-      const acf = contactPage?.acf as WpContactPageAcf | undefined;
-      if (acf?.contact_email && !process.env.NEXT_PUBLIC_EDITORIAL_EMAIL) {
-        return {
-          ...localSettings,
-          editorialEmail: acf.contact_email,
-        };
-      }
-    } catch {
-      // Preserve existing configured editorialEmail on WP read errors.
+    const contactPage = await wpGetPageBySlug('contact-us');
+    const acf = contactPage?.acf as WpContactPageAcf | undefined;
+    if (acf?.contact_email && !process.env.NEXT_PUBLIC_EDITORIAL_EMAIL) {
+      return {
+        ...localSettings,
+        editorialEmail: acf.contact_email,
+      };
     }
   }
   return localSettings;
@@ -775,12 +782,8 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 
 export async function getContactPageConfig(): Promise<WpContactPageAcf | undefined> {
   if (!isWordPressConfigured()) return undefined;
-  try {
-    const page = await wpGetPageBySlug('contact-us');
-    return page?.acf as WpContactPageAcf | undefined;
-  } catch {
-    return undefined;
-  }
+  const page = await wpGetPageBySlug('contact-us');
+  return page?.acf as WpContactPageAcf | undefined;
 }
 
 export async function getWriteForUsContent(): Promise<WriteForUsEditorialContent> {
@@ -789,16 +792,12 @@ export async function getWriteForUsContent(): Promise<WriteForUsEditorialContent
   cacheTag(CACHE_TAGS.pages, CACHE_TAGS.page('write-for-us'));
   const base = getCmsCatalog().writeForUsContent;
   if (isWordPressConfigured()) {
-    try {
-      const wpPage = await wpGetPageBySlug('write-for-us');
-      if (wpPage) {
-        return {
-          ...base,
-          title: wpPage.title || base.title,
-        };
-      }
-    } catch {
-      // Preserve structured Write for Us content safely.
+    const wpPage = await wpGetPageBySlug('write-for-us');
+    if (wpPage) {
+      return {
+        ...base,
+        title: wpPage.title || base.title,
+      };
     }
   }
   return base;

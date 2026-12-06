@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { AdSlot } from '@/components/ads/AdSlot';
 import { FeaturedGrid } from '@/components/home/FeaturedGrid';
 import { LatestPostsSection } from '@/components/home/LatestPostsSection';
@@ -13,6 +14,7 @@ import { WriteForUsCard } from '@/components/sidebar/WriteForUsCard';
 import { CoverageDigestSkeleton } from '@/components/ui/Skeletons';
 import {
   getArticlesByCategory,
+  getBaseSiteSettings,
   getCategories,
   getFeaturedArticles,
   getHomepageSections,
@@ -20,7 +22,17 @@ import {
   getSiteSettings,
   getTrendingArticles,
 } from '@/lib/content/repository';
-import { buildOrganizationJsonLd, serializeJsonLd } from '@/lib/seo/metadata';
+import {
+  buildHomepageMetadata,
+  buildOrganizationJsonLd,
+  serializeJsonLd,
+} from '@/lib/seo/metadata';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
+import { HomePageSkeleton } from '@/components/ui/Skeletons';
+
+export function generateMetadata(): Metadata {
+  return buildHomepageMetadata(getBaseSiteSettings());
+}
 import type { ArticleSummary, CategoryWithCount, HomepageSectionConfig } from '@/types/editorial';
 
 async function resolveSectionArticles(
@@ -90,7 +102,8 @@ function renderMainSections(
   return nodes;
 }
 
-export default async function HomePage() {
+async function HomeContent() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [settings, config, featuredArticles, trendingArticles, categories, latestArticles] =
     await Promise.all([
       getSiteSettings(),
@@ -114,113 +127,125 @@ export default async function HomePage() {
   const organizationJsonLd = buildOrganizationJsonLd(settings);
 
   return (
-    <>
-      <SiteHeader />
+    <main id="main-content" className="flex-1 pb-6">
+      <h1 className="sr-only">
+        {settings.name} — {settings.tagline}
+      </h1>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}
+      />
 
-      <main id="main-content" className="flex-1 pb-6">
-        <h1 className="sr-only">
-          {settings.name} — {settings.tagline}
-        </h1>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}
-        />
+      <div className="editorial-container">
+        <FeaturedGrid articles={featuredArticles} />
 
-        <div className="editorial-container">
-          <FeaturedGrid articles={featuredArticles} />
+        <AdSlot id="home-top-leaderboard" placement="homepage-between-sections" />
 
-          <AdSlot id="home-top-leaderboard" placement="homepage-between-sections" />
+        {/* Row 1: Main 2/3 + Right Sidebar 1/3 */}
+        <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            {renderMainSections(config.row1Main, articlesBySection)}
+          </div>
 
-          {/* Row 1: Main 2/3 + Right Sidebar 1/3 */}
-          <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-8">
-              {renderMainSections(config.row1Main, articlesBySection)}
-            </div>
-
-            <div className="space-y-6 lg:col-span-4">
-              {config.row1Sidebar.map((widget) => {
-                if (widget.variant === 'sidebar-trending') {
-                  return (
-                    <TrendingWidget
-                      key={widget.id}
-                      articles={trendingArticles.slice(0, widget.limit || 5)}
-                      title={widget.title}
-                    />
-                  );
-                }
-                if (widget.variant === 'sidebar-carousel') {
-                  return (
-                    <SportsCarouselWidget
-                      key={widget.id}
-                      title={widget.title}
-                      href={widget.viewAllHref ?? `/category/${widget.categorySlug ?? ''}`}
-                      articles={articlesBySection.get(widget.id) ?? []}
-                    />
-                  );
-                }
+          <div className="space-y-6 lg:col-span-4">
+            {config.row1Sidebar.map((widget) => {
+              if (widget.variant === 'sidebar-trending') {
                 return (
-                  <SidebarListWidget
+                  <TrendingWidget
+                    key={widget.id}
+                    articles={trendingArticles.slice(0, widget.limit || 5)}
+                    title={widget.title}
+                  />
+                );
+              }
+              if (widget.variant === 'sidebar-carousel') {
+                return (
+                  <SportsCarouselWidget
                     key={widget.id}
                     title={widget.title}
                     href={widget.viewAllHref ?? `/category/${widget.categorySlug ?? ''}`}
                     articles={articlesBySection.get(widget.id) ?? []}
                   />
                 );
-              })}
-              <WriteForUsCard
-                siteName={settings.name}
-                editorialEmail={settings.editorialEmail}
-                categoryCount={categories.length}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Full-Width Band */}
-        <div className="mt-8">
-          <CategorySection
-            title={config.techBand.title}
-            href={config.techBand.viewAllHref ?? `/category/${config.techBand.categorySlug ?? 'tech'}`}
-            articles={articlesBySection.get(config.techBand.id) ?? []}
-            variant="overlay-pair"
-          />
-        </div>
-
-        {/* Row 2: Main 2/3 + Right Sidebar 1/3 */}
-        <div className="editorial-container mt-8">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-8">
-              {renderMainSections(config.row2Main, articlesBySection)}
-            </div>
-
-            <div className="space-y-6 lg:col-span-4">
-              {config.row2Sidebar.map((widget) => (
+              }
+              return (
                 <SidebarListWidget
                   key={widget.id}
                   title={widget.title}
                   href={widget.viewAllHref ?? `/category/${widget.categorySlug ?? ''}`}
                   articles={articlesBySection.get(widget.id) ?? []}
                 />
-              ))}
-              <CategoryDirectoryWidget categories={categories} />
-            </div>
+              );
+            })}
+            <WriteForUsCard
+              siteName={settings.name}
+              editorialEmail={settings.editorialEmail}
+              categoryCount={categories.length}
+            />
           </div>
         </div>
+      </div>
 
-        {/* Latest Posts Full-Width Band */}
-        <div className="editorial-container mt-8">
-          <LatestPostsSection articles={latestArticles} initialCount={4} step={4} />
+      {/* Full-Width Band */}
+      <div className="mt-8">
+        <CategorySection
+          title={config.techBand.title}
+          href={config.techBand.viewAllHref ?? `/category/${config.techBand.categorySlug ?? 'tech'}`}
+          articles={articlesBySection.get(config.techBand.id) ?? []}
+          variant="overlay-pair"
+        />
+      </div>
+
+      {/* Row 2: Main 2/3 + Right Sidebar 1/3 */}
+      <div className="editorial-container mt-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            {renderMainSections(config.row2Main, articlesBySection)}
+          </div>
+
+          <div className="space-y-6 lg:col-span-4">
+            {config.row2Sidebar.map((widget) => (
+              <SidebarListWidget
+                key={widget.id}
+                title={widget.title}
+                href={widget.viewAllHref ?? `/category/${widget.categorySlug ?? ''}`}
+                articles={articlesBySection.get(widget.id) ?? []}
+              />
+            ))}
+            <CategoryDirectoryWidget categories={categories} />
+          </div>
         </div>
+      </div>
 
-        {/* Additional Category Coverage */}
-        <Suspense fallback={<CoverageDigestSkeleton />}>
-          <CoverageDigestSection
-            slugs={config.additionalCoverageCategories}
-            categories={categories}
-          />
-        </Suspense>
-      </main>
+      {/* Latest Posts Full-Width Band */}
+      <div className="editorial-container mt-8">
+        <LatestPostsSection articles={latestArticles} initialCount={4} step={4} />
+      </div>
 
+      {/* Additional Category Coverage */}
+      <Suspense fallback={<CoverageDigestSkeleton />}>
+        <CoverageDigestSection
+          slugs={config.additionalCoverageCategories}
+          categories={categories}
+        />
+      </Suspense>
+    </main>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <>
+      <SiteHeader />
+      <Suspense
+        fallback={
+          <main id="main-content" className="flex-1 pb-6">
+            <HomePageSkeleton />
+          </main>
+        }
+      >
+        <HomeContent />
+      </Suspense>
       <SiteFooter />
     </>
   );

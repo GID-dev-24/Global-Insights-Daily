@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { BreakingTicker } from '@/components/home/BreakingTicker';
 import { DesktopNav } from '@/components/layout/DesktopNav';
@@ -6,8 +7,38 @@ import { HeaderSearchForm } from '@/components/search/HeaderSearchForm';
 import { buildPrimaryNavItems } from '@/config/navigation';
 import { getArticles, getBreakingNews, getCategories, getSiteSettings } from '@/lib/content/repository';
 import { formatMastheadDate } from '@/lib/utils/editorial';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
-export async function SiteHeader() {
+function SiteHeaderFallback() {
+  return (
+    <header className="bg-[var(--bg-surface)]">
+      <div className="h-9 bg-[var(--bg-dark)]" aria-hidden="true" />
+      <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        <div className="editorial-container py-4 lg:py-7">
+          <div className="flex flex-col items-center justify-center text-center">
+            <Link
+              href="/"
+              translate="no"
+              className="font-display text-[28px] lg:text-[36px] font-extrabold leading-none tracking-tight text-[var(--ink-primary)]"
+            >
+              <span className="text-[var(--accent)]">Global Insights</span>{' '}
+              <span>Daily</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+      <div className="hidden lg:block bg-[var(--bg-surface)] pt-2" aria-hidden="true">
+        <div className="editorial-container">
+          <div className="h-12 bg-[var(--bg-dark)]" />
+          <div className="h-10 border-x border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+async function SiteHeaderContent() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [breakingNews, categories, allArticles, settings] = await Promise.all([
     getBreakingNews(6),
     getCategories(),
@@ -101,5 +132,13 @@ export async function SiteHeader() {
         </div>
       </div>
     </header>
+  );
+}
+
+export function SiteHeader() {
+  return (
+    <Suspense fallback={<SiteHeaderFallback />}>
+      <SiteHeaderContent />
+    </Suspense>
   );
 }

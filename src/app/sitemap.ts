@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { connection } from 'next/server';
 import {
   getArticleSitemapEntries,
   getAuthors,
@@ -18,6 +19,7 @@ function toSafeLastModified(primary?: string, fallback?: string): Date {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection();
   const [settings, articles, categories, authors] = await Promise.all([
     getSiteSettings(),
     getArticleSitemapEntries(),

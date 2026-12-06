@@ -9,33 +9,30 @@ import { CategoryDirectoryWidget } from '@/components/sidebar/CategoryDirectoryW
 import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { PaginationNav } from '@/components/ui/PaginationNav';
+import { ArchiveSkeleton } from '@/components/ui/Skeletons';
 import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
-  getAllTagSlugs,
+  getBaseSiteSettings,
   getCategories,
   getPaginatedArticlesByTag,
   getTagBySlug,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { buildTagMetadata } from '@/lib/seo/metadata';
+import { isWordPressConfigured } from '@/lib/wordpress/client';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 type PageProps = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ page?: string }>;
 };
 
-export async function generateStaticParams() {
-  const slugs = await getAllTagSlugs();
-  return slugs.map((slug) => ({ slug }));
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const { slug } = await params;
   const tag = await getTagBySlug(slug);
-  if (!tag) return { title: 'Topic Not Found' };
-  return {
-    title: `#${tag.name} — Topic Archive`,
-    description: `Articles tagged with ${tag.name} on Global Insights Daily.`,
-  };
+  if (!tag) return { title: 'Topic Not Found', robots: { index: false, follow: false } };
+  return buildTagMetadata(tag, getBaseSiteSettings());
 }
 
 async function TagArchiveContent({
@@ -119,12 +116,16 @@ async function TagArchiveContent({
 }
 
 async function TagArchiveDynamic({ params, searchParams }: PageProps) {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [{ slug }, { page: rawPage }] = await Promise.all([params, searchParams]);
   const page = boundPageNumber(rawPage ?? 1);
   return <TagArchiveContent slug={slug} page={page} />;
 }
 
 async function TagArchiveFallback({ params }: { params: Promise<{ slug: string }> }) {
+  if (isWordPressConfigured()) {
+    return <ArchiveSkeleton variant="tag" />;
+  }
   const { slug } = await params;
   return <TagArchiveContent slug={slug} page={1} />;
 }

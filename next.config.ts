@@ -16,6 +16,11 @@ if (rawWpBase) {
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    cpus: 2,
+    staticGenerationMaxConcurrency: 2,
+    staticGenerationMinPagesPerWorker: 50,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 85],

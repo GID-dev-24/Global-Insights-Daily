@@ -1,16 +1,46 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { CompactHorizontalCard, RankedListCard } from '@/components/articles/ArticleCard';
 import { BackToTopButton } from '@/components/ui/BackToTopButton';
 import { CookieConsentBanner } from '@/components/layout/CookieConsentBanner';
 import { footerLegalLinks, toolNavLinks } from '@/config/navigation';
 import {
+  getBaseSiteSettings,
   getCategories,
   getLatestArticles,
   getSiteSettings,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
-export async function SiteFooter() {
+function SiteFooterFallback() {
+  const baseSettings = getBaseSiteSettings();
+  return (
+    <footer className="mt-12 bg-[var(--bg-dark)] text-neutral-300">
+      <div className="bg-[var(--bg-darker)] py-4 text-xs text-neutral-400">
+        <div className="editorial-container flex flex-col items-center justify-between gap-3 sm:flex-row">
+          <p>
+            &copy; {baseSettings.copyrightYear} {baseSettings.name}. All rights reserved.
+          </p>
+          <nav aria-label="Footer legal links">
+            <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+              {footerLegalLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="transition-colors hover:text-white">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+async function SiteFooterContent() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [settings, popularPosts, latestPosts, categories] = await Promise.all([
     getSiteSettings(),
     getTrendingArticles(3),
@@ -150,5 +180,13 @@ export async function SiteFooter() {
       />
       <BackToTopButton />
     </footer>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <Suspense fallback={<SiteFooterFallback />}>
+      <SiteFooterContent />
+    </Suspense>
   );
 }

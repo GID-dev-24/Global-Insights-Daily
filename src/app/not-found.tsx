@@ -1,11 +1,35 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { getCategories } from '@/lib/content/repository';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
-export default async function NotFound() {
+async function NotFoundCategories() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const categories = await getCategories();
 
+  return (
+    <div className="mt-8 border-t border-[var(--border-hairline)] pt-6 text-left">
+      <p className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+        Browse Categories
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {categories.map((cat) => (
+          <Link
+            key={cat.slug}
+            href={`/category/${cat.slug}`}
+            className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            {cat.name}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function NotFound() {
   return (
     <>
       <SiteHeader />
@@ -38,22 +62,9 @@ export default async function NotFound() {
               </Link>
             </div>
 
-            <div className="mt-8 border-t border-[var(--border-hairline)] pt-6 text-left">
-              <p className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                Browse Categories
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {categories.map((cat) => (
-                  <Link
-                    key={cat.slug}
-                    href={`/category/${cat.slug}`}
-                    className="rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                  >
-                    {cat.name}
-                  </Link>
-                ))}
-              </div>
-            </div>
+            <Suspense fallback={null}>
+              <NotFoundCategories />
+            </Suspense>
           </div>
         </div>
       </main>

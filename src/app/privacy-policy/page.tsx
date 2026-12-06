@@ -1,23 +1,33 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { StaticEditorialPage } from '@/components/layout/StaticEditorialPage';
+import { StaticEditorialContent, StaticEditorialShell } from '@/components/layout/StaticEditorialPage';
+import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
 import {
+  getBaseSiteSettings,
   getCategories,
   getSiteSettings,
   getStaticPageBySlug,
 } from '@/lib/content/repository';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export async function generateMetadata(): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
   const page = await getStaticPageBySlug('privacy-policy');
-  if (!page) return { title: 'Privacy Policy' };
-  return {
-    title: page.seoTitle,
-    description: page.seoDescription,
-  };
+  return buildStaticPageMetadata(
+    {
+      path: '/privacy-policy',
+      title: page?.seoTitle ?? 'Privacy Policy',
+      description: page?.seoDescription ?? '',
+    },
+    getBaseSiteSettings(),
+  );
 }
 
-export default async function PrivacyPolicyPage() {
+async function PrivacyPolicyContent() {
+  await deferBuildToRequestWhenWordPressConfigured();
   const [page, settings, categories] = await Promise.all([
     getStaticPageBySlug('privacy-policy'),
     getSiteSettings(),
@@ -29,7 +39,7 @@ export default async function PrivacyPolicyPage() {
     Boolean(settings.adsensePublisherId) && settings.adsenseConsentReady;
 
   return (
-    <StaticEditorialPage
+    <StaticEditorialContent
       breadcrumbLabel="Privacy Policy"
       title={page.title}
       lastUpdated={page.lastUpdated}
@@ -68,6 +78,16 @@ export default async function PrivacyPolicyPage() {
           )}
         </p>
       </div>
-    </StaticEditorialPage>
+    </StaticEditorialContent>
+  );
+}
+
+export default function PrivacyPolicyPage() {
+  return (
+    <StaticEditorialShell>
+      <Suspense fallback={<ArticleDetailSkeleton />}>
+        <PrivacyPolicyContent />
+      </Suspense>
+    </StaticEditorialShell>
   );
 }
