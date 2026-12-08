@@ -17,9 +17,9 @@ import {
 import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export const metadata: Metadata = {
-  title: 'Free Editorial & SEO Tools',
+  title: 'Editorial & SEO Tools',
   description:
-    'Editorial SEO utilities including Free DA PA Checker, Google Index Checker, Website Traffic Checker, and XML Sitemap Generator.',
+    'Browser-based publishing utilities from Global Insights Daily: DA PA Checker, Google Index Checker, Website Traffic Checker, and XML Sitemap Generator.',
   robots: { index: false, follow: false },
 };
 

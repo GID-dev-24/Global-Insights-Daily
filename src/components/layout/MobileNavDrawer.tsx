@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CloseIcon, MenuIcon, SearchIcon } from '@/components/ui/icons';
-import { footerLegalLinks, toolNavLinks, type NavItem } from '@/config/navigation';
+import { CloseIcon, MenuIcon, SearchIcon, SocialNetworkIcon } from '@/components/ui/icons';
+import { footerLegalLinks, socialLinks, toolNavLinks, type NavItem } from '@/config/navigation';
 import { HeaderSearchForm, type SearchSuggestionItem } from '@/components/search/HeaderSearchForm';
 import type { CategoryWithCount } from '@/types/editorial';
 
@@ -157,6 +157,27 @@ export function MobileNavControls({
                   </li>
                 ))}
               </ul>
+            </div>
+
+            <div className="border-t border-[var(--border-hairline)] px-4 py-3">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                Follow Us
+              </p>
+              <div className="flex items-center gap-2">
+                {socialLinks.map((social) => (
+                  <a
+                    key={social.id}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Follow Global Insights Daily on ${social.label}`}
+                    title={social.label}
+                    className="flex h-8 w-8 items-center justify-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+                  >
+                    <SocialNetworkIcon id={social.id} className="h-4 w-4" />
+                  </a>
+                ))}
+              </div>
             </div>
 
             <div className="border-t border-[var(--border-hairline)] px-4 py-3">

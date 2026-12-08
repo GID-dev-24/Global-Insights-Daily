@@ -24,7 +24,7 @@ const DEFAULT_TOP_BAR_CATEGORY_SLUGS = [
 ];
 
 export const toolNavLinks = [
-  { label: 'Free DA PA Checker', href: '/tools/da-pa-checker' },
+  { label: 'DA PA Checker', href: '/tools/da-pa-checker' },
   { label: 'Google Index Checker', href: '/tools/google-index-checker' },
   { label: 'Website Traffic Checker', href: '/tools/website-traffic-checker' },
   { label: 'XML Sitemap Generator', href: '/tools/xml-sitemap-generator' },
@@ -106,3 +106,26 @@ export const footerLegalLinks = [
   { label: 'SEO Tools', href: '/tools' },
   { label: 'Sitemap', href: '/sitemap.xml' },
 ];
+
+export const socialLinks = [
+  {
+    id: 'linkedin',
+    label: 'LinkedIn',
+    href: 'https://www.linkedin.com/company/global-insights-daily',
+  },
+  {
+    id: 'x',
+    label: 'X',
+    href: 'https://x.com/GlobalInsibl',
+  },
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    href: 'https://www.instagram.com/insightsdailyglobal/',
+  },
+  {
+    id: 'facebook',
+    label: 'Facebook',
+    href: 'https://www.facebook.com/people/Global-Insights-Daily/61597071221329/',
+  },
+] as const;

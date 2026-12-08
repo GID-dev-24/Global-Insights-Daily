@@ -4,13 +4,13 @@ export const seoToolsCatalog: ToolDefinition[] = [
   {
     slug: 'da-pa-checker',
     href: '/tools/da-pa-checker',
-    name: 'Free DA PA Checker',
+    name: 'DA PA Checker',
     shortName: 'DA PA Checker',
     shortDescription:
-      'Evaluate Domain Authority, Page Authority, Spam Score, and referring domain counts for single or multiple website URLs.',
-    seoTitle: 'Free DA PA Checker — Domain & Page Authority Tool',
+      'Review estimated Domain Authority, Page Authority, Spam Score, and referring domain counts for single URLs or batches of up to 20 links.',
+    seoTitle: 'DA PA Checker — Domain & Page Authority Estimator',
     seoDescription:
-      'Inspect Domain Authority (DA), Page Authority (PA), Spam Score, and referring domains across single or bulk URLs.',
+      'Estimate Domain Authority (DA), Page Authority (PA), Spam Score, and referring domains for up to 20 URLs at once with CSV export.',
     iconKey: 'authority',
     sampleInputs: [
       'https://example.com',
@@ -18,30 +18,30 @@ export const seoToolsCatalog: ToolDefinition[] = [
       'https://northstar-analytics.net',
     ],
     howToUse: [
-      'Enter one website URL or paste multiple URLs (one per line, up to 20 per check) into the input box.',
-      'Click "Check Authority" to run an authority evaluation across all valid domains.',
-      'Inspect Domain Authority, Page Authority, Spam Score, and referring domain counts in the results table.',
-      'Use "Export CSV" to download a spreadsheet copy of the metrics or "Reset" to clear the workspace.',
+      'Paste a single website URL or up to 20 URLs (one per line) into the input box.',
+      'Click "Check Authority" to validate each entry and generate authority estimates.',
+      'Compare Domain Authority, Page Authority, Spam Score percentage, and referring domain counts in the results table.',
+      'Select "Export CSV" to save the table locally or "Reset" to clear all inputs.',
     ],
     purpose: [
-      'Domain Authority and Page Authority scores are comparative benchmarks used by digital publishers and search strategists to estimate how competitively a site or specific landing page may perform in organic search results.',
-      'Reviewing referring domain breadth alongside estimated spam risk helps editorial teams prioritize credible outreach targets and monitor link profile hygiene without relying on guesswork.',
+      'Domain Authority and Page Authority serve as comparative indicators for publishers and technical editors assessing how a domain or individual landing page stacks up in organic search.',
+      'Inspecting authority estimates alongside Spam Score percentages and referring domain counts helps teams evaluate link profile balance and prioritize credible editorial references.',
     ],
     faqs: [
       {
-        question: 'How does the DA PA Checker evaluate URLs?',
+        question: 'How does the DA PA Checker calculate results?',
         answer:
-          'It computes benchmark authority, spam risk, and referring domain estimates directly in your browser without requiring paid SEO API keys.',
+          'The tool generates deterministic authority, spam-risk, and referring domain estimates directly in your browser without requiring third-party API credentials.',
       },
       {
-        question: 'How many URLs can I check at once?',
+        question: 'How many URLs can be evaluated in one batch?',
         answer:
-          'You can paste a single URL or a batch of up to 20 URLs (one per line). Duplicate or invalid lines are validated automatically before results render.',
+          'You can submit up to 20 unique URLs per run (one per line). Duplicate or malformed entries are filtered automatically before metrics appear.',
       },
       {
-        question: 'What format does the CSV export use?',
+        question: 'What columns are included in the CSV export?',
         answer:
-          'Exported files use standard UTF-8 comma-separated values (.csv) containing the domain, normalized URL, DA, PA, Spam Score percentage, and referring domains.',
+          'The downloaded UTF-8 .csv file contains each normalized domain and URL alongside its Domain Authority, Page Authority, Spam Score percentage, and referring domain count.',
       },
     ],
   },
@@ -51,10 +51,10 @@ export const seoToolsCatalog: ToolDefinition[] = [
     name: 'Google Index Checker',
     shortName: 'Google Index Checker',
     shortDescription:
-      'Check Google index status diagnostics across multiple URLs with summary totals and one-click CSV reporting.',
-    seoTitle: 'Google Index Checker — Bulk URL Index Status Tool',
+      'Run browser-based index status diagnostics across up to 25 article or landing-page URLs with summary counts and CSV export.',
+    seoTitle: 'Google Index Checker — Bulk URL Index Diagnostic',
     seoDescription:
-      'Test multiple article or landing-page URLs with Indexed vs. Not Indexed diagnostics, summary counts, and CSV export.',
+      'Review Indexed vs. Not Indexed status diagnostics across up to 25 URLs in one pass and export a structured CSV summary.',
     iconKey: 'index',
     sampleInputs: [
       'https://example.com/',
@@ -63,30 +63,30 @@ export const seoToolsCatalog: ToolDefinition[] = [
       'https://example.com/draft-preview-archive',
     ],
     howToUse: [
-      'Paste one or more full page URLs (one per line) into the multi-URL field, or fill the preset example URLs.',
-      'Click "Check Index Status" to evaluate index visibility across every submitted URL.',
-      'Review the summary bar showing Total, Indexed, and Not Indexed counts alongside the per-URL table.',
-      'Click "Export CSV" to save the index status report locally.',
+      'Enter one or more full page URLs (one per line, up to 25 unique URLs) or load the example set.',
+      'Click "Check Index Status" to evaluate every valid URL in the list.',
+      'Review the summary cards for Total URLs Checked, Indexed, and Not Indexed counts alongside the status table.',
+      'Click "Export CSV" to download a copy of the report.',
     ],
     purpose: [
-      'Confirming that newly published articles, category archives, and cornerstone guides appear in search engine indices is a routine part of technical editorial maintenance.',
-      'Bulk URL index checks help editors identify pages affected by noindex directives, canonical mismatches, or crawl-budget bottlenecks directly in a streamlined workspace.',
+      'Verifying whether published articles, section archives, and policy pages remain eligible for search indexing is an essential step in technical site maintenance.',
+      'Reviewing multiple URLs together makes it easier to spot draft or staging paths, accidental noindex tags, canonical mismatches, and crawl bottlenecks.',
     ],
     faqs: [
       {
-        question: 'Does this tool require Search Console API keys?',
+        question: 'Does this diagnostic connect to Google Search Console?',
         answer:
-          'No. It checks submitted URLs directly in your browser without external API credentials or automated scraping.',
+          'No. It evaluates submitted URL patterns directly in your browser without external Search Console credentials or automated scraping.',
       },
       {
-        question: 'Why might a real page show as Not Indexed in production?',
+        question: 'Why are live pages sometimes excluded from search indexes?',
         answer:
-          'Common real-world causes include robots.txt blocks, meta noindex tags, canonical tags pointing elsewhere, thin content, or recent publication awaiting crawl.',
+          'Common reasons include robots.txt disallow rules, meta noindex headers, canonical tags pointing to another URL, duplicate content, or recent publication awaiting a crawl.',
       },
       {
-        question: 'Can I check URLs from different domains in the same batch?',
+        question: 'Can I test URLs from more than one website at the same time?',
         answer:
-          'Yes. Each line is parsed and normalized independently, and the results table displays both the full URL and its host domain.',
+          'Yes. Each line is normalized independently, and the results table reports both the full URL and its host domain.',
       },
     ],
   },
@@ -96,37 +96,37 @@ export const seoToolsCatalog: ToolDefinition[] = [
     name: 'Website Traffic Checker',
     shortName: 'Website Traffic Checker',
     shortDescription:
-      'Inspect monthly visitor estimates, organic vs. paid split, traffic sources, top countries, and 6-month traffic trends.',
-    seoTitle: 'Website Traffic Checker — Visitor & Channel Analytics Tool',
+      'Inspect estimated monthly visitors, organic and paid traffic split, acquisition sources, top countries, and a 6-month trend chart.',
+    seoTitle: 'Website Traffic Checker — Channel & Visitor Estimates',
     seoDescription:
-      'Explore estimates for monthly visitors, organic and paid traffic, referral channels, country distribution, and monthly trends.',
+      'Review estimated monthly traffic, organic vs. paid share, referral channels, country distribution, and 6-month trends for any domain.',
     iconKey: 'traffic',
     sampleInputs: ['https://example.com'],
     howToUse: [
-      'Enter any valid website URL or domain name into the Website URL input field.',
-      'Click "Check Traffic" to generate the traffic overview.',
-      'Review monthly visitor totals, organic vs. paid traffic cards, channel distribution bars, top countries, and the 6-month trend chart.',
-      'Click "Reset" or test another domain to compare profiles.',
+      'Enter a website URL or domain name into the Website URL field.',
+      'Click "Check Traffic" to build the domain traffic profile.',
+      'Examine the summary cards, 6-month trend chart, Traffic Sources breakdown, and Top Countries table.',
+      'Click "Reset" or submit another domain to compare estimates.',
     ],
     purpose: [
-      'Understanding where readers arrive from—organic search, direct bookmarks, social referrals, or paid campaigns—helps digital publications allocate reporting and distribution effort effectively.',
-      'Geographic and multi-month trend views highlight seasonal shifts and audience concentration across key regions.',
+      'Looking at how audience visits divide across organic search, direct navigation, referrals, social channels, and paid placements helps editors align coverage with reader discovery habits.',
+      'Tracking 6-month movement alongside country-level share highlights seasonal readership shifts and regional concentration.',
     ],
     faqs: [
       {
-        question: 'How are the monthly visitor and country numbers calculated?',
+        question: 'How are visitor and channel figures generated?',
         answer:
-          'All numbers are generated deterministically from the entered domain name directly in your browser so identical inputs display consistent estimates.',
+          'Metrics are computed deterministically in-browser from the normalized domain name so repeated lookups for the same domain produce consistent figures.',
       },
       {
-        question: 'What is the difference between Organic and Paid traffic?',
+        question: 'What distinguishes Organic Traffic from Paid Traffic in the overview?',
         answer:
-          'Organic traffic represents unpaid visits from search engine results, whereas Paid traffic reflects visits attributed to sponsored search or display placements.',
+          'Organic Traffic represents unpaid visits arriving via search engine listings, while Paid Traffic reflects visits attributed to sponsored campaigns.',
       },
       {
-        question: 'Can this tool connect to external analytics APIs later?',
+        question: 'Can external analytics providers be connected later?',
         answer:
-          'Yes. The traffic estimator lives in an isolated service module so external or server-side analytics providers can be plugged in without changing UI components.',
+          'Yes. All calculations sit inside an isolated service module so live server-side or third-party analytics feeds can be integrated without changing the interface.',
       },
     ],
   },
@@ -136,44 +136,44 @@ export const seoToolsCatalog: ToolDefinition[] = [
     name: 'XML Sitemap Generator',
     shortName: 'XML Sitemap Generator',
     shortDescription:
-      'Generate a standards-compliant sitemap.xml locally with configurable change frequency, priority, and page limits.',
-    seoTitle: 'XML Sitemap Generator — XML Sitemap Builder Tool',
+      'Build, preview, copy, and download a valid XML sitemap locally with custom change frequency, default priority, and page limits.',
+    seoTitle: 'XML Sitemap Generator — Structured Sitemap Builder',
     seoDescription:
-      'Create, preview, copy, and download a valid XML sitemap locally using custom changefreq, priority, and max-pages settings.',
+      'Generate a UTF-8 sitemap.xml locally with custom changefreq, priority weights, and 10–100 URL limits, ready to copy or download.',
     iconKey: 'sitemap',
     sampleInputs: ['https://example.com'],
     howToUse: [
-      'Enter your target website URL (including https:// or a bare domain).',
-      'Select your preferred default Change Frequency, Priority weight, and Maximum Pages count.',
-      'Click "Generate Sitemap" to build and preview the formatted XML output.',
-      'Use "Copy XML" to copy the markup or "Download XML" to save a ready-to-inspect sitemap.xml file.',
+      'Enter your website URL (with https:// or as a bare domain).',
+      'Choose a Change Frequency, Default Priority, and Maximum Pages limit (10, 25, 50, or 100).',
+      'Click "Generate Sitemap" to render the formatted XML output.',
+      'Use "Copy XML" to copy the markup or "Download XML" to save a sitemap.xml file.',
     ],
     purpose: [
-      'An XML sitemap acts as a structured roadmap telling search engines which canonical URLs exist on a publication, how often sections update, and when articles were last modified.',
-      'Generating and inspecting valid <urlset> markup helps site owners verify URL formatting before uploading sitemaps to search consoles.',
+      'An XML sitemap gives search crawlers a structured index of canonical URLs, update cadence, and relative priority across a publication.',
+      'Generating and reviewing clean <urlset> markup locally lets publishers confirm tag formatting before deploying or submitting sitemaps in production.',
     ],
     faqs: [
       {
-        question: 'Does the generator crawl my live website?',
+        question: 'Does the generator crawl live pages on my server?',
         answer:
-          'No. It builds a clean, standards-compliant XML sitemap locally using your entered domain combined with structured editorial URL paths.',
+          'No. It constructs a standards-compliant XML sitemap locally from your entered domain and structured editorial path patterns.',
       },
       {
-        question: 'What does Maximum Pages control?',
+        question: 'What does the Maximum Pages option control?',
         answer:
-          'It caps how many URL entries (10, 25, 50, or 100) are included in the generated XML preview and downloadable sitemap.xml file.',
+          'It limits how many URL entries (10, 25, 50, or 100) are included in the preview and downloaded sitemap.xml file.',
       },
       {
-        question: 'Is the downloaded sitemap.xml valid XML syntax?',
+        question: 'Does the output follow the standard XML sitemap schema?',
         answer:
-          'Yes. The output uses UTF-8 XML declaration and the standard sitemaps.org 0.9 schema with properly escaped <loc>, <lastmod>, <changefreq>, and <priority> tags.',
+          'Yes. Every file uses UTF-8 encoding and the sitemaps.org 0.9 namespace with escaped <loc>, <lastmod>, <changefreq>, and <priority> elements.',
       },
     ],
   },
 ];
 
 export const toolsOverviewContent = {
-  title: 'Free Editorial & SEO Tools',
+  title: 'Editorial & SEO Tools',
   subtitle:
-    'Four lightweight, browser-based utilities built for editors, publishers, and technical writers to inspect authority metrics, index status checks, traffic profiles, and XML sitemaps.',
+    'Four browser-based utilities built for editors, publishers, and site owners to review domain authority estimates, index diagnostics, traffic channel profiles, and XML sitemaps.',
 };

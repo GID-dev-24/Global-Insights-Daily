@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BoltIcon, ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon } from '@/components/ui/icons';
-import { utilityLinks } from '@/config/navigation';
+import { BoltIcon, ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon, SocialNetworkIcon } from '@/components/ui/icons';
+import { socialLinks, utilityLinks } from '@/config/navigation';
 
 export interface BreakingItem {
   id: string;
@@ -116,6 +116,22 @@ export function BreakingTicker({ items, dateLabel }: BreakingTickerProps) {
               ),
             )}
           </nav>
+
+          <div className="hidden items-center gap-1.5 border-l border-[var(--border-hairline)] pl-3 xl:flex" aria-label="Social profiles">
+            {socialLinks.map((social) => (
+              <a
+                key={social.id}
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Follow Global Insights Daily on ${social.label}`}
+                title={social.label}
+                className="flex h-6 w-6 items-center justify-center rounded-[2px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+              >
+                <SocialNetworkIcon id={social.id} className="h-3.5 w-3.5" />
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </div>

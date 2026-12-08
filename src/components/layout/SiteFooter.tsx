@@ -2,8 +2,9 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { CompactHorizontalCard, RankedListCard } from '@/components/articles/ArticleCard';
 import { BackToTopButton } from '@/components/ui/BackToTopButton';
+import { SocialNetworkIcon } from '@/components/ui/icons';
 import { CookieConsentBanner } from '@/components/layout/CookieConsentBanner';
-import { footerLegalLinks, toolNavLinks } from '@/config/navigation';
+import { footerLegalLinks, socialLinks, toolNavLinks } from '@/config/navigation';
 import {
   getBaseSiteSettings,
   getCategories,
@@ -20,7 +21,14 @@ function SiteFooterFallback() {
       <div className="bg-[var(--bg-darker)] py-4 text-xs text-neutral-400">
         <div className="editorial-container flex flex-col items-center justify-between gap-3 sm:flex-row">
           <p>
-            &copy; {baseSettings.copyrightYear} {baseSettings.name}. All rights reserved.
+            &copy; {baseSettings.copyrightYear}{' '}
+            <a
+              href="https://globalinsightsdaily.com"
+              className="transition-colors hover:text-white"
+            >
+              {baseSettings.name}
+            </a>
+            . All rights reserved.
           </p>
           <nav aria-label="Footer legal links">
             <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
@@ -69,6 +77,21 @@ async function SiteFooterContent() {
               </a>
               .
             </p>
+            <div className="mt-4 flex items-center gap-2" aria-label="Social media profiles">
+              {socialLinks.map((social) => (
+                <a
+                  key={social.id}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Follow ${settings.name} on ${social.label}`}
+                  title={social.label}
+                  className="flex h-8 w-8 items-center justify-center rounded-[2px] border border-neutral-700 bg-neutral-900/60 text-neutral-300 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+                >
+                  <SocialNetworkIcon id={social.id} className="h-4 w-4" />
+                </a>
+              ))}
+            </div>
           </div>
 
           <div>
@@ -106,7 +129,7 @@ async function SiteFooterContent() {
 
         <div className="mt-8 border-t border-neutral-800 pt-5">
           <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-            Free SEO Tools
+            SEO Tools
           </p>
           <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs">
             <li>
@@ -153,7 +176,14 @@ async function SiteFooterContent() {
       <div className="bg-[var(--bg-darker)] py-4 text-xs text-neutral-400">
         <div className="editorial-container flex flex-col items-center justify-between gap-3 sm:flex-row">
           <p>
-            &copy; {settings.copyrightYear} {settings.name}. All rights reserved.
+            &copy; {settings.copyrightYear}{' '}
+            <a
+              href="https://globalinsightsdaily.com"
+              className="transition-colors hover:text-white"
+            >
+              {settings.name}
+            </a>
+            . All rights reserved.
           </p>
           <nav aria-label="Footer legal links">
             <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
