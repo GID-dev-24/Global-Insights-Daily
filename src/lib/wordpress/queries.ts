@@ -10,9 +10,17 @@ import {
 } from '@/lib/wordpress/cache';
 import {
   getWordPressBaseUrl,
+  getWpOriginAvailability,
   wpPublicRequest,
   wpPublicRequestPaginated,
+  type WpRequestPriority,
 } from '@/lib/wordpress/client';
+import { seedPublishedSlugIndex } from '@/lib/wordpress/slug-index';
+import {
+  executeStaleFirst,
+  getStaleEntry,
+  purgeArticleFromStaleStore,
+} from '@/lib/wordpress/stale-store';
 import {
   decodeHtmlEntities,
   extractRankMathSeoFromHead,
@@ -26,16 +34,23 @@ import {
 } from '@/lib/wordpress/mappers';
 import {
   WordPressHttpError,
+  WordPressServiceUnavailableError,
   type PaginatedResult,
   type WpAuthorArticleDto,
   type WpAuthorDto,
   type WpCatalogBootstrapResponse,
   type WpCategoryDto,
+  type WpHomepageBootstrapResponse,
   type WpPageDto,
   type WpPostDto,
   type WpRankMathHeadResponse,
   type WpTagDto,
 } from '@/lib/wordpress/types';
+import {
+  DEFAULT_HOMEPAGE_TEASER_LIMIT,
+  selectHomepageCategoryTeasers,
+  type HomepageTeaserSelectionResult,
+} from '@/lib/content/homepage-teasers';
 import type {
   ArticleDetail,
   ArticleSeoMetadata,
@@ -89,10 +104,14 @@ const PAGE_FIELDS = [
 async function fetchAllTaxonomyPages<T>(
   endpoint: string,
   fields: readonly string[],
+  priority: WpRequestPriority = 'visitor',
+  allowBackgroundWhenBusy = false,
 ): Promise<T[]> {
   const first = await wpPublicRequestPaginated<T>(endpoint, {
     searchParams: { page: 1, per_page: 50, orderby: 'name', order: 'asc' },
     fields,
+    priority,
+    allowBackgroundWhenBusy,
   });
 
   const all = [...first.items];
@@ -101,74 +120,186 @@ async function fetchAllTaxonomyPages<T>(
     const res = await wpPublicRequestPaginated<T>(endpoint, {
       searchParams: { page, per_page: 50, orderby: 'name', order: 'asc' },
       fields,
+      priority,
+      allowBackgroundWhenBusy,
     });
     all.push(...res.items);
   }
   return all;
 }
 
-export async function wpGetCatalogLookups(): Promise<WpCatalogLookups> {
+interface RawCatalogBundle {
+  rawCategories: WpCategoryDto[];
+  rawAuthors: WpAuthorDto[];
+  rawTags: WpTagDto[];
+  contactPage: WpPageDto | null;
+  breakingPosts: WpAuthorArticleDto[];
+  trendingPosts: WpAuthorArticleDto[];
+  latestPosts: WpAuthorArticleDto[];
+  slugs?: string[];
+}
+
+const HOMEPAGE_FALLBACK_CACHE_MS = 5 * 60_000;
+const HOMEPAGE_FALLBACK_GLOBAL_KEY = '__gidHomepageEndpointFallback' as const;
+
+interface HomepageFallbackState {
+  fallbackUntil: number;
+  loggedOnce: boolean;
+}
+
+function getHomepageFallbackState(): HomepageFallbackState {
+  const g = globalThis as typeof globalThis & {
+    [HOMEPAGE_FALLBACK_GLOBAL_KEY]?: HomepageFallbackState;
+  };
+  if (!g[HOMEPAGE_FALLBACK_GLOBAL_KEY]) {
+    g[HOMEPAGE_FALLBACK_GLOBAL_KEY] = {
+      fallbackUntil: 0,
+      loggedOnce: false,
+    };
+  }
+  return g[HOMEPAGE_FALLBACK_GLOBAL_KEY]!;
+}
+
+export function isHomepageEndpointEnabled(): boolean {
+  const raw = process.env.WP_USE_HOMEPAGE_ENDPOINT?.trim().toLowerCase();
+  if (raw === 'false' || raw === '0' || raw === 'off') {
+    return false;
+  }
+  return true;
+}
+
+export function _resetHomepageEndpointFallbackForTests(): void {
+  const st = getHomepageFallbackState();
+  st.fallbackUntil = 0;
+  st.loggedOnce = false;
+}
+
+export function _getHomepageEndpointStateForTests(): {
+  enabled: boolean;
+  fallbackActive: boolean;
+  fallbackUntil: number;
+} {
+  const st = getHomepageFallbackState();
+  return {
+    enabled: isHomepageEndpointEnabled(),
+    fallbackActive: Date.now() < st.fallbackUntil,
+    fallbackUntil: st.fallbackUntil,
+  };
+}
+
+class HomepageInvalidShapeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'HomepageInvalidShapeError';
+  }
+}
+
+function isValidHomepagePayload(raw: unknown): raw is WpHomepageBootstrapResponse {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return false;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    !Array.isArray(obj.featured) ||
+    !Array.isArray(obj.trending) ||
+    !Array.isArray(obj.latest) ||
+    !obj.byCategory ||
+    typeof obj.byCategory !== 'object' ||
+    Array.isArray(obj.byCategory)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function markHomepageFallback(reason: string, cacheForFiveMinutes: boolean): void {
+  const st = getHomepageFallbackState();
+  if (cacheForFiveMinutes) {
+    st.fallbackUntil = Date.now() + HOMEPAGE_FALLBACK_CACHE_MS;
+  }
+  if (!st.loggedOnce) {
+    st.loggedOnce = true;
+    console.warn(`[wp-homepage] ${reason}; falling back to legacy category/flagged queries.`);
+  }
+}
+
+/**
+ * Single-request aggregated homepage payload (`/gid/v1/homepage`) with automatic
+ * deploy-order-safe fallback to the legacy 13-call path when disabled, 404, or invalid shape.
+ */
+export async function wpGetHomepageBootstrap(
+  perCategory = 12,
+): Promise<WpHomepageBootstrapResponse | null> {
   'use cache';
-  cacheLife(CACHE_LIFETIMES.categories);
-  cacheTag(
-    CACHE_TAGS.categories,
-    CACHE_TAGS.authors,
-    CACHE_TAGS.tags,
-    CACHE_TAGS.homepage,
-    CACHE_TAGS.articles,
-    CACHE_TAGS.pages,
-    CACHE_TAGS.page('contact-us'),
-  );
+  cacheLife(CACHE_LIFETIMES.homepage);
+  cacheTag(CACHE_TAGS.homepage, CACHE_TAGS.articles);
 
-  let rawCategories: WpCategoryDto[] = [];
-  let rawAuthors: WpAuthorDto[] = [];
-  let rawTags: WpTagDto[] = [];
-  let contactPage: WpPageDto | null = null;
-  let breakingPosts: WpAuthorArticleDto[] = [];
-  let trendingPosts: WpAuthorArticleDto[] = [];
-  let latestPosts: WpAuthorArticleDto[] = [];
-
-  try {
-    const bootstrap = await wpPublicRequest<WpCatalogBootstrapResponse>('/gid/v1/catalog', {
-      caller: 'wpGetCatalogLookups',
-      purpose: 'Single-request catalog, authors, breaking/trending/latest feeds & settings',
-    });
-    if (bootstrap.data && Array.isArray(bootstrap.data.categories)) {
-      rawCategories = bootstrap.data.categories;
-      rawAuthors = Array.isArray(bootstrap.data.authors) ? bootstrap.data.authors : [];
-      rawTags = Array.isArray(bootstrap.data.tags) ? bootstrap.data.tags : [];
-      contactPage = bootstrap.data.contactPage ?? null;
-      breakingPosts = Array.isArray(bootstrap.data.breaking) ? bootstrap.data.breaking : [];
-      trendingPosts = Array.isArray(bootstrap.data.trending) ? bootstrap.data.trending : [];
-      latestPosts = Array.isArray(bootstrap.data.latest) ? bootstrap.data.latest : [];
-    }
-  } catch (err) {
-    const isRouteMissing =
-      err instanceof WordPressHttpError &&
-      (err.status === 404 || err.code === 'rest_no_route');
-    if (!isRouteMissing) {
-      throw err;
-    }
-
-    const catPages = await fetchAllTaxonomyPages<WpCategoryDto>(
-      '/wp/v2/categories',
-      CATEGORY_FIELDS,
-    );
-    const authPage = await wpPublicRequestPaginated<WpAuthorDto>('/wp/v2/authors', {
-      searchParams: { page: 1, per_page: 50, orderby: 'title', order: 'asc' },
-      fields: AUTHOR_FIELDS,
-      embed: ['wp:featuredmedia'],
-      caller: 'wpGetCatalogLookups:fallback',
-      purpose: 'Fallback author list fetch',
-    });
-    const tagPages = await fetchAllTaxonomyPages<WpTagDto>('/wp/v2/tags', TAG_FIELDS);
-    rawCategories = catPages;
-    rawAuthors = authPage.items;
-    rawTags = tagPages;
+  if (!isHomepageEndpointEnabled()) {
+    return null;
   }
 
+  const fb = getHomepageFallbackState();
+  if (Date.now() < fb.fallbackUntil) {
+    return null;
+  }
+
+  const boundedPerCat = Math.max(1, Math.min(12, Math.floor(perCategory)));
+
+  try {
+    return await executeStaleFirst<WpHomepageBootstrapResponse | null>({
+      key: 'homepage:bootstrap',
+      endpoint: '/gid/v1/homepage',
+      kind: 'homepage',
+      isEmptyAuthoritative: (val) => val === null,
+      fetchFresh: async (priority, extra) => {
+        try {
+          const res = await wpPublicRequest<unknown>('/gid/v1/homepage', {
+            searchParams: { per_category: boundedPerCat },
+            caller: 'wpGetHomepageBootstrap',
+            purpose: 'Single-request homepage featured/trending/latest & category feeds',
+            priority,
+            allowBackgroundWhenBusy: Boolean(extra?.allowBackgroundWhenBusy),
+          });
+          if (!isValidHomepagePayload(res.data)) {
+            throw new HomepageInvalidShapeError('Invalid /gid/v1/homepage payload shape');
+          }
+          return res.data;
+        } catch (err) {
+          const isRouteMissing =
+            err instanceof WordPressHttpError &&
+            (err.status === 404 || err.code === 'rest_no_route');
+          if (isRouteMissing || err instanceof HomepageInvalidShapeError) {
+            markHomepageFallback(
+              isRouteMissing
+                ? '/gid/v1/homepage returned 404 (old WP theme)'
+                : '/gid/v1/homepage returned malformed or invalid shape',
+              true,
+            );
+            return null;
+          }
+          throw err;
+        }
+      },
+    });
+  } catch (err) {
+    if (err instanceof WordPressServiceUnavailableError) {
+      markHomepageFallback(
+        '/gid/v1/homepage temporarily unavailable (429/5xx without homepage stale)',
+        false,
+      );
+      if (!getWpOriginAvailability().isDegraded || getStaleEntry('catalog')) {
+        return null;
+      }
+      // If origin is degraded globally AND no legacy stale exists, preserve controlled 503.
+      return null;
+    }
+    throw err;
+  }
+}
+
+function buildCatalogLookups(bundle: RawCatalogBundle): WpCatalogLookups {
   const { categories, categoryByWpId, categoryBySlug, subcategoryByWpId } =
-    mapWpCategoryTree(rawCategories);
+    mapWpCategoryTree(bundle.rawCategories);
 
   const fallbackCategory = categories[0] ?? {
     id: 'wp-cat-general',
@@ -186,14 +317,14 @@ export async function wpGetCatalogLookups(): Promise<WpCatalogLookups> {
     Author & { wpId: number; category: Category; articleCount: number }
   >();
 
-  for (const dto of rawAuthors) {
+  for (const dto of bundle.rawAuthors) {
     const mapped = mapWpAuthorDto(dto, categoryByWpId, fallbackCategory);
     authorByWpId.set(dto.id, mapped);
     authorBySlug.set(mapped.slug, mapped);
   }
 
   const tagByWpId = new Map<number, Tag>();
-  for (const t of rawTags) {
+  for (const t of bundle.rawTags) {
     tagByWpId.set(t.id, {
       id: `wp-tag-${t.id}`,
       slug: t.slug,
@@ -209,11 +340,121 @@ export async function wpGetCatalogLookups(): Promise<WpCatalogLookups> {
     authorByWpId,
     authorBySlug,
     tagByWpId,
-    contactPage,
-    breakingPosts,
-    trendingPosts,
-    latestPosts,
+    contactPage: bundle.contactPage,
+    breakingPosts: bundle.breakingPosts,
+    trendingPosts: bundle.trendingPosts,
+    latestPosts: bundle.latestPosts,
   };
+}
+
+export async function wpGetCatalogLookups(): Promise<WpCatalogLookups> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.categories);
+  cacheTag(
+    CACHE_TAGS.categories,
+    CACHE_TAGS.authors,
+    CACHE_TAGS.tags,
+    CACHE_TAGS.homepage,
+    CACHE_TAGS.articles,
+    CACHE_TAGS.pages,
+    CACHE_TAGS.page('contact-us'),
+  );
+
+  const bundle = await executeStaleFirst<RawCatalogBundle>({
+    key: 'catalog',
+    endpoint: '/gid/v1/catalog',
+    kind: 'catalog',
+    fetchFresh: async (priority, extra) => {
+      const allowBackgroundWhenBusy = Boolean(extra?.allowBackgroundWhenBusy);
+      let rawCategories: WpCategoryDto[] = [];
+      let rawAuthors: WpAuthorDto[] = [];
+      let rawTags: WpTagDto[] = [];
+      let contactPage: WpPageDto | null = null;
+      let breakingPosts: WpAuthorArticleDto[] = [];
+      let trendingPosts: WpAuthorArticleDto[] = [];
+      let latestPosts: WpAuthorArticleDto[] = [];
+      let slugs: string[] | undefined;
+
+      try {
+        const bootstrap = await wpPublicRequest<WpCatalogBootstrapResponse>(
+          '/gid/v1/catalog',
+          {
+            caller: 'wpGetCatalogLookups',
+            purpose: 'Single-request catalog, authors, breaking/trending/latest feeds & settings',
+            priority,
+            allowBackgroundWhenBusy,
+          },
+        );
+        if (bootstrap.data && Array.isArray(bootstrap.data.categories)) {
+          rawCategories = bootstrap.data.categories;
+          rawAuthors = Array.isArray(bootstrap.data.authors)
+            ? bootstrap.data.authors
+            : [];
+          rawTags = Array.isArray(bootstrap.data.tags) ? bootstrap.data.tags : [];
+          contactPage = bootstrap.data.contactPage ?? null;
+          breakingPosts = Array.isArray(bootstrap.data.breaking)
+            ? bootstrap.data.breaking
+            : [];
+          trendingPosts = Array.isArray(bootstrap.data.trending)
+            ? bootstrap.data.trending
+            : [];
+          latestPosts = Array.isArray(bootstrap.data.latest)
+            ? bootstrap.data.latest
+            : [];
+          if (Array.isArray(bootstrap.data.slugs)) {
+            slugs = bootstrap.data.slugs;
+            seedPublishedSlugIndex(bootstrap.data.slugs);
+          }
+        }
+      } catch (err) {
+        const isRouteMissing =
+          err instanceof WordPressHttpError &&
+          (err.status === 404 || err.code === 'rest_no_route');
+        if (!isRouteMissing) {
+          throw err;
+        }
+
+        const catPages = await fetchAllTaxonomyPages<WpCategoryDto>(
+          '/wp/v2/categories',
+          CATEGORY_FIELDS,
+          priority,
+        );
+        const authPage = await wpPublicRequestPaginated<WpAuthorDto>('/wp/v2/authors', {
+          searchParams: { page: 1, per_page: 50, orderby: 'title', order: 'asc' },
+          fields: AUTHOR_FIELDS,
+          embed: ['wp:featuredmedia'],
+          caller: 'wpGetCatalogLookups:fallback',
+          purpose: 'Fallback author list fetch',
+          priority,
+        });
+        const tagPages = await fetchAllTaxonomyPages<WpTagDto>(
+          '/wp/v2/tags',
+          TAG_FIELDS,
+          priority,
+        );
+        rawCategories = catPages;
+        rawAuthors = authPage.items;
+        rawTags = tagPages;
+      }
+
+      return {
+        rawCategories,
+        rawAuthors,
+        rawTags,
+        contactPage,
+        breakingPosts,
+        trendingPosts,
+        latestPosts,
+        ...(slugs ? { slugs } : {}),
+      };
+    },
+  });
+
+  if (Array.isArray(bundle.slugs) && bundle.slugs.length > 0) {
+    seedPublishedSlugIndex(bundle.slugs);
+  }
+
+  return buildCatalogLookups(bundle);
 }
 
 export async function wpGetCategories(): Promise<CategoryWithCount[]> {
@@ -280,15 +521,26 @@ export async function wpGetTags(): Promise<Array<Tag & { articleCount: number }>
   cacheLife(CACHE_LIFETIMES.tags);
   cacheTag(CACHE_TAGS.tags);
 
-  const rawTags = await fetchAllTaxonomyPages<WpTagDto>('/wp/v2/tags', TAG_FIELDS);
-  return rawTags
-    .filter((t) => t.count > 0)
-    .map((t) => ({
-      id: `wp-tag-${t.id}`,
-      slug: t.slug,
-      name: decodeHtmlEntities(t.name),
-      articleCount: t.count,
-    }));
+  return executeStaleFirst({
+    key: 'tags:all',
+    endpoint: '/wp/v2/tags',
+    kind: 'tags',
+    fetchFresh: async (priority) => {
+      const rawTags = await fetchAllTaxonomyPages<WpTagDto>(
+        '/wp/v2/tags',
+        TAG_FIELDS,
+        priority,
+      );
+      return rawTags
+        .filter((t) => t.count > 0)
+        .map((t) => ({
+          id: `wp-tag-${t.id}`,
+          slug: t.slug,
+          name: decodeHtmlEntities(t.name),
+          articleCount: t.count,
+        }));
+    },
+  });
 }
 
 export async function wpGetTagBySlug(
@@ -298,21 +550,32 @@ export async function wpGetTagBySlug(
   cacheLife(CACHE_LIFETIMES.tags);
   cacheTag(CACHE_TAGS.tags, CACHE_TAGS.tag(slug));
 
-  const { data } = await wpPublicRequest<WpTagDto[]>('/wp/v2/tags', {
-    searchParams: { slug, per_page: 1 },
-    fields: TAG_FIELDS,
-    caller: 'wpGetTagBySlug',
-    purpose: `Resolve tag metadata for "${slug}"`,
+  const normalizedSlug = slug.trim().toLowerCase();
+  return executeStaleFirst({
+    key: `tag:${normalizedSlug}`,
+    endpoint: '/wp/v2/tags',
+    kind: 'tag',
+    slug: normalizedSlug,
+    isEmptyAuthoritative: (value) => value === null,
+    fetchFresh: async (priority) => {
+      const { data } = await wpPublicRequest<WpTagDto[]>('/wp/v2/tags', {
+        searchParams: { slug, per_page: 1 },
+        fields: TAG_FIELDS,
+        caller: 'wpGetTagBySlug',
+        purpose: `Resolve tag metadata for "${slug}"`,
+        priority,
+      });
+      const tag = data[0];
+      if (!tag) return null;
+      return {
+        wpId: tag.id,
+        id: `wp-tag-${tag.id}`,
+        slug: tag.slug,
+        name: decodeHtmlEntities(tag.name),
+        articleCount: tag.count,
+      };
+    },
   });
-  const tag = data[0];
-  if (!tag) return null;
-  return {
-    wpId: tag.id,
-    id: `wp-tag-${tag.id}`,
-    slug: tag.slug,
-    name: decodeHtmlEntities(tag.name),
-    articleCount: tag.count,
-  };
 }
 
 function extractWpNumericId(prefixedId: string): number | null {
@@ -338,29 +601,47 @@ async function fetchPaginatedPostsCached(options: {
   }
   cacheTag(...options.tags);
 
-  const [lookups, pageRes] = await Promise.all([
-    wpGetCatalogLookups(),
-    wpPublicRequestPaginated<WpPostDto>('/wp/v2/posts', {
-      searchParams: {
-        page: options.page,
-        per_page: options.perPage,
-        categories: options.categoryWpId ?? undefined,
-        tags: options.tagWpId ?? undefined,
-        search: options.search || undefined,
-        orderby: 'date',
-        order: options.order,
-      },
-      fields: POST_SUMMARY_FIELDS,
-      embed: ['wp:featuredmedia', 'wp:term', 'acf:post'],
-      caller: 'fetchPaginatedPostsCached',
-      purpose: `Paginated posts query page=${options.page} cat=${options.categoryWpId ?? 'all'} tag=${options.tagWpId ?? 'all'}`,
-    }),
-  ]);
+  const key = `posts-list:${JSON.stringify([
+    options.page,
+    options.perPage,
+    options.categoryWpId,
+    options.tagWpId,
+    options.search,
+    options.order,
+  ])}`;
 
-  return {
-    items: pageRes.items.map((p) => mapWpPostToSummary(p, lookups)),
-    pagination: pageRes.pagination,
-  };
+  return executeStaleFirst({
+    key,
+    endpoint: '/wp/v2/posts',
+    kind: 'posts-list',
+    fetchFresh: async (priority, extra) => {
+      const [lookups, pageRes] = await Promise.all([
+        wpGetCatalogLookups(),
+        wpPublicRequestPaginated<WpPostDto>('/wp/v2/posts', {
+          searchParams: {
+            page: options.page,
+            per_page: options.perPage,
+            categories: options.categoryWpId ?? undefined,
+            tags: options.tagWpId ?? undefined,
+            search: options.search || undefined,
+            orderby: 'date',
+            order: options.order,
+          },
+          fields: POST_SUMMARY_FIELDS,
+          embed: ['wp:featuredmedia', 'wp:term', 'acf:post'],
+          caller: 'fetchPaginatedPostsCached',
+          purpose: `Paginated posts query page=${options.page} cat=${options.categoryWpId ?? 'all'} tag=${options.tagWpId ?? 'all'}`,
+          priority,
+          allowBackgroundWhenBusy: Boolean(extra?.allowBackgroundWhenBusy),
+        }),
+      ]);
+
+      return {
+        items: pageRes.items.map((p) => mapWpPostToSummary(p, lookups)),
+        pagination: pageRes.pagination,
+      };
+    },
+  });
 }
 
 export async function wpGetPaginatedArticles(input?: {
@@ -410,6 +691,36 @@ export async function wpGetPaginatedArticlesByCategory(input: {
         nextPage: null,
       },
     };
+  }
+
+  // Phase 3: serve page 1 newest category slices directly from /gid/v1/homepage when active
+  if (page === 1 && perPage <= DEFAULT_PAGE_SIZE && order === 'desc') {
+    const homepage = await wpGetHomepageBootstrap(DEFAULT_PAGE_SIZE);
+    const homepageList = homepage?.byCategory?.[input.categorySlug];
+    if (homepage && Array.isArray(homepageList)) {
+      const lookups = await wpGetCatalogLookups();
+      const mapped = homepageList
+        .slice(0, perPage)
+        .map((p) => mapWpPostToSummary(p, lookups));
+      const total =
+        typeof homepage.categoryTotals?.[input.categorySlug] === 'number'
+          ? homepage.categoryTotals[input.categorySlug]
+          : Math.max(category.articleCount, mapped.length);
+      const totalPages = total > 0 ? Math.ceil(total / perPage) : 0;
+      return {
+        items: mapped,
+        pagination: {
+          page: 1,
+          perPage,
+          total,
+          totalPages,
+          hasPreviousPage: false,
+          hasNextPage: totalPages > 1,
+          previousPage: null,
+          nextPage: totalPages > 1 ? 2 : null,
+        },
+      };
+    }
   }
 
   return fetchPaginatedPostsCached({
@@ -516,22 +827,32 @@ async function fetchAuthorArticlesCached(
   cacheLife(CACHE_LIFETIMES.authors);
   cacheTag(CACHE_TAGS.articles, CACHE_TAGS.author(authorSlug));
 
-  const [lookups, pageRes] = await Promise.all([
-    wpGetCatalogLookups(),
-    wpPublicRequestPaginated<WpAuthorArticleDto>(
-      `/gid/v1/authors/${encodeURIComponent(authorSlug)}/articles`,
-      {
-        searchParams: { page, per_page: perPage, order },
-        caller: 'fetchAuthorArticlesCached',
-        purpose: `Paginated published articles for author "${authorSlug}" page ${page}`,
-      },
-    ),
-  ]);
+  const normalizedSlug = authorSlug.trim().toLowerCase();
+  const key = `author-posts:${normalizedSlug}:${page}:${perPage}:${order}`;
+  const endpoint = `/gid/v1/authors/${encodeURIComponent(authorSlug)}/articles`;
 
-  return {
-    items: pageRes.items.map((p) => mapWpPostToSummary(p, lookups)),
-    pagination: pageRes.pagination,
-  };
+  return executeStaleFirst({
+    key,
+    endpoint,
+    kind: 'author-posts',
+    fetchFresh: async (priority, extra) => {
+      const [lookups, pageRes] = await Promise.all([
+        wpGetCatalogLookups(),
+        wpPublicRequestPaginated<WpAuthorArticleDto>(endpoint, {
+          searchParams: { page, per_page: perPage, order },
+          caller: 'fetchAuthorArticlesCached',
+          purpose: `Paginated published articles for author "${authorSlug}" page ${page}`,
+          priority,
+          allowBackgroundWhenBusy: Boolean(extra?.allowBackgroundWhenBusy),
+        }),
+      ]);
+
+      return {
+        items: pageRes.items.map((p) => mapWpPostToSummary(p, lookups)),
+        pagination: pageRes.pagination,
+      };
+    },
+  });
 }
 
 export async function wpGetPaginatedAuthorArticles(input: {
@@ -642,23 +963,52 @@ async function wpGetFlaggedPoolCached(
     return lookups.trendingPosts.map((p) => mapWpPostToSummary(p, lookups));
   }
 
-  const flaggedRes = await wpPublicRequest<WpAuthorArticleDto[]>('/gid/v1/posts/flagged', {
-    searchParams: { flag, per_page: 6 },
-    caller: 'wpGetFlaggedPoolCached',
-    purpose: `Fetch flagged posts (${flag})`,
+  const homepage = await wpGetHomepageBootstrap(DEFAULT_PAGE_SIZE);
+  if (homepage) {
+    const slotList =
+      flag === 'is_featured'
+        ? homepage.featured
+        : flag === 'is_breaking'
+          ? homepage.breaking
+          : flag === 'is_trending'
+            ? homepage.trending
+            : homepage.editorsPick;
+    if (Array.isArray(slotList) && slotList.length > 0) {
+      return slotList.map((p) => mapWpPostToSummary(p, lookups));
+    }
+  }
+
+  return executeStaleFirst({
+    key: `flagged:${flag}`,
+    endpoint: '/gid/v1/posts/flagged',
+    kind: 'flagged',
+    fetchFresh: async (priority) => {
+      const freshLookups = await wpGetCatalogLookups();
+      const flaggedRes = await wpPublicRequest<WpAuthorArticleDto[]>(
+        '/gid/v1/posts/flagged',
+        {
+          searchParams: { flag, per_page: 6 },
+          caller: 'wpGetFlaggedPoolCached',
+          purpose: `Fetch flagged posts (${flag})`,
+          priority,
+        },
+      );
+
+      const items = Array.isArray(flaggedRes.data) ? flaggedRes.data : [];
+      if (items.length > 0) {
+        return items.map((p) => mapWpPostToSummary(p, freshLookups));
+      }
+
+      if (freshLookups.latestPosts.length > 0) {
+        return freshLookups.latestPosts
+          .slice(0, 6)
+          .map((p) => mapWpPostToSummary(p, freshLookups));
+      }
+
+      const fallback = await wpGetPaginatedArticles({ page: 1, perPage: 24 });
+      return fallback.items;
+    },
   });
-
-  const items = Array.isArray(flaggedRes.data) ? flaggedRes.data : [];
-  if (items.length > 0) {
-    return items.map((p) => mapWpPostToSummary(p, lookups));
-  }
-
-  if (lookups.latestPosts.length > 0) {
-    return lookups.latestPosts.slice(0, 6).map((p) => mapWpPostToSummary(p, lookups));
-  }
-
-  const fallback = await wpGetPaginatedArticles({ page: 1, perPage: 24 });
-  return fallback.items;
 }
 
 export async function wpGetFlaggedArticles(
@@ -680,8 +1030,68 @@ export async function wpGetBootstrapLatestArticles(limit = 24): Promise<ArticleS
   if (lookups.latestPosts.length >= boundedLimit) {
     return lookups.latestPosts.slice(0, boundedLimit).map((p) => mapWpPostToSummary(p, lookups));
   }
+
+  const homepage = await wpGetHomepageBootstrap(DEFAULT_PAGE_SIZE);
+  if (homepage && Array.isArray(homepage.latest) && homepage.latest.length >= boundedLimit) {
+    return homepage.latest.slice(0, boundedLimit).map((p) => mapWpPostToSummary(p, lookups));
+  }
+
   const fallback = await wpGetPaginatedArticles({ page: 1, perPage: Math.max(24, boundedLimit) });
   return fallback.items.slice(0, boundedLimit);
+}
+
+/**
+ * Assemble up to `limit` (default 30) unique-category, unique-image published teaser cards
+ * directly from already-cached `/gid/v1/homepage` and `/gid/v1/catalog` data (zero extra WP calls).
+ */
+export async function wpGetHomepageCategoryTeasers(
+  limit = DEFAULT_HOMEPAGE_TEASER_LIMIT,
+): Promise<HomepageTeaserSelectionResult> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.homepage);
+  cacheTag(CACHE_TAGS.homepage, CACHE_TAGS.articles);
+
+  const [lookups, homepage] = await Promise.all([
+    wpGetCatalogLookups(),
+    wpGetHomepageBootstrap(DEFAULT_PAGE_SIZE),
+  ]);
+
+  const pooledDtos: WpAuthorArticleDto[] = [];
+  if (homepage) {
+    if (homepage.byCategory) {
+      for (const list of Object.values(homepage.byCategory)) {
+        if (Array.isArray(list)) pooledDtos.push(...list);
+      }
+    }
+    if (homepage.bySubcategory) {
+      for (const list of Object.values(homepage.bySubcategory)) {
+        if (Array.isArray(list)) pooledDtos.push(...list);
+      }
+    }
+    if (Array.isArray(homepage.latest)) pooledDtos.push(...homepage.latest);
+    if (Array.isArray(homepage.featured)) pooledDtos.push(...homepage.featured);
+    if (Array.isArray(homepage.breaking)) pooledDtos.push(...homepage.breaking);
+    if (Array.isArray(homepage.trending)) pooledDtos.push(...homepage.trending);
+    if (Array.isArray(homepage.editorsPick)) pooledDtos.push(...homepage.editorsPick);
+  }
+
+  pooledDtos.push(...lookups.latestPosts);
+  pooledDtos.push(...lookups.breakingPosts);
+  pooledDtos.push(...lookups.trendingPosts);
+
+  const mappedPool: ArticleSummary[] = pooledDtos.map((dto) => mapWpPostToSummary(dto, lookups));
+
+  // If homepage bootstrap endpoint was disabled/404 and catalog only had <=24 items, enrich once from /wp/v2/posts.
+  if (!homepage && mappedPool.length < limit) {
+    try {
+      const paginated = await wpGetPaginatedArticles({ page: 1, perPage: Math.min(50, Math.max(30, limit)) });
+      mappedPool.push(...paginated.items);
+    } catch {
+      // Keep available pool if enrichment fails under origin pressure.
+    }
+  }
+
+  return selectHomepageCategoryTeasers(mappedPool, limit);
 }
 
 export async function wpGetArticleBySlug(slug: string): Promise<ArticleDetail | null> {
@@ -689,44 +1099,65 @@ export async function wpGetArticleBySlug(slug: string): Promise<ArticleDetail | 
   cacheLife(CACHE_LIFETIMES.articles);
   cacheTag(CACHE_TAGS.article(slug));
 
-  const [lookups, postRes] = await Promise.all([
-    wpGetCatalogLookups(),
-    wpPublicRequest<WpPostDto[]>('/wp/v2/posts', {
-      searchParams: { slug, per_page: 1 },
-      fields: POST_DETAIL_FIELDS,
-      embed: ['wp:featuredmedia', 'wp:term', 'acf:post'],
-      caller: 'wpGetArticleBySlug',
-      purpose: `Fetch full article detail for "${slug}"`,
-    }),
-  ]);
+  const normalizedSlug = slug.trim().toLowerCase();
+  const detail = await executeStaleFirst<ArticleDetail | null>({
+    key: `article:${normalizedSlug}`,
+    endpoint: '/wp/v2/posts',
+    kind: 'article',
+    slug: normalizedSlug,
+    isEmptyAuthoritative: (value) => value === null,
+    fetchFresh: async (priority, extra) => {
+      const [lookups, postRes] = await Promise.all([
+        wpGetCatalogLookups(),
+        wpPublicRequest<WpPostDto[]>('/wp/v2/posts', {
+          searchParams: { slug, per_page: 1 },
+          fields: POST_DETAIL_FIELDS,
+          embed: ['wp:featuredmedia', 'wp:term', 'acf:post'],
+          caller: 'wpGetArticleBySlug',
+          purpose: `Fetch full article detail for "${slug}"`,
+          priority,
+          allowBackgroundWhenBusy: Boolean(extra?.allowBackgroundWhenBusy),
+        }),
+      ]);
 
-  const wpPost = postRes.data?.[0];
-  if (!wpPost || wpPost.slug !== slug) {
-    return null;
-  }
-
-  cacheTag(CACHE_TAGS.articleId(wpPost.id));
-
-  let seo: ArticleSeoMetadata | undefined;
-  const baseUrl = getWordPressBaseUrl();
-  const targetUrl = wpPost.link || (baseUrl ? `${baseUrl}/${wpPost.slug}/` : '');
-  if (targetUrl) {
-    try {
-      const rm = await wpPublicRequest<WpRankMathHeadResponse>('/rankmath/v1/getHead', {
-        searchParams: { url: targetUrl },
-        timeoutMs: 6_000,
-        caller: 'wpGetArticleBySlug:rankmath',
-        purpose: `Fetch Rank Math head metadata for "${slug}"`,
-      });
-      if (rm.data?.success && rm.data.head) {
-        seo = extractRankMathSeoFromHead(rm.data.head);
+      const wpPost = postRes.data?.[0];
+      if (!wpPost || wpPost.slug !== slug) {
+        purgeArticleFromStaleStore(normalizedSlug);
+        return null;
       }
-    } catch {
-      // Fall back gracefully to WordPress title & excerpt when Rank Math head is unreachable.
+
+      let seo: ArticleSeoMetadata | undefined;
+      const baseUrl = getWordPressBaseUrl();
+      const targetUrl = wpPost.link || (baseUrl ? `${baseUrl}/${wpPost.slug}/` : '');
+      if (targetUrl) {
+        try {
+          const rm = await wpPublicRequest<WpRankMathHeadResponse>('/rankmath/v1/getHead', {
+            searchParams: { url: targetUrl },
+            timeoutMs: 6_000,
+            caller: 'wpGetArticleBySlug:rankmath',
+            purpose: `Fetch Rank Math head metadata for "${slug}"`,
+            priority,
+          });
+          if (rm.data?.success && rm.data.head) {
+            seo = extractRankMathSeoFromHead(rm.data.head);
+          }
+        } catch {
+          // Fall back gracefully to WordPress title & excerpt when Rank Math head is unreachable.
+        }
+      }
+
+      return mapWpPostToDetail(wpPost, lookups, seo);
+    },
+  });
+
+  if (detail) {
+    const wpId = extractWpNumericId(detail.id);
+    if (wpId) {
+      cacheTag(CACHE_TAGS.articleId(wpId));
     }
   }
 
-  return mapWpPostToDetail(wpPost, lookups, seo);
+  return detail;
 }
 
 export async function wpGetRelatedArticlesForArticle(
@@ -743,53 +1174,93 @@ export async function wpGetRelatedArticlesForArticle(
   );
 
   const boundedLimit = boundPageSize(limit, 4);
-  const categoryRes = await wpGetPaginatedArticlesByCategory({
-    categorySlug: article.category.slug,
-    page: 1,
-    perPage: 12,
-  });
+  const normalizedSlug = article.slug.trim().toLowerCase();
 
-  const currentTags = new Set(article.tags.map((t) => t.slug));
-  const scored = categoryRes.items
-    .filter((candidate) => candidate.slug !== article.slug)
-    .map((candidate) => {
-      let score = 0;
-      if (candidate.subcategory.slug === article.subcategory.slug) score += 5;
-      if (candidate.category.slug === article.category.slug) score += 3;
-      for (const t of candidate.tags) {
-        if (currentTags.has(t.slug)) score += 2;
+  return executeStaleFirst({
+    key: `related:${normalizedSlug}:${boundedLimit}`,
+    endpoint: '/wp/v2/posts',
+    kind: 'related',
+    slug: normalizedSlug,
+    allowBackgroundRefresh: false,
+    fetchFresh: async () => {
+      // Reuse already-warm homepage bundle or catalog latest pool before making extra WP calls
+      const lookups = await wpGetCatalogLookups();
+      const warmHomepage = getStaleEntry<WpHomepageBootstrapResponse>('homepage:bootstrap')?.value;
+      const warmCategoryPool = warmHomepage?.byCategory?.[article.category.slug];
+
+      let candidatePool: ArticleSummary[];
+      if (Array.isArray(warmCategoryPool) && warmCategoryPool.length > 0) {
+        candidatePool = warmCategoryPool.map((p) => mapWpPostToSummary(p, lookups));
+      } else if (lookups.latestPosts.length > 0) {
+        candidatePool = lookups.latestPosts.map((p) => mapWpPostToSummary(p, lookups));
+      } else {
+        const categoryRes = await wpGetPaginatedArticlesByCategory({
+          categorySlug: article.category.slug,
+          page: 1,
+          perPage: 12,
+        });
+        candidatePool = categoryRes.items;
       }
-      return { candidate, score };
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, boundedLimit)
-    .map((entry) => entry.candidate);
 
-  if (scored.length >= boundedLimit) {
-    return scored;
-  }
+      const currentTags = new Set(article.tags.map((t) => t.slug));
+      const scored = candidatePool
+        .filter((candidate) => candidate.slug !== article.slug)
+        .map((candidate) => {
+          let score = 0;
+          if (candidate.subcategory.slug === article.subcategory.slug) score += 5;
+          if (candidate.category.slug === article.category.slug) score += 3;
+          for (const t of candidate.tags) {
+            if (currentTags.has(t.slug)) score += 2;
+          }
+          return { candidate, score };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, boundedLimit)
+        .map((entry) => entry.candidate);
 
-  const latest = await wpGetPaginatedArticles({ page: 1, perPage: boundedLimit + 2 });
-  const seen = new Set([article.slug, ...scored.map((a) => a.slug)]);
-  for (const item of latest.items) {
-    if (!seen.has(item.slug)) {
-      scored.push(item);
-      seen.add(item.slug);
-      if (scored.length >= boundedLimit) break;
-    }
-  }
-  return scored;
+      if (scored.length >= boundedLimit) {
+        return scored;
+      }
+
+      if (lookups.latestPosts.length > 0) {
+        const seen = new Set([article.slug, ...scored.map((a) => a.slug)]);
+        for (const raw of lookups.latestPosts) {
+          const item = mapWpPostToSummary(raw, lookups);
+          if (!seen.has(item.slug)) {
+            scored.push(item);
+            seen.add(item.slug);
+            if (scored.length >= boundedLimit) break;
+          }
+        }
+        return scored;
+      }
+
+      const latest = await wpGetPaginatedArticles({
+        page: 1,
+        perPage: boundedLimit + 2,
+      });
+      const seen = new Set([article.slug, ...scored.map((a) => a.slug)]);
+      for (const item of latest.items) {
+        if (!seen.has(item.slug)) {
+          scored.push(item);
+          seen.add(item.slug);
+          if (scored.length >= boundedLimit) break;
+        }
+      }
+      return scored;
+    },
+  });
 }
 
 export async function wpGetAdjacentArticlesForArticle(
   article: ArticleSummary,
 ): Promise<{ previous: ArticleSummary | null; next: ArticleSummary | null }> {
-  const recent = await wpGetPaginatedArticles({ page: 1, perPage: 24 });
-  const idx = recent.items.findIndex((a) => a.slug === article.slug);
+  const recent = await wpGetBootstrapLatestArticles(24);
+  const idx = recent.findIndex((a) => a.slug === article.slug);
   if (idx === -1) return { previous: null, next: null };
   return {
-    previous: idx < recent.items.length - 1 ? recent.items[idx + 1] : null,
-    next: idx > 0 ? recent.items[idx - 1] : null,
+    previous: idx < recent.length - 1 ? recent[idx + 1] : null,
+    next: idx > 0 ? recent[idx - 1] : null,
   };
 }
 
@@ -802,45 +1273,56 @@ export async function wpGetPageBySlug(slug: string): Promise<WpStaticPageResolve
   cacheLife(CACHE_LIFETIMES.pages);
   cacheTag(CACHE_TAGS.pages, CACHE_TAGS.page(slug));
 
-  let wpPage: WpPageDto | null = null;
-  if (slug === 'contact-us') {
-    const lookups = await wpGetCatalogLookups();
-    wpPage = lookups.contactPage;
-  }
+  const normalizedSlug = slug.trim().toLowerCase();
+  return executeStaleFirst({
+    key: `page:${normalizedSlug}`,
+    endpoint: '/wp/v2/pages',
+    kind: 'page',
+    slug: normalizedSlug,
+    isEmptyAuthoritative: (value) => value === null,
+    fetchFresh: async (priority) => {
+      let wpPage: WpPageDto | null = null;
+      if (slug === 'contact-us') {
+        const lookups = await wpGetCatalogLookups();
+        wpPage = lookups.contactPage;
+      }
 
-  if (!wpPage) {
-    const { data } = await wpPublicRequest<WpPageDto[]>('/wp/v2/pages', {
-      searchParams: { slug, per_page: 1 },
-      fields: PAGE_FIELDS,
-      embed: ['wp:featuredmedia'],
-    });
-    wpPage = data?.[0] ?? null;
-  }
+      if (!wpPage) {
+        const { data } = await wpPublicRequest<WpPageDto[]>('/wp/v2/pages', {
+          searchParams: { slug, per_page: 1 },
+          fields: PAGE_FIELDS,
+          embed: ['wp:featuredmedia'],
+          priority,
+        });
+        wpPage = data?.[0] ?? null;
+      }
 
-  if (!wpPage || wpPage.slug !== slug) {
-    return null;
-  }
+      if (!wpPage || wpPage.slug !== slug) {
+        return null;
+      }
 
-  const title = decodeHtmlEntities(wpPage.title?.rendered ?? slug);
-  const content = parseWordPressHtmlToBlocks(wpPage.content?.rendered ?? '');
-  const firstParagraph = content.find((b) => b.type === 'paragraph');
-  const seoDescription =
-    firstParagraph && firstParagraph.type === 'paragraph'
-      ? stripHtmlToText(firstParagraph.text).slice(0, 160)
-      : title;
+      const title = decodeHtmlEntities(wpPage.title?.rendered ?? slug);
+      const content = parseWordPressHtmlToBlocks(wpPage.content?.rendered ?? '');
+      const firstParagraph = content.find((b) => b.type === 'paragraph');
+      const seoDescription =
+        firstParagraph && firstParagraph.type === 'paragraph'
+          ? stripHtmlToText(firstParagraph.text).slice(0, 160)
+          : title;
 
-  return {
-    slug: wpPage.slug,
-    title,
-    seoTitle: title,
-    seoDescription,
-    lastUpdated: (wpPage.modified_gmt || wpPage.modified || '').slice(0, 10) || undefined,
-    content,
-    acf:
-      wpPage.acf && typeof wpPage.acf === 'object'
-        ? (wpPage.acf as Record<string, unknown>)
-        : undefined,
-  };
+      return {
+        slug: wpPage.slug,
+        title,
+        seoTitle: title,
+        seoDescription,
+        lastUpdated: (wpPage.modified_gmt || wpPage.modified || '').slice(0, 10) || undefined,
+        content,
+        acf:
+          wpPage.acf && typeof wpPage.acf === 'object'
+            ? (wpPage.acf as Record<string, unknown>)
+            : undefined,
+      };
+    },
+  });
 }
 
 export async function wpGetArticleSitemapEntries(): Promise<
@@ -850,30 +1332,37 @@ export async function wpGetArticleSitemapEntries(): Promise<
   cacheLife(CACHE_LIFETIMES.articles);
   cacheTag(CACHE_TAGS.articles, CACHE_TAGS.sitemap);
 
-  const first = await wpPublicRequestPaginated<Pick<WpPostDto, 'slug' | 'date_gmt' | 'modified_gmt'>>(
-    '/wp/v2/posts',
-    {
-      searchParams: { page: 1, per_page: 50, orderby: 'date', order: 'desc' },
-      fields: ['slug', 'date_gmt', 'modified_gmt'],
-    },
-  );
-
-  const all = [...first.items];
-  const totalPages = Math.min(first.pagination.totalPages || 1, 20);
-  for (let page = 2; page <= totalPages; page++) {
-    const res = await wpPublicRequestPaginated<Pick<WpPostDto, 'slug' | 'date_gmt' | 'modified_gmt'>>(
-      '/wp/v2/posts',
-      {
-        searchParams: { page, per_page: 50, orderby: 'date', order: 'desc' },
+  return executeStaleFirst({
+    key: 'sitemap:entries',
+    endpoint: '/wp/v2/posts',
+    kind: 'sitemap',
+    fetchFresh: async (priority) => {
+      const first = await wpPublicRequestPaginated<
+        Pick<WpPostDto, 'slug' | 'date_gmt' | 'modified_gmt'>
+      >('/wp/v2/posts', {
+        searchParams: { page: 1, per_page: 50, orderby: 'date', order: 'desc' },
         fields: ['slug', 'date_gmt', 'modified_gmt'],
-      },
-    );
-    all.push(...res.items);
-  }
+        priority,
+      });
 
-  return all.map((p) => ({
-    slug: p.slug,
-    publishedAt: p.date_gmt ? `${p.date_gmt}Z` : '2026-11-28T00:00:00Z',
-    ...(p.modified_gmt ? { updatedAt: `${p.modified_gmt}Z` } : {}),
-  }));
+      const all = [...first.items];
+      const totalPages = Math.min(first.pagination.totalPages || 1, 20);
+      for (let page = 2; page <= totalPages; page++) {
+        const res = await wpPublicRequestPaginated<
+          Pick<WpPostDto, 'slug' | 'date_gmt' | 'modified_gmt'>
+        >('/wp/v2/posts', {
+          searchParams: { page, per_page: 50, orderby: 'date', order: 'desc' },
+          fields: ['slug', 'date_gmt', 'modified_gmt'],
+          priority,
+        });
+        all.push(...res.items);
+      }
+
+      return all.map((p) => ({
+        slug: p.slug,
+        publishedAt: p.date_gmt ? `${p.date_gmt}Z` : '2026-11-28T00:00:00Z',
+        ...(p.modified_gmt ? { updatedAt: `${p.modified_gmt}Z` } : {}),
+      }));
+    },
+  });
 }

@@ -5,11 +5,15 @@
   "scripts": {
     "dev": "next dev",
     "validate:content": "node tests/validate-content.mjs",
-    "prebuild": "node tests/validate-content.mjs",
+    "prebuild": "node scripts/prebuild.mjs",
     "build": "next build --webpack",
     "postbuild": "node scripts/format-html.mjs",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node tests/run-all.mjs",
+    "test:unit": "node --conditions=react-server --import ./tests/ts-loader.mjs --test tests/unit/*.test.mjs",
+    "test:integration": "node --conditions=react-server --import ./tests/ts-loader.mjs --test tests/integration/*.test.mjs",
+    "test:load-mock": "node --conditions=react-server --import ./tests/ts-loader.mjs --test tests/load-mock/*.test.mjs"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",

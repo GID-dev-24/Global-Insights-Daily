@@ -5,7 +5,9 @@ import path from 'node:path';
 import { NextResponse, type NextRequest } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { CACHE_TAGS } from '@/lib/wordpress/cache';
+import { armWebhookCacheBust } from '@/lib/wordpress/client';
 import { invalidatePublishedSlugIndex } from '@/lib/wordpress/slug-index';
+import { purgeArticleFromStaleStore } from '@/lib/wordpress/stale-store';
 import type { RevalidateEventName, RevalidateWebhookPayload } from '@/lib/wordpress/types';
 
 const ALLOWED_EVENTS = new Set<RevalidateEventName>([
@@ -353,7 +355,48 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const tagsToRevalidate = collectInvalidatedTags(payload as RevalidateWebhookPayload);
   if (payload.event.startsWith('post.')) {
-    invalidatePublishedSlugIndex();
+    const isRemoval =
+      payload.event === 'post.unpublished' || payload.event === 'post.deleted';
+    const currentSlug =
+      typeof payload.slug === 'string' && SLUG_RE.test(payload.slug)
+        ? payload.slug
+        : null;
+    const oldSlug =
+      typeof payload.previousSlug === 'string' && SLUG_RE.test(payload.previousSlug)
+        ? payload.previousSlug
+        : null;
+
+    invalidatePublishedSlugIndex(
+      isRemoval ? { removeSlug: currentSlug ?? oldSlug } : undefined
+    );
+
+    if (isRemoval) {
+      purgeArticleFromStaleStore(currentSlug, payload.objectId);
+      if (oldSlug && oldSlug !== currentSlug) {
+        purgeArticleFromStaleStore(oldSlug, payload.objectId);
+      }
+    } else if (oldSlug && oldSlug !== currentSlug) {
+      purgeArticleFromStaleStore(oldSlug, payload.objectId);
+    }
+
+    armWebhookCacheBust({
+      scopes: [
+        'homepage',
+        'catalog',
+        'slugs',
+        'posts',
+        'authors',
+        'tags',
+        ...(currentSlug ? [`post:${currentSlug}`] : []),
+        ...(oldSlug ? [`post:${oldSlug}`] : []),
+      ],
+    });
+  } else if (payload.event === 'category.updated') {
+    armWebhookCacheBust({ scopes: ['homepage', 'catalog', 'posts'] });
+  } else if (payload.event === 'author.updated') {
+    armWebhookCacheBust({ scopes: ['catalog', 'authors', 'homepage', 'posts'] });
+  } else if (payload.event === 'page.updated') {
+    armWebhookCacheBust({ scopes: ['catalog', 'pages'] });
   }
   for (const tag of tagsToRevalidate) {
     // Immediate server cache expiration so the very next request renders fresh WordPress data.

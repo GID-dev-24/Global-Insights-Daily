@@ -6,55 +6,640 @@ import {
   DEFAULT_PAGE_SIZE,
 } from '@/lib/wordpress/cache';
 import {
+  RateLimitedError,
+  WordPressCircuitOpenError,
   WordPressConfigError,
   WordPressHttpError,
+  WordPressQueueTimeoutError,
+  WordPressServiceUnavailableError,
   WordPressTimeoutError,
   type PaginatedResult,
   type PaginationMeta,
 } from '@/lib/wordpress/types';
 
-const DEFAULT_TIMEOUT_MS = 12_000;
-const MAX_CONCURRENT_WP_REQUESTS = 4;
-const MAX_GET_RETRIES = 2;
-const RETRYABLE_HTTP_STATUSES = new Set([429, 500, 502, 503, 504]);
+export type WpRequestPriority = 'visitor' | 'background';
 
+/**
+ * Single-Node-Process Architecture Note:
+ * All WordPress client protections in this module (in-flight GET dedupe,
+ * concurrency semaphore, WP_MAX_RPS smooth pacer, global per-origin cooldownUntil,
+ * and circuit breaker state) live in-memory inside ONE Node.js process
+ * matching the current single-instance Hostinger deployment.
+ * Multi-instance/serverless deployments would require shared external coordination.
+ */
+
+const DEFAULT_TIMEOUT_MS = 12_000;
+const MAX_GET_RETRIES = 2;
+const RETRY_BASE_DELAYS_MS = [1_000, 4_000] as const;
+const RETRYABLE_HTTP_STATUSES = new Set([500, 502, 503, 504]);
+
+const DEFAULT_MAX_CONCURRENT = 3;
+const DEFAULT_MAX_RPS = 4;
+/**
+ * Default bucket capacity is 1: enforces >= 1000 / WP_MAX_RPS ms between request STARTS
+ * with zero uncontrolled initial burst (so no 1s window exceeds WP_MAX_RPS, even at t=0).
+ * Explicitly setting WP_BUCKET_CAPACITY > 1 (bounded 1..10) permits up to that many
+ * idle-accumulated burst dispatches before pacing at 1000 / WP_MAX_RPS ms.
+ */
+const DEFAULT_BUCKET_CAPACITY = 1;
+const MAX_BUCKET_CAPACITY = 10;
+const DEFAULT_MAX_QUEUE_WAIT_MS = 4_000;
+const DEFAULT_COOLDOWN_MS = 10_000;
+const DEFAULT_COOLDOWN_MAX_MS = 60_000;
+const DEFAULT_CIRCUIT_FAILURE_THRESHOLD = 5;
+const DEFAULT_CIRCUIT_OPEN_MS = 30_000;
+
+export type CircuitBreakerState = 'CLOSED' | 'OPEN' | 'HALF_OPEN';
+
+interface ClientConfig {
+  maxConcurrent: number;
+  maxRps: number;
+  bucketCapacity: number;
+  maxQueueWaitMs: number;
+  cooldownDefaultMs: number;
+  cooldownMaxMs: number;
+  circuitFailureThreshold: number;
+  circuitOpenMs: number;
+  retryBaseDelaysMs: readonly number[];
+}
+
+function readIntEnv(name: string, fallback: number, min: number, max: number): number {
+  const raw = process.env[name];
+  if (!raw || !raw.trim()) return fallback;
+  const parsed = Number.parseInt(raw.trim(), 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.max(min, Math.min(max, parsed));
+}
+
+function readFloatEnv(name: string, fallback: number, min: number, max: number): number {
+  const raw = process.env[name];
+  if (!raw || !raw.trim()) return fallback;
+  const parsed = Number.parseFloat(raw.trim());
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.max(min, Math.min(max, parsed));
+}
+
+function getClientConfig(): ClientConfig {
+  if (testOverrides.config) {
+    return testOverrides.config;
+  }
+  const cooldownDefaultMs = readIntEnv('WP_COOLDOWN_DEFAULT_MS', DEFAULT_COOLDOWN_MS, 1_000, 60_000);
+  const cooldownMaxMs = Math.max(
+    cooldownDefaultMs,
+    readIntEnv('WP_COOLDOWN_MAX_MS', DEFAULT_COOLDOWN_MAX_MS, 1_000, 300_000),
+  );
+  return {
+    maxConcurrent: readIntEnv('WP_MAX_CONCURRENT', DEFAULT_MAX_CONCURRENT, 1, 20),
+    maxRps: readFloatEnv('WP_MAX_RPS', DEFAULT_MAX_RPS, 0.5, 50),
+    bucketCapacity: readIntEnv('WP_BUCKET_CAPACITY', DEFAULT_BUCKET_CAPACITY, 1, MAX_BUCKET_CAPACITY),
+    maxQueueWaitMs: readIntEnv('WP_MAX_QUEUE_WAIT_MS', DEFAULT_MAX_QUEUE_WAIT_MS, 50, 30_000),
+    cooldownDefaultMs,
+    cooldownMaxMs,
+    circuitFailureThreshold: readIntEnv(
+      'WP_CIRCUIT_FAILURE_THRESHOLD',
+      DEFAULT_CIRCUIT_FAILURE_THRESHOLD,
+      1,
+      50,
+    ),
+    circuitOpenMs: readIntEnv('WP_CIRCUIT_OPEN_MS', DEFAULT_CIRCUIT_OPEN_MS, 500, 300_000),
+    retryBaseDelaysMs: RETRY_BASE_DELAYS_MS,
+  };
+}
+
+interface TestOverrides {
+  config?: ClientConfig;
+  nowMs?: () => number;
+  randomFn?: () => number;
+  sleepFn?: (ms: number) => Promise<void>;
+  fetchFn?: typeof fetch;
+  onRateLimitLog?: (payload: WpRateLimitLogEntry) => void;
+}
+
+const testOverrides: TestOverrides = {};
+
+function nowMs(): number {
+  return testOverrides.nowMs ? testOverrides.nowMs() : Date.now();
+}
+
+function randomUnit(): number {
+  return testOverrides.randomFn ? testOverrides.randomFn() : Math.random();
+}
+
+function sleepMs(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  if (testOverrides.sleepFn) return testOverrides.sleepFn(ms);
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getFetchImpl(): typeof fetch {
+  return testOverrides.fetchFn ?? fetch;
+}
+
+// Shared per-origin state (single Node process)
 let activeWpRequests = 0;
-const wpRequestWaitQueue: Array<() => void> = [];
+interface ConcurrencyWaiter {
+  priority: WpRequestPriority;
+  grant: () => void;
+  cancel: () => void;
+}
+const wpRequestWaitQueue: ConcurrencyWaiter[] = [];
 const inFlightPublicGets = new Map<
   string,
   Promise<{ data: unknown; headerEntries: Array<[string, string]> }>
 >();
 
-async function withWpConcurrencyLimit<T>(fn: () => Promise<T>): Promise<T> {
-  if (activeWpRequests >= MAX_CONCURRENT_WP_REQUESTS) {
-    await new Promise<void>((resolve) => {
-      wpRequestWaitQueue.push(resolve);
+// Rate limiter / pacer state (FIFO mutex using actual dispatch timestamps)
+let pacerBusy = false;
+const pacerWaitQueue: ConcurrencyWaiter[] = [];
+let pacerLastDispatchAt = Number.NEGATIVE_INFINITY;
+let pacerLastRefillAt = 0;
+let pacerTokens = Number.POSITIVE_INFINITY;
+let pacerInitialized = false;
+let pacerInitializedBucketCap = 0;
+const pacerActualDispatches: number[] = [];
+
+// Cooldown & circuit breaker state
+let cooldownUntil = 0;
+let circuitState: CircuitBreakerState = 'CLOSED';
+let circuitConsecutiveFailures = 0;
+let circuitOpenUntil = 0;
+let halfOpenProbeInFlight = false;
+
+export interface WpRateLimitLogEntry {
+  timestamp: string;
+  status: 429;
+  url: string;
+  retryAfter: string | null;
+  server: string | null;
+  xHcdnHeaders: Record<string, string>;
+  bodyPreview: string;
+}
+
+export function parseRetryAfterMs(
+  headerValue: string | null | undefined,
+  currentNowMs = Date.now(),
+  defaultMs = DEFAULT_COOLDOWN_MS,
+  maxMs = DEFAULT_COOLDOWN_MAX_MS,
+): number {
+  if (!headerValue || !headerValue.trim()) {
+    return Math.min(maxMs, defaultMs);
+  }
+
+  const trimmed = headerValue.trim();
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    const seconds = Number.parseFloat(trimmed);
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      return Math.min(maxMs, defaultMs);
+    }
+    return Math.min(maxMs, Math.max(1, Math.ceil(seconds * 1_000)));
+  }
+
+  const parsedDateMs = Date.parse(trimmed);
+  if (!Number.isNaN(parsedDateMs)) {
+    const deltaMs = parsedDateMs - currentNowMs;
+    if (deltaMs <= 0) {
+      return Math.min(maxMs, defaultMs);
+    }
+    return Math.min(maxMs, deltaMs);
+  }
+
+  return Math.min(maxMs, defaultMs);
+}
+
+function sanitizeUrlForLog(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.username = '';
+    parsed.password = '';
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
+function logRateLimitOnce(url: string, headers: Headers, bodyText: string): void {
+  const xHcdnHeaders: Record<string, string> = {};
+  for (const [key, value] of headers.entries()) {
+    if (key.toLowerCase().startsWith('x-hcdn-')) {
+      xHcdnHeaders[key.toLowerCase()] = value;
+    }
+  }
+
+  const entry: WpRateLimitLogEntry = {
+    timestamp: new Date(nowMs()).toISOString(),
+    status: 429,
+    url: sanitizeUrlForLog(url),
+    retryAfter: headers.get('retry-after'),
+    server: headers.get('server'),
+    xHcdnHeaders,
+    bodyPreview: bodyText.slice(0, 300),
+  };
+
+  if (testOverrides.onRateLimitLog) {
+    testOverrides.onRateLimitLog(entry);
+  } else {
+    console.warn('[WP-API 429]', JSON.stringify(entry));
+  }
+}
+
+function assertNotInCooldownOrOpenCircuit(
+  endpointLabel: string,
+  config: ClientConfig,
+): { isHalfOpenProbe: boolean } {
+  const t = nowMs();
+
+  if (circuitState === 'OPEN') {
+    if (t < circuitOpenUntil) {
+      const remaining = circuitOpenUntil - t;
+      throw new WordPressCircuitOpenError(
+        endpointLabel,
+        remaining,
+        circuitOpenUntil,
+        `WordPress circuit breaker is OPEN for ${remaining}ms (${endpointLabel}).`,
+      );
+    }
+    circuitState = 'HALF_OPEN';
+    halfOpenProbeInFlight = false;
+  }
+
+  let isHalfOpenProbe = false;
+  if (circuitState === 'HALF_OPEN') {
+    if (halfOpenProbeInFlight) {
+      throw new WordPressCircuitOpenError(
+        endpointLabel,
+        config.circuitOpenMs,
+        t + config.circuitOpenMs,
+        `WordPress circuit breaker HALF_OPEN probe already in flight (${endpointLabel}).`,
+      );
+    }
+    halfOpenProbeInFlight = true;
+    isHalfOpenProbe = true;
+  }
+
+  if (t < cooldownUntil) {
+    if (isHalfOpenProbe) {
+      halfOpenProbeInFlight = false;
+    }
+    const remaining = cooldownUntil - t;
+    throw new RateLimitedError({
+      endpoint: endpointLabel,
+      message: `WordPress origin in 429 cooldown for ${remaining}ms (${endpointLabel}).`,
+      retryAfterMs: remaining,
+      cooldownUntil,
+      fromCooldown: true,
     });
   }
-  activeWpRequests += 1;
+
+  return { isHalfOpenProbe };
+}
+
+function recordCircuitSuccess(isHalfOpenProbe: boolean): void {
+  if (isHalfOpenProbe || circuitState === 'HALF_OPEN') {
+    circuitState = 'CLOSED';
+    halfOpenProbeInFlight = false;
+  }
+  circuitConsecutiveFailures = 0;
+}
+
+function recordCircuitFailure(isHalfOpenProbe: boolean, config: ClientConfig): void {
+  const t = nowMs();
+  if (isHalfOpenProbe || circuitState === 'HALF_OPEN') {
+    halfOpenProbeInFlight = false;
+    circuitState = 'OPEN';
+    circuitOpenUntil = t + config.circuitOpenMs;
+    circuitConsecutiveFailures = config.circuitFailureThreshold;
+    return;
+  }
+
+  circuitConsecutiveFailures += 1;
+  if (circuitConsecutiveFailures >= config.circuitFailureThreshold) {
+    circuitState = 'OPEN';
+    circuitOpenUntil = t + config.circuitOpenMs;
+  }
+}
+
+function releaseHalfOpenIfNeeded(isHalfOpenProbe: boolean): void {
+  if (isHalfOpenProbe) {
+    halfOpenProbeInFlight = false;
+  }
+}
+
+function hasQueuedVisitorWaiters(): boolean {
+  return (
+    wpRequestWaitQueue.some((w) => w.priority === 'visitor') ||
+    pacerWaitQueue.some((w) => w.priority === 'visitor')
+  );
+}
+
+function isOriginQueueBusyForBackground(): boolean {
+  return (
+    activeWpRequests > 0 ||
+    pacerBusy ||
+    wpRequestWaitQueue.length > 0 ||
+    pacerWaitQueue.length > 0
+  );
+}
+
+function enqueueByPriority(
+  queue: ConcurrencyWaiter[],
+  waiter: ConcurrencyWaiter,
+): void {
+  if (waiter.priority === 'visitor') {
+    const firstBgIdx = queue.findIndex((w) => w.priority === 'background');
+    if (firstBgIdx === -1) {
+      queue.push(waiter);
+    } else {
+      queue.splice(firstBgIdx, 0, waiter);
+    }
+    return;
+  }
+  queue.push(waiter);
+}
+
+async function acquireConcurrencySlot(
+  endpointLabel: string,
+  deadlineMs: number,
+  priority: WpRequestPriority,
+  config: ClientConfig,
+  allowBackgroundWhenBusy = false,
+): Promise<void> {
+  if (priority === 'background' && !allowBackgroundWhenBusy && isOriginQueueBusyForBackground()) {
+    throw new WordPressQueueTimeoutError(
+      endpointLabel,
+      0,
+      `Skipped background WordPress request because origin queue is busy (${endpointLabel}).`,
+    );
+  }
+
+  if (activeWpRequests < config.maxConcurrent) {
+    activeWpRequests += 1;
+    return;
+  }
+
+  const remainingMs = deadlineMs - nowMs();
+  if (remainingMs <= 0) {
+    throw new WordPressQueueTimeoutError(
+      endpointLabel,
+      config.maxQueueWaitMs,
+      `WordPress concurrency queue wait timeout (${config.maxQueueWaitMs}ms) exceeded for ${endpointLabel}.`,
+    );
+  }
+
+  const startedWaitAt = nowMs();
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const waiter: ConcurrencyWaiter = {
+      priority,
+      grant: () => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        activeWpRequests += 1;
+        resolve();
+      },
+      cancel: () => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        const idx = wpRequestWaitQueue.indexOf(waiter);
+        if (idx !== -1) wpRequestWaitQueue.splice(idx, 1);
+        const waited = Math.max(0, nowMs() - startedWaitAt);
+        reject(
+          new WordPressQueueTimeoutError(
+            endpointLabel,
+            waited,
+            `WordPress concurrency queue wait timeout after ${waited}ms for ${endpointLabel}.`,
+          ),
+        );
+      },
+    };
+
+    enqueueByPriority(wpRequestWaitQueue, waiter);
+    timer = setTimeout(() => waiter.cancel(), Math.max(1, remainingMs));
+  });
+}
+
+function releaseConcurrencySlot(): void {
+  activeWpRequests = Math.max(0, activeWpRequests - 1);
+  // Drain visitors first; cancel queued background work if visitors are waiting
+  const next = wpRequestWaitQueue.shift();
+  if (next) {
+    next.grant();
+  }
+}
+
+async function acquirePacerMutex(
+  endpointLabel: string,
+  deadlineMs: number,
+  priority: WpRequestPriority,
+  config: ClientConfig,
+  allowBackgroundWhenBusy = false,
+): Promise<void> {
+  if (priority === 'background' && !allowBackgroundWhenBusy && (pacerBusy || hasQueuedVisitorWaiters())) {
+    throw new WordPressQueueTimeoutError(
+      endpointLabel,
+      0,
+      `Skipped background WordPress request in pacer queue because visitor work is active (${endpointLabel}).`,
+    );
+  }
+
+  if (!pacerBusy) {
+    pacerBusy = true;
+    return;
+  }
+
+  const remainingMs = deadlineMs - nowMs();
+  if (remainingMs <= 0) {
+    throw new WordPressQueueTimeoutError(
+      endpointLabel,
+      config.maxQueueWaitMs,
+      `WordPress rate-limiter queue wait exceeded (${config.maxQueueWaitMs}ms) for ${endpointLabel}.`,
+    );
+  }
+
+  const startedWaitAt = nowMs();
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const waiter: ConcurrencyWaiter = {
+      priority,
+      grant: () => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        pacerBusy = true;
+        resolve();
+      },
+      cancel: () => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        const idx = pacerWaitQueue.indexOf(waiter);
+        if (idx !== -1) pacerWaitQueue.splice(idx, 1);
+        const waited = Math.max(0, nowMs() - startedWaitAt);
+        reject(
+          new WordPressQueueTimeoutError(
+            endpointLabel,
+            waited,
+            `WordPress rate-limiter queue wait exceeded after ${waited}ms for ${endpointLabel}.`,
+          ),
+        );
+      },
+    };
+
+    enqueueByPriority(pacerWaitQueue, waiter);
+    timer = setTimeout(() => waiter.cancel(), Math.max(1, remainingMs));
+  });
+}
+
+function releasePacerMutex(): void {
+  const next = pacerWaitQueue.shift();
+  if (next) {
+    next.grant();
+  } else {
+    pacerBusy = false;
+  }
+}
+
+/**
+ * Serialized dispatch pacer enforcing WP_MAX_RPS and WP_BUCKET_CAPACITY using actual
+ * dispatch timestamps. Guarantees no 1-second window exceeds WP_MAX_RPS when
+ * WP_BUCKET_CAPACITY=1, and fails fast if queue wait exceeds `deadlineMs`.
+ */
+async function waitForSmoothPaceSlot(
+  endpointLabel: string,
+  deadlineMs: number,
+  priority: WpRequestPriority,
+  config: ClientConfig,
+  allowBackgroundWhenBusy = false,
+): Promise<void> {
+  const minIntervalMs = 1_000 / config.maxRps;
+  const maxPerSec = Math.max(1, Math.floor(config.maxRps));
+
+  await acquirePacerMutex(endpointLabel, deadlineMs, priority, config, allowBackgroundWhenBusy);
+
   try {
-    return await fn();
+    // Check if origin entered cooldown or circuit open while waiting for pacer lock
+    const afterLockNow = nowMs();
+    if (afterLockNow < cooldownUntil) {
+      throw new RateLimitedError({
+        endpoint: endpointLabel,
+        message: `WordPress origin entered 429 cooldown while paced (${endpointLabel}).`,
+        retryAfterMs: cooldownUntil - afterLockNow,
+        cooldownUntil,
+        fromCooldown: true,
+      });
+    }
+    if (circuitState === 'OPEN' && afterLockNow < circuitOpenUntil) {
+      throw new WordPressCircuitOpenError(
+        endpointLabel,
+        circuitOpenUntil - afterLockNow,
+        circuitOpenUntil,
+        `WordPress circuit breaker opened while paced (${endpointLabel}).`,
+      );
+    }
+
+    if (!pacerInitialized || pacerInitializedBucketCap !== config.bucketCapacity) {
+      pacerInitialized = true;
+      pacerInitializedBucketCap = config.bucketCapacity;
+      pacerTokens = config.bucketCapacity;
+      pacerLastRefillAt = afterLockNow;
+      pacerLastDispatchAt = Number.NEGATIVE_INFINITY;
+      pacerActualDispatches.length = 0;
+    }
+
+    while (true) {
+      const current = nowMs();
+      if (current < cooldownUntil) {
+        throw new RateLimitedError({
+          endpoint: endpointLabel,
+          message: `WordPress origin entered 429 cooldown while paced (${endpointLabel}).`,
+          retryAfterMs: cooldownUntil - current,
+          cooldownUntil,
+          fromCooldown: true,
+        });
+      }
+      if (circuitState === 'OPEN' && current < circuitOpenUntil) {
+        throw new WordPressCircuitOpenError(
+          endpointLabel,
+          circuitOpenUntil - current,
+          circuitOpenUntil,
+          `WordPress circuit breaker opened while paced (${endpointLabel}).`,
+        );
+      }
+
+      let waitNeededMs = 0;
+      if (config.bucketCapacity === 1) {
+        if (Number.isFinite(pacerLastDispatchAt)) {
+          waitNeededMs = Math.max(waitNeededMs, pacerLastDispatchAt + minIntervalMs - current);
+        }
+        const windowSpanMs = 1_050;
+        const windowFloor = current - windowSpanMs;
+        while (pacerActualDispatches.length > 0 && pacerActualDispatches[0] <= windowFloor) {
+          pacerActualDispatches.shift();
+        }
+        if (pacerActualDispatches.length >= maxPerSec) {
+          waitNeededMs = Math.max(waitNeededMs, pacerActualDispatches[0] + windowSpanMs - current + 1);
+        }
+      } else {
+        const elapsed = Math.max(0, current - pacerLastRefillAt);
+        pacerTokens = Math.min(config.bucketCapacity, pacerTokens + (elapsed * config.maxRps) / 1_000);
+        pacerLastRefillAt = current;
+        if (pacerTokens < 1) {
+          waitNeededMs = ((1 - pacerTokens) * 1_000) / config.maxRps;
+        }
+      }
+
+      if (priority === 'background' && !allowBackgroundWhenBusy && hasQueuedVisitorWaiters()) {
+        throw new WordPressQueueTimeoutError(
+          endpointLabel,
+          0,
+          `Skipped background WordPress request because visitor requests are waiting (${endpointLabel}).`,
+        );
+      }
+
+      if (waitNeededMs <= 0) {
+        if (config.bucketCapacity > 1) {
+          pacerTokens = Math.max(0, pacerTokens - 1);
+        }
+        pacerLastDispatchAt = current;
+        pacerActualDispatches.push(current);
+        break;
+      }
+
+      if (current + waitNeededMs > deadlineMs) {
+        throw new WordPressQueueTimeoutError(
+          endpointLabel,
+          config.maxQueueWaitMs,
+          `WordPress rate-limiter queue wait exceeded (${config.maxQueueWaitMs}ms) for ${endpointLabel}.`,
+        );
+      }
+
+      await sleepMs(Math.ceil(waitNeededMs));
+    }
   } finally {
-    activeWpRequests -= 1;
-    const next = wpRequestWaitQueue.shift();
-    if (next) next();
+    releasePacerMutex();
   }
 }
 
-function isRetryableTransientError(err: unknown): boolean {
-  if (err instanceof WordPressTimeoutError) {
-    return true;
+function isRetryableServerError(err: unknown): boolean {
+  if (
+    err instanceof RateLimitedError ||
+    err instanceof WordPressQueueTimeoutError ||
+    err instanceof WordPressCircuitOpenError
+  ) {
+    return false;
   }
-  if (err instanceof WordPressHttpError) {
-    return RETRYABLE_HTTP_STATUSES.has(err.status);
-  }
-  return false;
+  return err instanceof WordPressHttpError && RETRYABLE_HTTP_STATUSES.has(err.status);
 }
 
-function getRetryDelayMs(attempt: number): number {
-  const base = Math.min(2_000, 300 * Math.pow(2, attempt));
-  const jitter = Math.floor(Math.random() * 150);
-  return base + jitter;
+function getFullJitterBackoffMs(attempt: number, config: ClientConfig): number {
+  const delays = config.retryBaseDelaysMs;
+  const base = delays[Math.min(attempt, delays.length - 1)] ?? 4_000;
+  return Math.floor(randomUnit() * base);
 }
 
 export type WpQueryValue = string | number | boolean | null | undefined | Array<string | number>;
@@ -66,6 +651,9 @@ export interface WpPublicRequestOptions {
   timeoutMs?: number;
   caller?: string;
   purpose?: string;
+  priority?: WpRequestPriority;
+  allowBackgroundWhenBusy?: boolean;
+  cacheBust?: boolean | string | number;
 }
 
 export interface WpRequestDiagnosticEntry {
@@ -254,24 +842,26 @@ async function executeFetchOnce<T>(
   endpointLabel: string,
   init: RequestInit,
   timeoutMs: number,
+  config: ClientConfig,
   meta?: { caller?: string; purpose?: string },
 ): Promise<{ data: T; headers: Headers }> {
-  const startedAt = performance.now();
+  const startedAt = nowMs();
+  const fetchImpl = getFetchImpl();
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await fetchImpl(url, {
       ...init,
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
-    const durationMs = Math.round(performance.now() - startedAt);
+    const durationMs = Math.max(0, Math.round(nowMs() - startedAt));
     recordWpDiagnostic({
       endpoint: endpointLabel,
       caller: meta?.caller || 'unknown',
       purpose: meta?.purpose || 'WordPress REST fetch',
       status: 0,
       durationMs,
-      recordedAt: new Date().toISOString(),
+      recordedAt: new Date(nowMs()).toISOString(),
     });
     const isTimeout =
       err instanceof Error &&
@@ -293,7 +883,7 @@ async function executeFetchOnce<T>(
   }
 
   const rawText = await response.text();
-  const durationMs = Math.round(performance.now() - startedAt);
+  const durationMs = Math.max(0, Math.round(nowMs() - startedAt));
   recordWpDiagnostic({
     endpoint: endpointLabel,
     caller: meta?.caller || 'unknown',
@@ -301,8 +891,30 @@ async function executeFetchOnce<T>(
     status: response.status,
     durationMs,
     xWpTotal: response.headers.get('x-wp-total'),
-    recordedAt: new Date().toISOString(),
+    recordedAt: new Date(nowMs()).toISOString(),
   });
+
+  if (response.status === 429) {
+    logRateLimitOnce(url, response.headers, rawText);
+    const current = nowMs();
+    const retryAfterHeader = response.headers.get('retry-after');
+    const retryAfterMs = parseRetryAfterMs(
+      retryAfterHeader,
+      current,
+      config.cooldownDefaultMs,
+      config.cooldownMaxMs,
+    );
+    cooldownUntil = Math.max(cooldownUntil, current + retryAfterMs);
+    throw new RateLimitedError({
+      endpoint: endpointLabel,
+      message: `WordPress REST 429 rate limited on ${endpointLabel} (cooldown ${retryAfterMs}ms)`,
+      retryAfterMs,
+      cooldownUntil,
+      retryAfterHeader,
+      fromCooldown: false,
+    });
+  }
+
   let parsed: unknown = null;
   if (rawText) {
     try {
@@ -331,58 +943,334 @@ async function executeFetchOnce<T>(
   };
 }
 
+function shouldTripBreakerForError(err: unknown): boolean {
+  if (err instanceof RateLimitedError) return true;
+  if (err instanceof WordPressTimeoutError) return true;
+  if (err instanceof WordPressHttpError) {
+    return err.status >= 500;
+  }
+  return false;
+}
+
+async function runSingleAttemptWithProtection<T>(
+  url: string,
+  endpointLabel: string,
+  init: RequestInit,
+  timeoutMs: number,
+  config: ClientConfig,
+  isHalfOpenProbe: boolean,
+  priority: WpRequestPriority,
+  allowBackgroundWhenBusy: boolean,
+  meta?: { caller?: string; purpose?: string },
+): Promise<{ data: T; headers: Headers }> {
+  // Fast fail before consuming a concurrency slot if another concurrent call opened circuit/cooldown.
+  const preSlotNow = nowMs();
+  if (preSlotNow < cooldownUntil) {
+    throw new RateLimitedError({
+      endpoint: endpointLabel,
+      message: `WordPress origin in 429 cooldown (${endpointLabel}).`,
+      retryAfterMs: cooldownUntil - preSlotNow,
+      cooldownUntil,
+      fromCooldown: true,
+    });
+  }
+  if (!isHalfOpenProbe && circuitState === 'OPEN' && preSlotNow < circuitOpenUntil) {
+    throw new WordPressCircuitOpenError(
+      endpointLabel,
+      circuitOpenUntil - preSlotNow,
+      circuitOpenUntil,
+      `WordPress circuit breaker OPEN (${endpointLabel}).`,
+    );
+  }
+
+  const deadlineMs = nowMs() + config.maxQueueWaitMs;
+  let slotAcquired = false;
+
+  try {
+    await acquireConcurrencySlot(
+      endpointLabel,
+      deadlineMs,
+      priority,
+      config,
+      allowBackgroundWhenBusy,
+    );
+    slotAcquired = true;
+
+    // Re-check cooldown & breaker if request waited in concurrency queue
+    const current = nowMs();
+    if (current < cooldownUntil) {
+      throw new RateLimitedError({
+        endpoint: endpointLabel,
+        message: `WordPress origin in 429 cooldown (${endpointLabel}).`,
+        retryAfterMs: cooldownUntil - current,
+        cooldownUntil,
+        fromCooldown: true,
+      });
+    }
+    if (!isHalfOpenProbe && circuitState === 'OPEN' && current < circuitOpenUntil) {
+      throw new WordPressCircuitOpenError(
+        endpointLabel,
+        circuitOpenUntil - current,
+        circuitOpenUntil,
+        `WordPress circuit breaker OPEN (${endpointLabel}).`,
+      );
+    }
+
+    await waitForSmoothPaceSlot(
+      endpointLabel,
+      deadlineMs,
+      priority,
+      config,
+      allowBackgroundWhenBusy,
+    );
+    return await executeFetchOnce<T>(url, endpointLabel, init, timeoutMs, config, meta);
+  } finally {
+    if (slotAcquired) {
+      releaseConcurrencySlot();
+    }
+  }
+}
+
 async function executeFetch<T>(
   url: string,
   endpointLabel: string,
   init: RequestInit,
   timeoutMs: number,
-  meta?: { caller?: string; purpose?: string; retryTransient?: boolean },
+  meta?: {
+    caller?: string;
+    purpose?: string;
+    retryTransient?: boolean;
+    priority?: WpRequestPriority;
+    allowBackgroundWhenBusy?: boolean;
+  },
 ): Promise<{ data: T; headers: Headers }> {
-  const maxRetries = meta?.retryTransient ? MAX_GET_RETRIES : 0;
+  const config = getClientConfig();
+  const priority: WpRequestPriority = meta?.priority === 'background' ? 'background' : 'visitor';
+  const allowBackgroundWhenBusy = Boolean(meta?.allowBackgroundWhenBusy);
+  const { isHalfOpenProbe } = assertNotInCooldownOrOpenCircuit(endpointLabel, config);
+  // Half-open probes and background refreshes perform 1 attempt without inline retries.
+  const maxRetries = meta?.retryTransient && !isHalfOpenProbe && priority === 'visitor' ? MAX_GET_RETRIES : 0;
   let lastError: unknown;
 
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      return await withWpConcurrencyLimit(() =>
-        executeFetchOnce<T>(url, endpointLabel, init, timeoutMs, meta),
-      );
-    } catch (err) {
-      lastError = err;
-      if (attempt >= maxRetries || !isRetryableTransientError(err)) {
-        throw err;
+  try {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const result = await runSingleAttemptWithProtection<T>(
+          url,
+          endpointLabel,
+          init,
+          timeoutMs,
+          config,
+          isHalfOpenProbe,
+          priority,
+          allowBackgroundWhenBusy,
+          meta,
+        );
+        recordCircuitSuccess(isHalfOpenProbe);
+        return result;
+      } catch (err) {
+        lastError = err;
+        // Never retry 429, cooldown rejections, queue timeouts, circuit open, timeouts, or 4xx
+        if (attempt >= maxRetries || !isRetryableServerError(err)) {
+          throw err;
+        }
+        // Abort remaining retries immediately if another concurrent caller tripped cooldown or circuit.
+        const now = nowMs();
+        if (now < cooldownUntil) {
+          throw err;
+        }
+        if (circuitState === 'OPEN' && now < circuitOpenUntil) {
+          throw err;
+        }
+        const backoffMs = getFullJitterBackoffMs(attempt, config);
+        await sleepMs(backoffMs);
       }
-      await new Promise((resolve) => setTimeout(resolve, getRetryDelayMs(attempt)));
     }
+    throw lastError;
+  } catch (err) {
+    if (
+      err instanceof WordPressQueueTimeoutError ||
+      err instanceof WordPressCircuitOpenError ||
+      (err instanceof RateLimitedError && err.fromCooldown)
+    ) {
+      releaseHalfOpenIfNeeded(isHalfOpenProbe);
+      throw err;
+    }
+    if (shouldTripBreakerForError(err)) {
+      recordCircuitFailure(isHalfOpenProbe, config);
+    } else {
+      // Non-outage 4xx responses (e.g., 404) confirm origin is reachable
+      recordCircuitSuccess(isHalfOpenProbe);
+    }
+    throw err;
   }
-
-  throw lastError;
 }
 
 /**
  * Public read-only WordPress REST request.
  * Never attaches authorization headers, never accepts non-GET methods, and rejects `context=edit`.
- * Deduplicates concurrent in-flight requests to the same URL and uses bounded concurrency + backoff.
+ * Deduplicates concurrent in-flight requests to the same URL and uses bounded concurrency,
+ * smooth WP_MAX_RPS pacing, Retry-After cooldown, and circuit-breaker protection.
  */
+const WEBHOOK_CACHE_BUST_GLOBAL_KEY = '__gidWpWebhookCacheBust' as const;
+const DEFAULT_WEBHOOK_BUST_TTL_MS = 15_000;
+
+function getWebhookBustWindowMs(): number {
+  return readIntEnv('WP_WEBHOOK_BUST_WINDOW_MS', DEFAULT_WEBHOOK_BUST_TTL_MS, 500, 300_000);
+}
+
+interface WebhookBustEntry {
+  version: string;
+  expiresAt: number;
+}
+
+function getWebhookBustStore(): Map<string, WebhookBustEntry> {
+  const g = globalThis as typeof globalThis & {
+    [WEBHOOK_CACHE_BUST_GLOBAL_KEY]?: Map<string, WebhookBustEntry>;
+  };
+  if (!g[WEBHOOK_CACHE_BUST_GLOBAL_KEY]) {
+    g[WEBHOOK_CACHE_BUST_GLOBAL_KEY] = new Map<string, WebhookBustEntry>();
+  }
+  return g[WEBHOOK_CACHE_BUST_GLOBAL_KEY]!;
+}
+
+function resolveScopesForRequest(
+  endpoint: string,
+  searchParams?: Record<string, WpQueryValue>,
+): string[] {
+  const normalized = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  if (normalized.startsWith('/gid/v1/homepage')) return ['homepage'];
+  if (normalized.startsWith('/gid/v1/catalog')) return ['catalog', 'slugs'];
+  if (normalized.startsWith('/gid/v1/slugs')) return ['slugs', 'catalog'];
+  if (normalized.startsWith('/gid/v1/authors')) return ['authors', 'posts'];
+  if (normalized.startsWith('/gid/v1/posts/flagged')) return ['posts', 'homepage'];
+  if (normalized.startsWith('/wp/v2/pages')) return ['pages'];
+  if (normalized.startsWith('/wp/v2/tags')) return ['tags'];
+  if (normalized.startsWith('/wp/v2/categories')) return ['catalog'];
+  if (normalized.startsWith('/wp/v2/authors')) return ['authors', 'catalog'];
+  if (normalized.startsWith('/wp/v2/posts')) {
+    const slug = typeof searchParams?.slug === 'string' ? searchParams.slug.trim().toLowerCase() : '';
+    return slug ? [`post:${slug}`, 'posts'] : ['posts'];
+  }
+  return [];
+}
+
+/**
+ * Arm a scoped cache-busting refresh window (`_v=<timestamp>` + `Cache-Control: no-cache`)
+ * after a webhook so ALL affected WordPress endpoint refetches within the window receive the
+ * same cache-busting timestamp and bypass outdated hcdn edge responses.
+ */
+export function armWebhookCacheBust(options?: {
+  version?: string | number;
+  scopes?: string[];
+  ttlMs?: number;
+}): string {
+  const store = getWebhookBustStore();
+  const t = nowMs();
+  const version = String(options?.version ?? t);
+  const windowMs = options?.ttlMs ?? getWebhookBustWindowMs();
+  const expiresAt = t + Math.max(100, windowMs);
+  const scopes =
+    options?.scopes && options.scopes.length > 0
+      ? options.scopes
+      : ['homepage', 'catalog', 'slugs', 'posts', 'authors', 'pages', 'tags'];
+
+  for (const scope of scopes) {
+    const clean = scope.trim().toLowerCase();
+    if (clean) {
+      store.set(clean, { version, expiresAt });
+    }
+  }
+  return version;
+}
+
+export function _clearWebhookCacheBustForTests(): void {
+  getWebhookBustStore().clear();
+}
+
+function findActiveCacheBustVersion(
+  endpoint: string,
+  options: WpPublicRequestOptions,
+): string | null {
+  if (options.cacheBust) {
+    return typeof options.cacheBust === 'string' || typeof options.cacheBust === 'number'
+      ? String(options.cacheBust)
+      : String(nowMs());
+  }
+
+  const store = getWebhookBustStore();
+  if (store.size === 0) {
+    return null;
+  }
+
+  const t = nowMs();
+  for (const [k, entry] of Array.from(store.entries())) {
+    if (entry.expiresAt <= t) {
+      store.delete(k);
+    }
+  }
+
+  const scopes = resolveScopesForRequest(endpoint, options.searchParams);
+  let chosenVersion: string | null = null;
+  let maxVersionNum = -1;
+  for (const s of scopes) {
+    const entry = store.get(s);
+    if (entry && entry.expiresAt > t) {
+      const num = Number(entry.version);
+      if (Number.isFinite(num) && num >= maxVersionNum) {
+        maxVersionNum = num;
+        chosenVersion = entry.version;
+      } else if (!chosenVersion) {
+        chosenVersion = entry.version;
+      }
+    }
+  }
+
+  return chosenVersion;
+}
+
 export async function wpPublicRequest<T>(
   endpoint: string,
   options: WpPublicRequestOptions = {},
 ): Promise<{ data: T; headers: Headers }> {
   const baseUrl = requireWordPressBaseUrl();
-  const url = buildRestUrl(baseUrl, endpoint, options, { allowEditContext: false });
+  const bustVersion = findActiveCacheBustVersion(endpoint, options);
+  const effectiveOptions: WpPublicRequestOptions = bustVersion
+    ? {
+        ...options,
+        searchParams: {
+          ...options.searchParams,
+          _v: bustVersion,
+        },
+      }
+    : options;
+
+  const url = buildRestUrl(baseUrl, endpoint, effectiveOptions, { allowEditContext: false });
 
   let pending = inFlightPublicGets.get(url);
   if (!pending) {
+    const priority: WpRequestPriority = options.priority === 'background' ? 'background' : 'visitor';
+    const requestHeaders: Record<string, string> = {
+      Accept: 'application/json',
+      ...(bustVersion ? { 'Cache-Control': 'no-cache' } : {}),
+    };
+    const fetchInit: RequestInit = {
+      method: 'GET',
+      headers: requestHeaders,
+      ...(bustVersion ? { cache: 'no-store' as RequestCache } : {}),
+    };
     pending = executeFetch<T>(
       url,
       endpoint,
-      {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-        },
-      },
+      fetchInit,
       options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-      { caller: options.caller, purpose: options.purpose, retryTransient: true },
+      {
+        caller: options.caller,
+        purpose: options.purpose,
+        retryTransient: true,
+        priority,
+        allowBackgroundWhenBusy: options.allowBackgroundWhenBusy,
+      },
     )
       .then((res) => ({
         data: res.data as unknown,
@@ -471,4 +1359,120 @@ export async function wpPrivateRequest<T>(
     options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     { caller: options.caller, purpose: options.purpose, retryTransient: method === 'GET' },
   );
+}
+
+/**
+ * Read-only snapshot of single-process WordPress client resilience state.
+ */
+export function getWpClientProtectionState(): {
+  activeRequests: number;
+  queuedWaiters: number;
+  inFlightDedupeSize: number;
+  cooldownUntil: number;
+  circuitState: CircuitBreakerState;
+  circuitConsecutiveFailures: number;
+  circuitOpenUntil: number;
+  halfOpenProbeInFlight: boolean;
+} {
+  return {
+    activeRequests: activeWpRequests,
+    queuedWaiters: wpRequestWaitQueue.length,
+    inFlightDedupeSize: inFlightPublicGets.size,
+    cooldownUntil,
+    circuitState,
+    circuitConsecutiveFailures,
+    circuitOpenUntil,
+    halfOpenProbeInFlight,
+  };
+}
+
+/**
+ * Returns whether the single-process WordPress client permits low-priority background work
+ * (cooldown inactive, circuit CLOSED, and no visitor requests active or queued) plus the
+ * suggested Retry-After seconds when degraded.
+ */
+export function getWpOriginAvailability(): {
+  isDegraded: boolean;
+  circuitState: CircuitBreakerState;
+  canRunBackgroundRefresh: boolean;
+  retryAfterSeconds: number;
+} {
+  const t = nowMs();
+  const inCooldown = t < cooldownUntil;
+  const circuitOpen = circuitState === 'OPEN' && t < circuitOpenUntil;
+  const isDegraded = inCooldown || circuitOpen;
+  const busy = isOriginQueueBusyForBackground();
+  const retryAfterMs = Math.max(
+    inCooldown ? cooldownUntil - t : 0,
+    circuitOpen ? circuitOpenUntil - t : 0,
+    1_000,
+  );
+  return {
+    isDegraded,
+    circuitState,
+    canRunBackgroundRefresh: !isDegraded && circuitState === 'CLOSED' && !busy,
+    retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / 1_000)),
+  };
+}
+
+export function extractRetryAfterSecondsFromError(err: unknown): number {
+  const t = nowMs();
+  if (err instanceof WordPressServiceUnavailableError) {
+    return err.retryAfterSeconds;
+  }
+  if (err instanceof RateLimitedError) {
+    return Math.max(1, Math.ceil(err.retryAfterMs / 1_000));
+  }
+  if (err instanceof WordPressCircuitOpenError) {
+    return Math.max(1, Math.ceil(err.retryAfterMs / 1_000));
+  }
+  if (t < cooldownUntil) {
+    return Math.max(1, Math.ceil((cooldownUntil - t) / 1_000));
+  }
+  if (circuitState === 'OPEN' && t < circuitOpenUntil) {
+    return Math.max(1, Math.ceil((circuitOpenUntil - t) / 1_000));
+  }
+  return 10;
+}
+
+/**
+ * Test-only hook for deterministic Phase 1 unit tests (no effect unless called in tests).
+ */
+export function _configureWpClientForTests(overrides: Partial<TestOverrides> & { reset?: boolean }): void {
+  if (overrides.reset) {
+    getWebhookBustStore().clear();
+    activeWpRequests = 0;
+    while (wpRequestWaitQueue.length > 0) {
+      wpRequestWaitQueue.shift();
+    }
+    inFlightPublicGets.clear();
+    pacerBusy = false;
+    while (pacerWaitQueue.length > 0) {
+      pacerWaitQueue.shift();
+    }
+    pacerLastDispatchAt = Number.NEGATIVE_INFINITY;
+    pacerLastRefillAt = 0;
+    pacerTokens = Number.POSITIVE_INFINITY;
+    pacerInitialized = false;
+    pacerInitializedBucketCap = 0;
+    pacerActualDispatches.length = 0;
+    cooldownUntil = 0;
+    circuitState = 'CLOSED';
+    circuitConsecutiveFailures = 0;
+    circuitOpenUntil = 0;
+    halfOpenProbeInFlight = false;
+    wpDiagnosticsBuffer.length = 0;
+    delete testOverrides.config;
+    delete testOverrides.nowMs;
+    delete testOverrides.randomFn;
+    delete testOverrides.sleepFn;
+    delete testOverrides.fetchFn;
+    delete testOverrides.onRateLimitLog;
+  }
+  if ('config' in overrides) testOverrides.config = overrides.config;
+  if ('nowMs' in overrides) testOverrides.nowMs = overrides.nowMs;
+  if ('randomFn' in overrides) testOverrides.randomFn = overrides.randomFn;
+  if ('sleepFn' in overrides) testOverrides.sleepFn = overrides.sleepFn;
+  if ('fetchFn' in overrides) testOverrides.fetchFn = overrides.fetchFn;
+  if ('onRateLimitLog' in overrides) testOverrides.onRateLimitLog = overrides.onRateLimitLog;
 }

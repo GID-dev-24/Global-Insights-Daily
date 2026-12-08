@@ -44,3 +44,10 @@ debug.log
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local test suite
+/tests/
+
+# Local stale cache
+gid-wp-stale-store.json
+.data/

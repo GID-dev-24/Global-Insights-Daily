@@ -76,10 +76,14 @@ export function FeatureArticleCard({
   showReadMore = false,
   showExcerpt = true,
   sizes = '(max-width: 768px) 100vw, 40vw',
+  badgeName,
+  badgeSlug,
 }: BaseCardProps & {
   showReadMore?: boolean;
   showExcerpt?: boolean;
   sizes?: string;
+  badgeName?: string;
+  badgeSlug?: string;
 }) {
   return (
     <article className="group flex flex-col">
@@ -95,7 +99,10 @@ export function FeatureArticleCard({
           />
         </Link>
         <div className="absolute bottom-2.5 right-2.5">
-          <CategoryBadge name={article.category.name} slug={article.category.slug} />
+          <CategoryBadge
+            name={badgeName ?? article.category.name}
+            slug={badgeSlug ?? article.category.slug}
+          />
         </div>
       </div>
       <div className="mt-3 flex flex-1 flex-col">

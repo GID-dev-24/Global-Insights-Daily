@@ -17,8 +17,8 @@ import {
   getBaseSiteSettings,
   getCategories,
   getFeaturedArticles,
+  getHomepageCategoryTeasers,
   getHomepageSections,
-  getLatestArticles,
   getSiteSettings,
   getTrendingArticles,
 } from '@/lib/content/repository';
@@ -104,14 +104,14 @@ function renderMainSections(
 
 async function HomeContent() {
   await deferBuildToRequestWhenWordPressConfigured();
-  const [settings, config, featuredArticles, trendingArticles, categories, latestArticles] =
+  const [settings, config, featuredArticles, trendingArticles, categories, teaserResult] =
     await Promise.all([
       getSiteSettings(),
       getHomepageSections(),
       getFeaturedArticles(4),
       getTrendingArticles(5),
       getCategories(),
-      getLatestArticles(16),
+      getHomepageCategoryTeasers(30),
     ]);
 
   const allConfiguredSections = [
@@ -217,9 +217,9 @@ async function HomeContent() {
         </div>
       </div>
 
-      {/* Latest Posts Full-Width Band */}
+      {/* Latest Posts Full-Width Band — up to 30 distinct-category, unique-image teasers */}
       <div className="editorial-container mt-8">
-        <LatestPostsSection articles={latestArticles} initialCount={4} step={4} />
+        <LatestPostsSection items={teaserResult.items} initialCount={4} step={8} />
       </div>
 
       {/* Additional Category Coverage */}

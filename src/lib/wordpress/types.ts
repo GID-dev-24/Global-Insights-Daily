@@ -111,6 +111,20 @@ export interface WpCatalogBootstrapResponse {
   breaking?: WpAuthorArticleDto[];
   trending?: WpAuthorArticleDto[];
   latest?: WpAuthorArticleDto[];
+  slugs?: string[];
+}
+
+export interface WpHomepageBootstrapResponse {
+  featured: WpAuthorArticleDto[];
+  breaking: WpAuthorArticleDto[];
+  trending: WpAuthorArticleDto[];
+  editorsPick?: WpAuthorArticleDto[];
+  latest: WpAuthorArticleDto[];
+  byCategory: Record<string, WpAuthorArticleDto[]>;
+  bySubcategory?: Record<string, WpAuthorArticleDto[]>;
+  categoryTotals?: Record<string, number>;
+  perCategory?: number;
+  generatedAt?: string;
 }
 
 export interface WpPublicPostAcf {
@@ -261,5 +275,67 @@ export class WordPressHttpError extends Error {
     this.status = status;
     this.code = code;
     this.endpoint = endpoint;
+  }
+}
+
+export class RateLimitedError extends WordPressHttpError {
+  readonly retryAfterMs: number;
+  readonly cooldownUntil: number;
+  readonly retryAfterHeader: string | null;
+  readonly fromCooldown: boolean;
+
+  constructor(options: {
+    endpoint: string;
+    message: string;
+    retryAfterMs: number;
+    cooldownUntil: number;
+    retryAfterHeader?: string | null;
+    fromCooldown?: boolean;
+  }) {
+    super(429, 'rate_limited', options.endpoint, options.message);
+    this.name = 'RateLimitedError';
+    this.retryAfterMs = options.retryAfterMs;
+    this.cooldownUntil = options.cooldownUntil;
+    this.retryAfterHeader = options.retryAfterHeader ?? null;
+    this.fromCooldown = Boolean(options.fromCooldown);
+  }
+}
+
+export class WordPressQueueTimeoutError extends WordPressHttpError {
+  readonly waitedMs: number;
+
+  constructor(endpoint: string, waitedMs: number, message: string) {
+    super(503, 'queue_timeout', endpoint, message);
+    this.name = 'WordPressQueueTimeoutError';
+    this.waitedMs = waitedMs;
+  }
+}
+
+export class WordPressCircuitOpenError extends WordPressHttpError {
+  readonly retryAfterMs: number;
+  readonly openUntil: number;
+
+  constructor(endpoint: string, retryAfterMs: number, openUntil: number, message: string) {
+    super(503, 'circuit_open', endpoint, message);
+    this.name = 'WordPressCircuitOpenError';
+    this.retryAfterMs = retryAfterMs;
+    this.openUntil = openUntil;
+  }
+}
+
+export class WordPressServiceUnavailableError extends WordPressHttpError {
+  readonly retryAfterSeconds: number;
+  readonly causeError?: unknown;
+
+  constructor(
+    endpoint: string,
+    retryAfterSeconds: number,
+    message: string,
+    causeError?: unknown,
+  ) {
+    super(503, 'service_unavailable', endpoint, message);
+    this.name = 'WordPressServiceUnavailableError';
+    this.retryAfterSeconds = Math.max(1, Math.ceil(retryAfterSeconds));
+    this.causeError = causeError;
   }
 }

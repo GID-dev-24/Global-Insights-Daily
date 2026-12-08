@@ -3,6 +3,11 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { resolveAllowIndexing, resolveDeploymentUrl } from '@/config/site';
 import { seoToolsCatalog, toolsOverviewContent } from '@/content/tools';
 import { loadCmsCatalog, type CmsCatalog } from '@/lib/content/cms';
+import {
+  DEFAULT_HOMEPAGE_TEASER_LIMIT,
+  selectHomepageCategoryTeasers,
+  type HomepageTeaserSelectionResult,
+} from '@/lib/content/homepage-teasers';
 import { calculateReadingTime, countContentWords, extractHeadings } from '@/lib/utils/editorial';
 import {
   boundPageNumber,
@@ -22,6 +27,7 @@ import {
   wpGetCategories,
   wpGetCategoryBySlug,
   wpGetFlaggedArticles,
+  wpGetHomepageCategoryTeasers,
   wpGetPageBySlug,
   wpGetPaginatedArticles,
   wpGetPaginatedArticlesByCategory,
@@ -634,6 +640,16 @@ export async function getLatestArticles(limit = 12, offset = 0): Promise<Article
   }
   const sorted = await getSortedSummariesCached();
   return sorted.slice(offset, offset + limit);
+}
+
+export async function getHomepageCategoryTeasers(
+  limit = DEFAULT_HOMEPAGE_TEASER_LIMIT,
+): Promise<HomepageTeaserSelectionResult> {
+  if (isWordPressConfigured()) {
+    return wpGetHomepageCategoryTeasers(limit);
+  }
+  const sorted = await getSortedSummariesCached();
+  return selectHomepageCategoryTeasers(sorted, limit);
 }
 
 export async function getRelatedArticles(
