@@ -19,6 +19,7 @@ import {
   getFeaturedArticles,
   getHomepageCategoryTeasers,
   getHomepageSections,
+  getHomepageSeo,
   getSiteSettings,
   getTrendingArticles,
 } from '@/lib/content/repository';
@@ -30,8 +31,10 @@ import {
 import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 import { HomePageSkeleton } from '@/components/ui/Skeletons';
 
-export function generateMetadata(): Metadata {
-  return buildHomepageMetadata(getBaseSiteSettings());
+export async function generateMetadata(): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
+  const seo = await getHomepageSeo();
+  return buildHomepageMetadata(getBaseSiteSettings(), seo);
 }
 import type { ArticleSummary, CategoryWithCount, HomepageSectionConfig } from '@/types/editorial';
 

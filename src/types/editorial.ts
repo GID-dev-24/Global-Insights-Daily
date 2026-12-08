@@ -39,11 +39,13 @@ export interface SubcategoryWithCount extends Subcategory {
   parentCategorySlug: string;
   parentCategoryName: string;
   articleCount: number;
+  seo?: ArticleSeoMetadata;
 }
 
 export interface CategoryWithCount extends Category {
   articleCount: number;
   subcategories: SubcategoryWithCount[];
+  seo?: ArticleSeoMetadata;
 }
 
 export interface AuthorSocialLinks {
@@ -61,21 +63,23 @@ export interface Author {
   biography: string;
   profileImage: MediaAsset;
   socialLinks?: AuthorSocialLinks;
+  seo?: ArticleSeoMetadata;
 }
 
 export interface Tag {
   id: string;
   slug: string;
   name: string;
+  seo?: ArticleSeoMetadata;
 }
 
 export type ContentBlock =
-  | {
-      type: 'heading';
-      id: string;
-      level: 2 | 3;
-      text: string;
-    }
+    | {
+        type: 'heading';
+        id: string;
+        level: 1 | 2 | 3 | 4 | 5 | 6;
+        text: string;
+      }
   | {
       type: 'paragraph';
       text: string;
@@ -106,9 +110,33 @@ export interface ArticleFlags {
 
 export type EditorialStatus = 'published' | 'draft' | 'needs_review';
 
+export interface SeoRobotsDirectives {
+  index?: boolean;
+  follow?: boolean;
+  noarchive?: boolean;
+  nosnippet?: boolean;
+  noimageindex?: boolean;
+}
+
 export interface ArticleSeoMetadata {
   metaTitle?: string;
   metaDescription?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: {
+    url: string;
+    width?: number;
+    height?: number;
+    alt?: string;
+  };
+  twitterTitle?: string;
+  twitterDescription?: string;
+  twitterImage?: string;
+  twitterCard?: 'summary' | 'summary_large_image';
+  robots?: SeoRobotsDirectives;
+  canonical?: string;
+  /** True when metadata was parsed from WordPress Rank Math getHead output. */
+  fromRankMath?: boolean;
 }
 
 export interface Article {
@@ -206,11 +234,13 @@ export interface StaticPage {
   seoDescription: string;
   lastUpdated?: string;
   content: ContentBlock[];
+  seo?: ArticleSeoMetadata;
 }
 
 export interface WriteForUsEditorialContent {
   seoTitle: string;
   seoDescription: string;
+  seo?: ArticleSeoMetadata;
   title: string;
   coverImage?: MediaAsset;
   introParagraphs: string[];

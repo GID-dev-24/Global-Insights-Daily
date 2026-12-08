@@ -24,6 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
       path: '/about-us',
       title: page?.seoTitle ?? 'About Us',
       description: page?.seoDescription ?? '',
+      seo: page?.seo,
     },
     getBaseSiteSettings(),
   );

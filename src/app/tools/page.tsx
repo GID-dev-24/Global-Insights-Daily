@@ -9,19 +9,33 @@ import { ToolIcon } from '@/components/tools/ToolIcon';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SidebarWidgetSkeleton } from '@/components/ui/Skeletons';
 import {
+  getBaseSiteSettings,
   getCategories,
+  getPageSeoBySlug,
   getSeoTools,
   getToolsOverviewContent,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { buildStaticPageMetadata } from '@/lib/seo/metadata';
 import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
-export const metadata: Metadata = {
-  title: 'Editorial & SEO Tools',
-  description:
-    'Browser-based publishing utilities from Global Insights Daily: DA PA Checker, Google Index Checker, Website Traffic Checker, and XML Sitemap Generator.',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  await deferBuildToRequestWhenWordPressConfigured();
+  const [overview, seo] = await Promise.all([
+    getToolsOverviewContent(),
+    getPageSeoBySlug('tools'),
+  ]);
+  return buildStaticPageMetadata(
+    {
+      path: '/tools',
+      title: overview.title || 'Editorial & SEO Tools',
+      description: overview.subtitle,
+      seo,
+      defaultRobots: { index: false, follow: false },
+    },
+    getBaseSiteSettings(),
+  );
+}
 
 async function ToolsHubSidebar() {
   await deferBuildToRequestWhenWordPressConfigured();

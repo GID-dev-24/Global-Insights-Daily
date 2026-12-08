@@ -19,6 +19,7 @@ export interface ToolDefinition {
   shortDescription: string;
   seoTitle: string;
   seoDescription: string;
+  seo?: import('@/types/editorial').ArticleSeoMetadata;
   iconKey: ToolIconKey;
   sampleInputs: string[];
   howToUse: string[];

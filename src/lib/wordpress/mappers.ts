@@ -22,6 +22,7 @@ import type {
   ContentBlock,
   MediaAsset,
   MediaVariants,
+  SeoRobotsDirectives,
   Subcategory,
   SubcategoryWithCount,
   Tag,
@@ -135,7 +136,13 @@ export function parseWordPressHtmlToBlocks(rawHtml: string): ContentBlock[] {
 
     if (headingTag && headingInner !== undefined) {
       const levelNum = Number.parseInt(headingTag.slice(1), 10);
-      const level: 2 | 3 = levelNum >= 3 ? 3 : 2;
+      const level = Math.min(6, Math.max(1, Number.isFinite(levelNum) ? levelNum : 2)) as
+        | 1
+        | 2
+        | 3
+        | 4
+        | 5
+        | 6;
       const text = stripHtmlToText(headingInner);
       if (!text) continue;
       let id = slugifyHeading(text) || `section-${blocks.length + 1}`;
@@ -265,23 +272,193 @@ export function parseWordPressHtmlToBlocks(rawHtml: string): ContentBlock[] {
   return blocks;
 }
 
+function extractMetaTagContent(
+  headHtml: string,
+  attrName: 'name' | 'property',
+  attrValue: string,
+): string | undefined {
+  const escapedValue = attrValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const tagRe = /<meta\b([^>]*?)\/?>/gi;
+  const attrPairRe = new RegExp(`\\b${attrName}\\s*=\\s*(?:"${escapedValue}"|'${escapedValue}')`, 'i');
+  let match: RegExpExecArray | null;
+  while ((match = tagRe.exec(headHtml)) !== null) {
+    const attrs = match[1];
+    if (!attrPairRe.test(attrs)) continue;
+    const rawContent = extractAttr(attrs, 'content');
+    if (rawContent !== undefined) {
+      const decoded = decodeHtmlEntities(rawContent).trim();
+      if (decoded) return decoded;
+    }
+  }
+  return undefined;
+}
+
+function extractCanonicalHref(headHtml: string): string | undefined {
+  const linkRe = /<link\b([^>]*?)\/?>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = linkRe.exec(headHtml)) !== null) {
+    const attrs = match[1];
+    const rel = extractAttr(attrs, 'rel');
+    if (rel && rel.toLowerCase().split(/\s+/).includes('canonical')) {
+      const href = extractAttr(attrs, 'href');
+      if (href && /^https?:\/\//i.test(href.trim())) {
+        return href.trim();
+      }
+    }
+  }
+  return undefined;
+}
+
+function extractRankMathJsonLdTitle(headHtml: string): string | undefined {
+  const scriptRe = /<script\b([^>]*?)type=["']application\/ld\+json["']([^>]*?)>([\s\S]*?)<\/script>/gi;
+  const pageTypes = new Set([
+    'WebPage',
+    'CollectionPage',
+    'AboutPage',
+    'ContactPage',
+    'ProfilePage',
+    'SearchResultsPage',
+    'ItemPage',
+    'FAQPage',
+  ]);
+  const articleTypes = new Set(['BlogPosting', 'Article', 'NewsArticle']);
+
+  let fallbackArticleTitle: string | undefined;
+  let match: RegExpExecArray | null;
+  while ((match = scriptRe.exec(headHtml)) !== null) {
+    const rawJson = match[3]?.trim();
+    if (!rawJson) continue;
+    try {
+      const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+      const nodes: Array<Record<string, unknown>> = Array.isArray(parsed['@graph'])
+        ? (parsed['@graph'] as Array<Record<string, unknown>>)
+        : [parsed];
+
+      for (const node of nodes) {
+        if (!node || typeof node !== 'object') continue;
+        const rawType = node['@type'];
+        const types = Array.isArray(rawType) ? rawType.map(String) : rawType ? [String(rawType)] : [];
+        if (types.some((t) => pageTypes.has(t)) && typeof node.name === 'string' && node.name.trim()) {
+          return decodeHtmlEntities(node.name).trim();
+        }
+        if (!fallbackArticleTitle && types.some((t) => articleTypes.has(t))) {
+          const candidate =
+            typeof node.headline === 'string' && node.headline.trim()
+              ? node.headline
+              : typeof node.name === 'string' && node.name.trim()
+                ? node.name
+                : undefined;
+          if (candidate) {
+            fallbackArticleTitle = decodeHtmlEntities(candidate).trim();
+          }
+        }
+      }
+    } catch {
+      // Ignore malformed JSON-LD fragments
+    }
+  }
+  return fallbackArticleTitle;
+}
+
+function parseRobotsDirectives(rawRobots: string | undefined): SeoRobotsDirectives | undefined {
+  if (!rawRobots) return undefined;
+  const tokens = new Set(
+    rawRobots
+      .toLowerCase()
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean),
+  );
+  const directives: SeoRobotsDirectives = {};
+  if (tokens.has('noindex')) directives.index = false;
+  else if (tokens.has('index')) directives.index = true;
+
+  if (tokens.has('nofollow')) directives.follow = false;
+  else if (tokens.has('follow')) directives.follow = true;
+
+  if (tokens.has('noarchive')) directives.noarchive = true;
+  if (tokens.has('nosnippet')) directives.nosnippet = true;
+  if (tokens.has('noimageindex')) directives.noimageindex = true;
+
+  return Object.keys(directives).length > 0 ? directives : undefined;
+}
+
+/**
+ * Extract Rank Math SEO metadata from `/wp-json/rankmath/v1/getHead` HTML payload.
+ * Preserves independent SEO vs Open Graph vs Twitter vs Robots fields without copying excerpts.
+ */
 export function extractRankMathSeoFromHead(headHtml: string): ArticleSeoMetadata | undefined {
   if (!headHtml) return undefined;
-  const titleMatch =
-    headHtml.match(/<meta\s+property="og:title"\s+content="([^"]*)"/i) ||
-    headHtml.match(/<meta\s+name="twitter:title"\s+content="([^"]*)"/i) ||
-    headHtml.match(/<title>([\s\S]*?)<\/title>/i);
-  const descMatch =
-    headHtml.match(/<meta\s+name="description"\s+content="([^"]*)"/i) ||
-    headHtml.match(/<meta\s+property="og:description"\s+content="([^"]*)"/i);
 
-  const metaTitle = titleMatch ? decodeHtmlEntities(titleMatch[1]).trim() : undefined;
-  const metaDescription = descMatch ? decodeHtmlEntities(descMatch[1]).trim() : undefined;
+  const htmlTitleMatch = headHtml.match(/<title>([\s\S]*?)<\/title>/i);
+  const htmlTitle = htmlTitleMatch ? decodeHtmlEntities(htmlTitleMatch[1]).trim() : undefined;
+  const jsonLdTitle = extractRankMathJsonLdTitle(headHtml);
+  const ogTitle = extractMetaTagContent(headHtml, 'property', 'og:title');
+  const twitterTitle = extractMetaTagContent(headHtml, 'name', 'twitter:title');
 
-  if (!metaTitle && !metaDescription) return undefined;
+  const metaTitle = htmlTitle || jsonLdTitle || ogTitle || twitterTitle;
+  const metaDescription = extractMetaTagContent(headHtml, 'name', 'description');
+  const ogDescription = extractMetaTagContent(headHtml, 'property', 'og:description');
+  const twitterDescription = extractMetaTagContent(headHtml, 'name', 'twitter:description');
+
+  const rawOgImage =
+    extractMetaTagContent(headHtml, 'property', 'og:image') ||
+    extractMetaTagContent(headHtml, 'property', 'og:image:secure_url');
+  const ogImageUrl = rawOgImage && /^https?:\/\//i.test(rawOgImage) ? rawOgImage : undefined;
+  const ogImageWidthRaw = extractMetaTagContent(headHtml, 'property', 'og:image:width');
+  const ogImageHeightRaw = extractMetaTagContent(headHtml, 'property', 'og:image:height');
+  const ogImageAlt = extractMetaTagContent(headHtml, 'property', 'og:image:alt');
+  const ogImageWidth = ogImageWidthRaw ? Number.parseInt(ogImageWidthRaw, 10) : undefined;
+  const ogImageHeight = ogImageHeightRaw ? Number.parseInt(ogImageHeightRaw, 10) : undefined;
+
+  const rawTwitterImage = extractMetaTagContent(headHtml, 'name', 'twitter:image');
+  const twitterImage =
+    rawTwitterImage && /^https?:\/\//i.test(rawTwitterImage) ? rawTwitterImage : undefined;
+  const rawTwitterCard = extractMetaTagContent(headHtml, 'name', 'twitter:card')?.toLowerCase();
+  const twitterCard =
+    rawTwitterCard === 'summary' || rawTwitterCard === 'summary_large_image'
+      ? rawTwitterCard
+      : undefined;
+
+  const robots = parseRobotsDirectives(extractMetaTagContent(headHtml, 'name', 'robots'));
+  const canonical = extractCanonicalHref(headHtml);
+
+  if (
+    !metaTitle &&
+    !metaDescription &&
+    !ogTitle &&
+    !ogDescription &&
+    !twitterTitle &&
+    !twitterDescription &&
+    !ogImageUrl &&
+    !robots &&
+    !canonical
+  ) {
+    return undefined;
+  }
+
   return {
+    fromRankMath: true,
     ...(metaTitle ? { metaTitle } : {}),
     ...(metaDescription ? { metaDescription } : {}),
+    ...(ogTitle ? { ogTitle } : {}),
+    ...(ogDescription ? { ogDescription } : {}),
+    ...(ogImageUrl
+      ? {
+          ogImage: {
+            url: ogImageUrl,
+            ...(ogImageWidth && Number.isFinite(ogImageWidth) ? { width: ogImageWidth } : {}),
+            ...(ogImageHeight && Number.isFinite(ogImageHeight) ? { height: ogImageHeight } : {}),
+            ...(ogImageAlt ? { alt: ogImageAlt } : {}),
+          },
+        }
+      : {}),
+    ...(twitterTitle ? { twitterTitle } : {}),
+    ...(twitterDescription ? { twitterDescription } : {}),
+    ...(twitterImage ? { twitterImage } : {}),
+    ...(twitterCard ? { twitterCard } : {}),
+    ...(robots ? { robots } : {}),
+    ...(canonical ? { canonical } : {}),
   };
 }
 

@@ -203,6 +203,7 @@ export interface WpToolPageAcf {
 export interface WpPageDto {
   id: number;
   slug: string;
+  link?: string;
   parent?: number;
   modified?: string;
   modified_gmt?: string;
@@ -227,11 +228,12 @@ export type RevalidateEventName =
   | 'post.deleted'
   | 'category.updated'
   | 'author.updated'
-  | 'page.updated';
+  | 'page.updated'
+  | 'homepage.updated';
 
 export interface RevalidateWebhookPayload {
   event: RevalidateEventName;
-  objectType?: 'post' | 'authors' | 'page' | 'category';
+  objectType?: 'post' | 'authors' | 'page' | 'category' | 'settings';
   objectId: number;
   slug?: string;
   previousSlug?: string;

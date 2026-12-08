@@ -14,6 +14,7 @@ import { ArchiveSkeleton } from '@/components/ui/Skeletons';
 import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
   getAuthorBySlug,
+  getAuthorSeo,
   getBaseSiteSettings,
   getCategories,
   getPaginatedArticlesByAuthor,
@@ -31,9 +32,12 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   await deferBuildToRequestWhenWordPressConfigured();
   const { slug } = await params;
-  const author = await getAuthorBySlug(slug);
+  const [author, seo] = await Promise.all([
+    getAuthorBySlug(slug),
+    getAuthorSeo(slug),
+  ]);
   if (!author) return { title: 'Author Not Found', robots: { index: false, follow: false } };
-  return buildAuthorMetadata(author, getBaseSiteSettings());
+  return buildAuthorMetadata(author, getBaseSiteSettings(), seo);
 }
 
 async function AuthorArchiveContent({

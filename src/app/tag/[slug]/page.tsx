@@ -16,6 +16,7 @@ import {
   getCategories,
   getPaginatedArticlesByTag,
   getTagBySlug,
+  getTagSeo,
   getTrendingArticles,
 } from '@/lib/content/repository';
 import { buildTagMetadata } from '@/lib/seo/metadata';
@@ -30,9 +31,12 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   await deferBuildToRequestWhenWordPressConfigured();
   const { slug } = await params;
-  const tag = await getTagBySlug(slug);
+  const [tag, seo] = await Promise.all([
+    getTagBySlug(slug),
+    getTagSeo(slug),
+  ]);
   if (!tag) return { title: 'Topic Not Found', robots: { index: false, follow: false } };
-  return buildTagMetadata(tag, getBaseSiteSettings());
+  return buildTagMetadata(tag, getBaseSiteSettings(), seo);
 }
 
 async function TagArchiveContent({

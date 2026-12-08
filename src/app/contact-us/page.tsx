@@ -25,6 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
       path: '/contact-us',
       title: page?.seoTitle ?? 'Contact Us',
       description: page?.seoDescription ?? '',
+      seo: page?.seo,
     },
     getBaseSiteSettings(),
   );

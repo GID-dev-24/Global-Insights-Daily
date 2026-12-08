@@ -22,12 +22,16 @@ import {
   wpGetArticleBySlug,
   wpGetArticleSitemapEntries,
   wpGetAuthorBySlug,
+  wpGetAuthorSeo,
   wpGetAuthors,
   wpGetBootstrapLatestArticles,
   wpGetCategories,
   wpGetCategoryBySlug,
+  wpGetCategorySeo,
+  wpGetContactPageSettings,
   wpGetFlaggedArticles,
   wpGetHomepageCategoryTeasers,
+  wpGetHomepageSeo,
   wpGetPageBySlug,
   wpGetPaginatedArticles,
   wpGetPaginatedArticlesByCategory,
@@ -36,7 +40,9 @@ import {
   wpGetPaginatedAuthorArticles,
   wpGetRelatedArticlesForArticle,
   wpGetSubcategoryBySlugs,
+  wpGetSubcategorySeo,
   wpGetTagBySlug,
+  wpGetTagSeo,
   wpGetTags,
   wpSearchArticlesPaginated,
 } from '@/lib/wordpress/queries';
@@ -784,8 +790,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   cacheTag(CACHE_TAGS.settings);
   const localSettings = getBaseSiteSettings();
   if (isWordPressConfigured()) {
-    const contactPage = await wpGetPageBySlug('contact-us');
-    const acf = contactPage?.acf as WpContactPageAcf | undefined;
+    const acf = await wpGetContactPageSettings();
     if (acf?.contact_email && !process.env.NEXT_PUBLIC_EDITORIAL_EMAIL) {
       return {
         ...localSettings,
@@ -798,8 +803,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 
 export async function getContactPageConfig(): Promise<WpContactPageAcf | undefined> {
   if (!isWordPressConfigured()) return undefined;
-  const page = await wpGetPageBySlug('contact-us');
-  const acf = page?.acf as WpContactPageAcf | undefined;
+  const acf = await wpGetContactPageSettings();
   const envEmail = process.env.NEXT_PUBLIC_EDITORIAL_EMAIL?.trim();
   if (acf && envEmail) {
     return {
@@ -821,6 +825,11 @@ export async function getWriteForUsContent(): Promise<WriteForUsEditorialContent
       return {
         ...base,
         title: wpPage.title || base.title,
+        seoTitle: wpPage.seoTitle || base.seoTitle,
+        seoDescription: wpPage.seo?.fromRankMath
+          ? (wpPage.seo.metaDescription ?? '')
+          : (wpPage.seoDescription || base.seoDescription),
+        ...(wpPage.seo ? { seo: wpPage.seo } : {}),
       };
     }
   }
@@ -858,6 +867,32 @@ export async function getSeoToolBySlug(slug: string): Promise<ToolDefinition | n
 
 export async function getToolsOverviewContent() {
   return toolsOverviewContent;
+}
+
+export async function getHomepageSeo() {
+  return isWordPressConfigured() ? wpGetHomepageSeo() : null;
+}
+
+export async function getCategorySeo(slug: string) {
+  return isWordPressConfigured() ? wpGetCategorySeo(slug) : null;
+}
+
+export async function getSubcategorySeo(categorySlug: string, subcategorySlug: string) {
+  return isWordPressConfigured() ? wpGetSubcategorySeo(categorySlug, subcategorySlug) : null;
+}
+
+export async function getAuthorSeo(slug: string) {
+  return isWordPressConfigured() ? wpGetAuthorSeo(slug) : null;
+}
+
+export async function getTagSeo(slug: string) {
+  return isWordPressConfigured() ? wpGetTagSeo(slug) : null;
+}
+
+export async function getPageSeoBySlug(slug: string) {
+  if (!isWordPressConfigured()) return null;
+  const page = await wpGetPageBySlug(slug);
+  return page?.seo ?? null;
 }
 
 export async function getArticleSitemapEntries(): Promise<

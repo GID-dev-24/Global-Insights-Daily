@@ -24,6 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
       path: '/write-for-us',
       title: content.seoTitle,
       description: content.seoDescription,
+      seo: content.seo,
     },
     getBaseSiteSettings(),
   );

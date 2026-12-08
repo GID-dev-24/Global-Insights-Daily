@@ -89,6 +89,17 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
     <div className="space-y-5 text-[16px] leading-[1.78] text-[var(--ink-primary)]">
       {blocks.map((block, idx) => {
         if (block.type === 'heading') {
+          if (block.level === 1) {
+            return (
+              <h1
+                key={block.id}
+                id={block.id}
+                className="pt-4 font-display text-[26px] font-bold leading-tight text-[var(--ink-primary)]"
+              >
+                {block.text}
+              </h1>
+            );
+          }
           if (block.level === 2) {
             return (
               <h2
@@ -100,14 +111,47 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
               </h2>
             );
           }
+          if (block.level === 3) {
+            return (
+              <h3
+                key={block.id}
+                id={block.id}
+                className="pt-2 font-display text-[18px] font-bold leading-snug text-[var(--ink-primary)]"
+              >
+                {block.text}
+              </h3>
+            );
+          }
+          if (block.level === 4) {
+            return (
+              <h4
+                key={block.id}
+                id={block.id}
+                className="pt-1.5 font-display text-[16px] font-bold leading-snug text-[var(--ink-primary)]"
+              >
+                {block.text}
+              </h4>
+            );
+          }
+          if (block.level === 5) {
+            return (
+              <h5
+                key={block.id}
+                id={block.id}
+                className="pt-1 font-display text-[15px] font-bold uppercase tracking-wide leading-snug text-[var(--ink-primary)]"
+              >
+                {block.text}
+              </h5>
+            );
+          }
           return (
-            <h3
+            <h6
               key={block.id}
               id={block.id}
-              className="pt-2 font-display text-[18px] font-bold leading-snug text-[var(--ink-primary)]"
+              className="pt-1 font-display text-[14px] font-semibold uppercase tracking-wider leading-snug text-[var(--ink-secondary)]"
             >
               {block.text}
-            </h3>
+            </h6>
           );
         }
 

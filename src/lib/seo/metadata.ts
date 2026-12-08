@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { resolveAllowIndexing, siteSettings as defaultSiteSettings } from '@/config/site';
 import type {
   ArticleDetail,
+  ArticleSeoMetadata,
   Author,
   Category,
   CategoryWithCount,
@@ -9,6 +10,144 @@ import type {
   SubcategoryWithCount,
   Tag,
 } from '@/types/editorial';
+import type { ToolDefinition } from '@/types/tools';
+
+function resolveEffectiveCanonical(
+  pathname: string,
+  settings: SiteSettings,
+  seo?: ArticleSeoMetadata | null,
+): string | undefined {
+  const siteCanonical = buildCanonical(pathname, settings);
+  if (!seo?.canonical) return siteCanonical;
+
+  try {
+    const candidateHost = new URL(seo.canonical).hostname.toLowerCase();
+    const wpRaw = process.env.WP_BASE_URL?.trim();
+    const wpHost = wpRaw ? new URL(wpRaw).hostname.toLowerCase() : null;
+    if (wpHost && candidateHost === wpHost) {
+      return siteCanonical;
+    }
+    return seo.canonical;
+  } catch {
+    return siteCanonical;
+  }
+}
+
+function resolveEffectiveRobots(
+  settings: SiteSettings,
+  seo?: ArticleSeoMetadata | null,
+  defaultRobots?: Metadata['robots'],
+): Metadata['robots'] | undefined {
+  if (!isIndexingEnabled(settings)) {
+    return { index: false, follow: false };
+  }
+  if (seo?.robots) {
+    return {
+      index: seo.robots.index ?? true,
+      follow: seo.robots.follow ?? true,
+      ...(seo.robots.noarchive !== undefined ? { noarchive: seo.robots.noarchive } : {}),
+      ...(seo.robots.nosnippet !== undefined ? { nosnippet: seo.robots.nosnippet } : {}),
+      ...(seo.robots.noimageindex !== undefined ? { noimageindex: seo.robots.noimageindex } : {}),
+    };
+  }
+  return defaultRobots;
+}
+
+function resolveRankMathMetadataFields(options: {
+  pathname: string;
+  settings: SiteSettings;
+  seo?: ArticleSeoMetadata | null;
+  fallbackTitle?: Metadata['title'];
+  fallbackDescription?: string;
+  fallbackOgTitle?: string;
+  fallbackOgDescription?: string;
+  ogType?: 'website' | 'article';
+  ogImages?: NonNullable<Metadata['openGraph']>['images'];
+  ogExtras?: Partial<NonNullable<Metadata['openGraph']>>;
+  defaultRobots?: Metadata['robots'];
+}): Metadata {
+  const {
+    pathname,
+    settings,
+    seo,
+    fallbackTitle,
+    fallbackDescription,
+    fallbackOgTitle,
+    fallbackOgDescription,
+    ogType = 'website',
+    ogImages,
+    ogExtras,
+    defaultRobots,
+  } = options;
+
+  const canonical = resolveEffectiveCanonical(pathname, settings, seo);
+  const robots = resolveEffectiveRobots(settings, seo, defaultRobots);
+  const fromRankMath = Boolean(seo?.fromRankMath);
+
+  const title: Metadata['title'] | undefined = seo?.metaTitle
+    ? { absolute: seo.metaTitle }
+    : fallbackTitle;
+
+  const description: string | null | undefined = fromRankMath
+    ? (seo?.metaDescription ?? null)
+    : (seo?.metaDescription ?? fallbackDescription);
+
+  const ogTitle = fromRankMath
+    ? (seo?.ogTitle || seo?.metaTitle)
+    : (seo?.ogTitle || seo?.metaTitle || fallbackOgTitle);
+
+  const ogDescription = fromRankMath
+    ? seo?.ogDescription
+    : (seo?.ogDescription ?? fallbackOgDescription);
+
+  const effectiveOgImages = seo?.ogImage?.url
+    ? [
+        {
+          url: seo.ogImage.url,
+          ...(seo.ogImage.width ? { width: seo.ogImage.width } : {}),
+          ...(seo.ogImage.height ? { height: seo.ogImage.height } : {}),
+          ...(seo.ogImage.alt ? { alt: seo.ogImage.alt } : {}),
+        },
+      ]
+    : ogImages;
+
+  const twitterImages = seo?.twitterImage
+    ? [seo.twitterImage]
+    : seo?.ogImage?.url
+      ? [seo.ogImage.url]
+      : undefined;
+
+  const hasTwitterMeta = Boolean(
+    seo?.twitterTitle || seo?.twitterDescription || seo?.twitterImage || seo?.twitterCard,
+  );
+
+  return {
+    ...(title !== undefined ? { title } : {}),
+    ...(description !== undefined ? { description } : {}),
+    alternates: canonical ? { canonical } : undefined,
+    robots,
+    openGraph: {
+      type: ogType,
+      siteName: settings.name,
+      locale: 'en_US',
+      ...(canonical ? { url: canonical } : {}),
+      ...(ogTitle ? { title: ogTitle } : {}),
+      ...(ogDescription ? { description: ogDescription } : {}),
+      ...(effectiveOgImages ? { images: effectiveOgImages } : {}),
+      ...ogExtras,
+    },
+    ...(hasTwitterMeta
+      ? {
+          twitter: {
+            card: seo?.twitterCard ?? 'summary_large_image',
+            ...(seo?.twitterTitle ? { title: seo.twitterTitle } : {}),
+            ...(seo?.twitterDescription ? { description: seo.twitterDescription } : {}),
+            ...(twitterImages ? { images: twitterImages } : {}),
+          },
+        }
+      : {}),
+  };
+}
 
 export function isIndexingEnabled(settings: SiteSettings = defaultSiteSettings): boolean {
   if (typeof settings.allowIndexing === 'boolean') {
@@ -67,135 +206,178 @@ export function buildSiteMetadata(
 
 export function buildHomepageMetadata(
   settings: SiteSettings = defaultSiteSettings,
+  seo?: ArticleSeoMetadata | null,
 ): Metadata {
-  const canonical = buildCanonical('/', settings);
-  return {
-    alternates: canonical ? { canonical } : undefined,
-    robots: getRobotsPolicy(settings),
-  };
+  if (!seo) {
+    const canonical = buildCanonical('/', settings);
+    return {
+      alternates: canonical ? { canonical } : undefined,
+      robots: getRobotsPolicy(settings),
+    };
+  }
+
+  return resolveRankMathMetadataFields({
+    pathname: '/',
+    settings,
+    seo,
+    fallbackTitle: `${settings.name} — ${settings.tagline}`,
+    fallbackDescription: settings.description,
+    fallbackOgTitle: settings.name,
+    fallbackOgDescription: settings.description,
+    ogType: 'website',
+  });
 }
 
 export function buildArticleMetadata(
   article: ArticleDetail,
   settings: SiteSettings = defaultSiteSettings,
 ): Metadata {
-  const canonical = buildCanonical(`/${article.slug}`, settings);
-  const seoTitle = article.seo?.metaTitle || article.title;
-  const seoDescription = article.seo?.metaDescription || article.excerpt;
-
-  return {
-    title: seoTitle,
-    description: seoDescription,
-    authors: [{ name: article.author.name }],
-    alternates: canonical ? { canonical } : undefined,
-    robots: getRobotsPolicy(settings),
-    openGraph: {
-      type: 'article',
-      title: seoTitle,
-      description: seoDescription,
+  const baseMeta = resolveRankMathMetadataFields({
+    pathname: `/${article.slug}`,
+    settings,
+    seo: article.seo,
+    fallbackTitle: article.title,
+    fallbackDescription: article.excerpt,
+    fallbackOgTitle: article.title,
+    fallbackOgDescription: article.excerpt,
+    ogType: 'article',
+    ogImages: [
+      {
+        url: article.coverImage.url,
+        width: article.coverImage.width,
+        height: article.coverImage.height,
+        alt: article.coverImage.alt,
+      },
+    ],
+    ogExtras: {
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt ?? article.publishedAt,
       section: article.category.name,
       tags: article.tags.map((t) => t.name),
-      images: [
-        {
-          url: article.coverImage.url,
-          width: article.coverImage.width,
-          height: article.coverImage.height,
-          alt: article.coverImage.alt,
-        },
-      ],
     },
+  });
+
+  return {
+    ...baseMeta,
+    authors: [{ name: article.author.name }],
   };
 }
 
 export function buildCategoryMetadata(
   category: CategoryWithCount,
   settings: SiteSettings = defaultSiteSettings,
+  seo?: ArticleSeoMetadata | null,
 ): Metadata {
-  const canonical = buildCanonical(`/category/${category.slug}`, settings);
-  const robots = !isIndexingEnabled(settings)
-    ? { index: false, follow: false }
-    : category.articleCount === 0
-      ? { index: false, follow: true }
-      : undefined;
-  return {
-    title: `${category.name} — Articles & Guides`,
-    description: category.description,
-    alternates: canonical ? { canonical } : undefined,
-    robots,
-    openGraph: {
-      type: 'website',
-      title: `${category.name} | ${settings.name}`,
-      description: category.description,
-    },
-  };
+  const defaultRobots: Metadata['robots'] | undefined =
+    category.articleCount === 0 ? { index: false, follow: true } : undefined;
+  return resolveRankMathMetadataFields({
+    pathname: `/category/${category.slug}`,
+    settings,
+    seo: seo ?? category.seo,
+    fallbackTitle: `${category.name} — Articles & Guides`,
+    fallbackDescription: category.description,
+    fallbackOgTitle: `${category.name} | ${settings.name}`,
+    fallbackOgDescription: category.description,
+    ogType: 'website',
+    defaultRobots,
+  });
 }
 
 export function buildSubcategoryMetadata(
   category: CategoryWithCount,
   subcategory: SubcategoryWithCount,
   settings: SiteSettings = defaultSiteSettings,
+  seo?: ArticleSeoMetadata | null,
 ): Metadata {
-  const canonical = buildCanonical(
-    `/category/${category.slug}/${subcategory.slug}`,
+  const defaultRobots: Metadata['robots'] | undefined =
+    subcategory.articleCount === 0 ? { index: false, follow: true } : undefined;
+  return resolveRankMathMetadataFields({
+    pathname: `/category/${category.slug}/${subcategory.slug}`,
     settings,
-  );
-  const robots = !isIndexingEnabled(settings)
-    ? { index: false, follow: false }
-    : subcategory.articleCount === 0
-      ? { index: false, follow: true }
-      : undefined;
-  return {
-    title: `${subcategory.name} — ${category.name}`,
-    description: subcategory.description,
-    alternates: canonical ? { canonical } : undefined,
-    robots,
-    openGraph: {
-      type: 'website',
-      title: `${subcategory.name} | ${category.name} | ${settings.name}`,
-      description: subcategory.description,
-    },
-  };
+    seo: seo ?? subcategory.seo,
+    fallbackTitle: `${subcategory.name} — ${category.name}`,
+    fallbackDescription: subcategory.description,
+    fallbackOgTitle: `${subcategory.name} | ${category.name} | ${settings.name}`,
+    fallbackOgDescription: subcategory.description,
+    ogType: 'website',
+    defaultRobots,
+  });
 }
 
 export function buildAuthorMetadata(
   author: Author & { category: Category },
   settings: SiteSettings = defaultSiteSettings,
+  seo?: ArticleSeoMetadata | null,
 ): Metadata {
-  const canonical = buildCanonical(`/author/${author.slug}`, settings);
-  return {
-    title: `${author.name} — ${author.category.name} Contributor`,
-    description: author.biography,
-    alternates: canonical ? { canonical } : undefined,
-    robots: getRobotsPolicy(settings),
-  };
+  return resolveRankMathMetadataFields({
+    pathname: `/author/${author.slug}`,
+    settings,
+    seo: seo ?? author.seo,
+    fallbackTitle: `${author.name} — ${author.category.name} Contributor`,
+    fallbackDescription: author.biography,
+    fallbackOgTitle: `${author.name} | ${settings.name}`,
+    fallbackOgDescription: author.biography,
+    ogType: 'website',
+  });
 }
 
 export function buildTagMetadata(
-  tag: Pick<Tag, 'slug' | 'name'>,
+  tag: Pick<Tag, 'slug' | 'name' | 'seo'>,
   settings: SiteSettings = defaultSiteSettings,
+  seo?: ArticleSeoMetadata | null,
 ): Metadata {
-  const canonical = buildCanonical(`/tag/${tag.slug}`, settings);
-  return {
-    title: `#${tag.name} — Topic Archive`,
-    description: `Articles tagged with ${tag.name} on ${settings.name}.`,
-    alternates: canonical ? { canonical } : undefined,
-    robots: getRobotsPolicy(settings),
-  };
+  const defaultDesc = `Articles tagged with ${tag.name} on ${settings.name}.`;
+  return resolveRankMathMetadataFields({
+    pathname: `/tag/${tag.slug}`,
+    settings,
+    seo: seo ?? tag.seo,
+    fallbackTitle: `#${tag.name} — Topic Archive`,
+    fallbackDescription: defaultDesc,
+    fallbackOgTitle: `#${tag.name} | ${settings.name}`,
+    fallbackOgDescription: defaultDesc,
+    ogType: 'website',
+  });
 }
 
 export function buildStaticPageMetadata(
-  page: { path: string; title: string; description: string },
+  page: {
+    path: string;
+    title: string;
+    description: string;
+    seo?: ArticleSeoMetadata | null;
+    defaultRobots?: Metadata['robots'];
+  },
   settings: SiteSettings = defaultSiteSettings,
 ): Metadata {
-  const canonical = buildCanonical(page.path, settings);
-  return {
-    title: page.title,
-    description: page.description,
-    alternates: canonical ? { canonical } : undefined,
-    robots: getRobotsPolicy(settings),
-  };
+  return resolveRankMathMetadataFields({
+    pathname: page.path,
+    settings,
+    seo: page.seo,
+    fallbackTitle: page.title,
+    fallbackDescription: page.description,
+    fallbackOgTitle: page.title,
+    fallbackOgDescription: page.description,
+    ogType: 'website',
+    defaultRobots: page.defaultRobots,
+  });
+}
+
+export function buildToolMetadata(
+  tool: Pick<ToolDefinition, 'href' | 'seoTitle' | 'seoDescription' | 'seo'>,
+  settings: SiteSettings = defaultSiteSettings,
+  seo?: ArticleSeoMetadata | null,
+): Metadata {
+  return resolveRankMathMetadataFields({
+    pathname: tool.href,
+    settings,
+    seo: seo ?? tool.seo,
+    fallbackTitle: tool.seoTitle,
+    fallbackDescription: tool.seoDescription,
+    fallbackOgTitle: tool.seoTitle,
+    fallbackOgDescription: tool.seoDescription,
+    ogType: 'website',
+    defaultRobots: { index: false, follow: false },
+  });
 }
 
 export function buildOrganizationJsonLd(
@@ -215,11 +397,15 @@ export function buildArticleJsonLd(
   article: ArticleDetail,
   settings: SiteSettings = defaultSiteSettings,
 ) {
+  const description = article.seo?.fromRankMath
+    ? article.seo.metaDescription
+    : (article.seo?.metaDescription || article.excerpt);
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: article.seo?.metaTitle || article.title,
-    description: article.seo?.metaDescription || article.excerpt,
+    ...(description ? { description } : {}),
     datePublished: article.publishedAt,
     dateModified: article.updatedAt ?? article.publishedAt,
     articleSection: `${article.category.name} > ${article.subcategory.name}`,

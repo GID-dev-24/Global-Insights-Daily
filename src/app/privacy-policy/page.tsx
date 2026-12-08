@@ -21,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
       path: '/privacy-policy',
       title: page?.seoTitle ?? 'Privacy Policy',
       description: page?.seoDescription ?? '',
+      seo: page?.seo,
     },
     getBaseSiteSettings(),
   );

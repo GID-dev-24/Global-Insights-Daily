@@ -1148,6 +1148,31 @@ function resolveScopesForRequest(
   if (normalized.startsWith('/wp/v2/tags')) return ['tags'];
   if (normalized.startsWith('/wp/v2/categories')) return ['catalog'];
   if (normalized.startsWith('/wp/v2/authors')) return ['authors', 'catalog'];
+  if (normalized.toLowerCase().startsWith('/rankmath/v1/gethead')) {
+    const rawUrl = typeof searchParams?.url === 'string' ? searchParams.url.trim() : '';
+    const scopes = ['rankmath'];
+    if (rawUrl) {
+      try {
+        const pathname = new URL(rawUrl).pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+        if (!pathname) {
+          scopes.push('homepage');
+        } else if (pathname.startsWith('category/')) {
+          scopes.push('catalog');
+        } else if (pathname.startsWith('authors/')) {
+          scopes.push('authors');
+        } else if (pathname.startsWith('tag/')) {
+          scopes.push('tags');
+        } else {
+          const slug = pathname.split('/').pop();
+          if (slug) scopes.push(`post:${slug}`);
+          scopes.push('pages', 'posts');
+        }
+      } catch {
+        // Ignore malformed URL parameter; keep generic rankmath scope
+      }
+    }
+    return scopes;
+  }
   if (normalized.startsWith('/wp/v2/posts')) {
     const slug = typeof searchParams?.slug === 'string' ? searchParams.slug.trim().toLowerCase() : '';
     return slug ? [`post:${slug}`, 'posts'] : ['posts'];

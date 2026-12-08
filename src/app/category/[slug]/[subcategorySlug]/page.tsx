@@ -17,6 +17,7 @@ import {
   getPaginatedArticlesBySubcategory,
   getSiteSettings,
   getSubcategoryBySlugs,
+  getSubcategorySeo,
   getTrendingArticles,
 } from '@/lib/content/repository';
 import { isWordPressConfigured } from '@/lib/wordpress/client';
@@ -35,12 +36,13 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   await deferBuildToRequestWhenWordPressConfigured();
   const { slug, subcategorySlug } = await params;
-  const [resolved, settings] = await Promise.all([
+  const [resolved, settings, seo] = await Promise.all([
     getSubcategoryBySlugs(slug, subcategorySlug),
     getSiteSettings(),
+    getSubcategorySeo(slug, subcategorySlug),
   ]);
   if (!resolved) return { title: 'Subcategory Not Found' };
-  return buildSubcategoryMetadata(resolved.category, resolved.subcategory, settings);
+  return buildSubcategoryMetadata(resolved.category, resolved.subcategory, settings, seo);
 }
 
 async function SubcategoryArchiveContent({

@@ -15,6 +15,7 @@ import { boundPageNumber, DEFAULT_PAGE_SIZE } from '@/lib/wordpress/cache';
 import {
   getCategories,
   getCategoryBySlug,
+  getCategorySeo,
   getPaginatedArticlesByCategory,
   getSiteSettings,
   getTrendingArticles,
@@ -35,12 +36,13 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   await deferBuildToRequestWhenWordPressConfigured();
   const { slug } = await params;
-  const [category, settings] = await Promise.all([
+  const [category, settings, seo] = await Promise.all([
     getCategoryBySlug(slug),
     getSiteSettings(),
+    getCategorySeo(slug),
   ]);
   if (!category) return { title: 'Category Not Found' };
-  return buildCategoryMetadata(category, settings);
+  return buildCategoryMetadata(category, settings, seo);
 }
 
 async function CategoryArchiveContent({

@@ -18,6 +18,7 @@ const ALLOWED_EVENTS = new Set<RevalidateEventName>([
   'category.updated',
   'author.updated',
   'page.updated',
+  'homepage.updated',
 ]);
 
 const SLUG_RE = /^[a-z0-9-]+$/;
@@ -266,6 +267,13 @@ function collectInvalidatedTags(payload: RevalidateWebhookPayload): string[] {
       if (slug === 'contact-us') tags.add(CACHE_TAGS.settings);
       break;
     }
+
+    case 'homepage.updated': {
+      tags.add(CACHE_TAGS.homepage);
+      tags.add(CACHE_TAGS.settings);
+      tags.add(CACHE_TAGS.sitemap);
+      break;
+    }
   }
 
   return Array.from(tags);
@@ -387,16 +395,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         'posts',
         'authors',
         'tags',
+        'rankmath',
         ...(currentSlug ? [`post:${currentSlug}`] : []),
         ...(oldSlug ? [`post:${oldSlug}`] : []),
       ],
     });
   } else if (payload.event === 'category.updated') {
-    armWebhookCacheBust({ scopes: ['homepage', 'catalog', 'posts'] });
+    armWebhookCacheBust({ scopes: ['homepage', 'catalog', 'posts', 'rankmath'] });
   } else if (payload.event === 'author.updated') {
-    armWebhookCacheBust({ scopes: ['catalog', 'authors', 'homepage', 'posts'] });
+    armWebhookCacheBust({ scopes: ['catalog', 'authors', 'homepage', 'posts', 'rankmath'] });
   } else if (payload.event === 'page.updated') {
-    armWebhookCacheBust({ scopes: ['catalog', 'pages'] });
+    armWebhookCacheBust({ scopes: ['catalog', 'pages', 'rankmath'] });
+  } else if (payload.event === 'homepage.updated') {
+    armWebhookCacheBust({ scopes: ['homepage', 'catalog', 'rankmath'] });
   }
   for (const tag of tagsToRevalidate) {
     // Immediate server cache expiration so the very next request renders fresh WordPress data.

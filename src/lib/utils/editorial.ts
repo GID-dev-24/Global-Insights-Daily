@@ -30,7 +30,10 @@ export function extractHeadings(
   blocks: ContentBlock[],
 ): Array<{ id: string; level: 2 | 3; text: string }> {
   return blocks
-    .filter((b): b is Extract<ContentBlock, { type: 'heading' }> => b.type === 'heading')
+    .filter(
+      (b): b is Extract<ContentBlock, { type: 'heading' }> & { level: 2 | 3 } =>
+        b.type === 'heading' && (b.level === 2 || b.level === 3),
+    )
     .map(({ id, level, text }) => ({ id, level, text }));
 }
 

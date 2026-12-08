@@ -40,6 +40,7 @@ import {
   type WpAuthorDto,
   type WpCatalogBootstrapResponse,
   type WpCategoryDto,
+  type WpContactPageAcf,
   type WpHomepageBootstrapResponse,
   type WpPageDto,
   type WpPostDto,
@@ -92,6 +93,7 @@ const POST_DETAIL_FIELDS = [...POST_SUMMARY_FIELDS, 'content', 'link'] as const;
 const PAGE_FIELDS = [
   'id',
   'slug',
+  'link',
   'parent',
   'modified',
   'modified_gmt',
@@ -100,6 +102,37 @@ const PAGE_FIELDS = [
   'featured_media',
   'acf',
 ] as const;
+
+const TOOL_CHILD_SLUGS = new Set([
+  'da-pa-checker',
+  'google-index-checker',
+  'website-traffic-checker',
+  'xml-sitemap-generator',
+]);
+
+async function fetchRankMathSeoForUrl(
+  targetUrl: string,
+  caller: string,
+  purpose: string,
+  priority: WpRequestPriority = 'visitor',
+): Promise<ArticleSeoMetadata | undefined> {
+  if (!targetUrl) return undefined;
+  try {
+    const rm = await wpPublicRequest<WpRankMathHeadResponse>('/rankmath/v1/getHead', {
+      searchParams: { url: targetUrl },
+      timeoutMs: 6_000,
+      caller,
+      purpose,
+      priority,
+    });
+    if (rm.data?.success && rm.data.head) {
+      return extractRankMathSeoFromHead(rm.data.head);
+    }
+  } catch {
+    // Non-fatal: fail open cleanly when Rank Math head endpoint is temporarily unavailable.
+  }
+  return undefined;
+}
 
 async function fetchAllTaxonomyPages<T>(
   endpoint: string,
@@ -1130,20 +1163,12 @@ export async function wpGetArticleBySlug(slug: string): Promise<ArticleDetail | 
       const baseUrl = getWordPressBaseUrl();
       const targetUrl = wpPost.link || (baseUrl ? `${baseUrl}/${wpPost.slug}/` : '');
       if (targetUrl) {
-        try {
-          const rm = await wpPublicRequest<WpRankMathHeadResponse>('/rankmath/v1/getHead', {
-            searchParams: { url: targetUrl },
-            timeoutMs: 6_000,
-            caller: 'wpGetArticleBySlug:rankmath',
-            purpose: `Fetch Rank Math head metadata for "${slug}"`,
-            priority,
-          });
-          if (rm.data?.success && rm.data.head) {
-            seo = extractRankMathSeoFromHead(rm.data.head);
-          }
-        } catch {
-          // Fall back gracefully to WordPress title & excerpt when Rank Math head is unreachable.
-        }
+        seo = await fetchRankMathSeoForUrl(
+          targetUrl,
+          'wpGetArticleBySlug:rankmath',
+          `Fetch Rank Math head metadata for "${slug}"`,
+          priority,
+        );
       }
 
       return mapWpPostToDetail(wpPost, lookups, seo);
@@ -1268,6 +1293,20 @@ export interface WpStaticPageResolved extends StaticPage {
   acf?: Record<string, unknown>;
 }
 
+/**
+ * Lightweight contact/site settings lookup backed by the shared `/gid/v1/catalog`
+ * payload so Layout/Footer renders do not trigger a per-page Rank Math `getHead` call.
+ */
+export async function wpGetContactPageSettings(): Promise<WpContactPageAcf | undefined> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.settings);
+  cacheTag(CACHE_TAGS.settings, CACHE_TAGS.page('contact-us'));
+
+  const lookups = await wpGetCatalogLookups();
+  const acf = lookups.contactPage?.acf;
+  return acf && typeof acf === 'object' ? (acf as WpContactPageAcf) : undefined;
+}
+
 export async function wpGetPageBySlug(slug: string): Promise<WpStaticPageResolved | null> {
   'use cache';
   cacheLife(CACHE_LIFETIMES.pages);
@@ -1304,16 +1343,31 @@ export async function wpGetPageBySlug(slug: string): Promise<WpStaticPageResolve
       const title = decodeHtmlEntities(wpPage.title?.rendered ?? slug);
       const content = parseWordPressHtmlToBlocks(wpPage.content?.rendered ?? '');
       const firstParagraph = content.find((b) => b.type === 'paragraph');
-      const seoDescription =
+      const fallbackDescription =
         firstParagraph && firstParagraph.type === 'paragraph'
           ? stripHtmlToText(firstParagraph.text).slice(0, 160)
           : title;
 
+      const baseUrl = getWordPressBaseUrl();
+      const fallbackPath = TOOL_CHILD_SLUGS.has(wpPage.slug)
+        ? `tools/${wpPage.slug}`
+        : wpPage.slug;
+      const targetUrl = wpPage.link || (baseUrl ? `${baseUrl}/${fallbackPath}/` : '');
+      const seo = await fetchRankMathSeoForUrl(
+        targetUrl,
+        'wpGetPageBySlug:rankmath',
+        `Fetch Rank Math head metadata for page "${slug}"`,
+        priority,
+      );
+
       return {
         slug: wpPage.slug,
         title,
-        seoTitle: title,
-        seoDescription,
+        seoTitle: seo?.metaTitle || title,
+        seoDescription: seo?.fromRankMath
+          ? (seo.metaDescription ?? '')
+          : (seo?.metaDescription ?? fallbackDescription),
+        ...(seo ? { seo } : {}),
         lastUpdated: (wpPage.modified_gmt || wpPage.modified || '').slice(0, 10) || undefined,
         content,
         acf:
@@ -1363,6 +1417,142 @@ export async function wpGetArticleSitemapEntries(): Promise<
         publishedAt: p.date_gmt ? `${p.date_gmt}Z` : '2026-11-28T00:00:00Z',
         ...(p.modified_gmt ? { updatedAt: `${p.modified_gmt}Z` } : {}),
       }));
+    },
+  });
+}
+
+export async function wpGetHomepageSeo(): Promise<ArticleSeoMetadata | null> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.homepage);
+  cacheTag(CACHE_TAGS.homepage, CACHE_TAGS.settings);
+
+  return executeStaleFirst<ArticleSeoMetadata | null>({
+    key: 'seo:homepage',
+    endpoint: '/rankmath/v1/getHead',
+    kind: 'other',
+    isEmptyAuthoritative: (value) => value === null,
+    fetchFresh: async (priority) => {
+      const baseUrl = getWordPressBaseUrl();
+      if (!baseUrl) return null;
+      const seo = await fetchRankMathSeoForUrl(
+        `${baseUrl}/`,
+        'wpGetHomepageSeo',
+        'Fetch Rank Math homepage head metadata',
+        priority,
+      );
+      return seo ?? null;
+    },
+  });
+}
+
+export async function wpGetCategorySeo(slug: string): Promise<ArticleSeoMetadata | null> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.categories);
+  cacheTag(CACHE_TAGS.categories, CACHE_TAGS.category(slug));
+
+  const normalized = slug.trim().toLowerCase();
+  return executeStaleFirst<ArticleSeoMetadata | null>({
+    key: `seo:category:${normalized}`,
+    endpoint: '/rankmath/v1/getHead',
+    kind: 'other',
+    slug: normalized,
+    isEmptyAuthoritative: (value) => value === null,
+    fetchFresh: async (priority) => {
+      const baseUrl = getWordPressBaseUrl();
+      if (!baseUrl) return null;
+      const seo = await fetchRankMathSeoForUrl(
+        `${baseUrl}/category/${normalized}/`,
+        'wpGetCategorySeo',
+        `Fetch Rank Math metadata for category "${normalized}"`,
+        priority,
+      );
+      return seo ?? null;
+    },
+  });
+}
+
+export async function wpGetSubcategorySeo(
+  categorySlug: string,
+  subcategorySlug: string,
+): Promise<ArticleSeoMetadata | null> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.categories);
+  cacheTag(
+    CACHE_TAGS.categories,
+    CACHE_TAGS.category(categorySlug),
+    CACHE_TAGS.subcategory(categorySlug, subcategorySlug),
+  );
+
+  const cat = categorySlug.trim().toLowerCase();
+  const sub = subcategorySlug.trim().toLowerCase();
+  return executeStaleFirst<ArticleSeoMetadata | null>({
+    key: `seo:subcategory:${cat}:${sub}`,
+    endpoint: '/rankmath/v1/getHead',
+    kind: 'other',
+    slug: `${cat}/${sub}`,
+    isEmptyAuthoritative: (value) => value === null,
+    fetchFresh: async (priority) => {
+      const baseUrl = getWordPressBaseUrl();
+      if (!baseUrl) return null;
+      const seo = await fetchRankMathSeoForUrl(
+        `${baseUrl}/category/${cat}/${sub}/`,
+        'wpGetSubcategorySeo',
+        `Fetch Rank Math metadata for subcategory "${cat}/${sub}"`,
+        priority,
+      );
+      return seo ?? null;
+    },
+  });
+}
+
+export async function wpGetAuthorSeo(slug: string): Promise<ArticleSeoMetadata | null> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.authors);
+  cacheTag(CACHE_TAGS.authors, CACHE_TAGS.author(slug));
+
+  const normalized = slug.trim().toLowerCase();
+  return executeStaleFirst<ArticleSeoMetadata | null>({
+    key: `seo:author:${normalized}`,
+    endpoint: '/rankmath/v1/getHead',
+    kind: 'other',
+    slug: normalized,
+    isEmptyAuthoritative: (value) => value === null,
+    fetchFresh: async (priority) => {
+      const baseUrl = getWordPressBaseUrl();
+      if (!baseUrl) return null;
+      const seo = await fetchRankMathSeoForUrl(
+        `${baseUrl}/authors/${normalized}/`,
+        'wpGetAuthorSeo',
+        `Fetch Rank Math metadata for author "${normalized}"`,
+        priority,
+      );
+      return seo ?? null;
+    },
+  });
+}
+
+export async function wpGetTagSeo(slug: string): Promise<ArticleSeoMetadata | null> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.tags);
+  cacheTag(CACHE_TAGS.tags, CACHE_TAGS.tag(slug));
+
+  const normalized = slug.trim().toLowerCase();
+  return executeStaleFirst<ArticleSeoMetadata | null>({
+    key: `seo:tag:${normalized}`,
+    endpoint: '/rankmath/v1/getHead',
+    kind: 'other',
+    slug: normalized,
+    isEmptyAuthoritative: (value) => value === null,
+    fetchFresh: async (priority) => {
+      const baseUrl = getWordPressBaseUrl();
+      if (!baseUrl) return null;
+      const seo = await fetchRankMathSeoForUrl(
+        `${baseUrl}/tag/${normalized}/`,
+        'wpGetTagSeo',
+        `Fetch Rank Math metadata for tag "${normalized}"`,
+        priority,
+      );
+      return seo ?? null;
     },
   });
 }

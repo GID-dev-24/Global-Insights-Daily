@@ -20,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
       path: '/cookie-policy',
       title: page?.seoTitle ?? 'Cookie Policy',
       description: page?.seoDescription ?? '',
+      seo: page?.seo,
     },
     getBaseSiteSettings(),
   );

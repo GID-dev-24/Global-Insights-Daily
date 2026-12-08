@@ -115,10 +115,6 @@ async function ArticleDetailView({ article }: { article: ArticleDetail }) {
             {article.title}
           </h1>
 
-          <p className="mt-3 text-base leading-relaxed text-[var(--ink-secondary)] sm:text-[17px]">
-            {article.excerpt}
-          </p>
-
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-[var(--border-hairline)] py-3 text-xs text-[var(--ink-muted)]">
             <Link
               href={`/author/${article.author.slug}`}

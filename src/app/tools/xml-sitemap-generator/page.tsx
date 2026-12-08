@@ -2,16 +2,22 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ToolPageShell } from '@/components/tools/ToolPageShell';
 import { XmlSitemapGeneratorClient } from '@/components/tools/clients/XmlSitemapGeneratorClient';
-import { getSeoToolBySlug } from '@/lib/content/repository';
+import {
+  getBaseSiteSettings,
+  getPageSeoBySlug,
+  getSeoToolBySlug,
+} from '@/lib/content/repository';
+import { buildToolMetadata } from '@/lib/seo/metadata';
+import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const tool = await getSeoToolBySlug('xml-sitemap-generator');
+  await deferBuildToRequestWhenWordPressConfigured();
+  const [tool, seo] = await Promise.all([
+    getSeoToolBySlug('xml-sitemap-generator'),
+    getPageSeoBySlug('xml-sitemap-generator'),
+  ]);
   if (!tool) return {};
-  return {
-    title: tool.seoTitle,
-    description: tool.seoDescription,
-    robots: { index: false, follow: false },
-  };
+  return buildToolMetadata(tool, getBaseSiteSettings(), seo);
 }
 
 export default async function XmlSitemapGeneratorPage() {

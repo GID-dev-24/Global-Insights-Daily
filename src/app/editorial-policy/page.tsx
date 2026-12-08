@@ -19,6 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
       path: '/editorial-policy',
       title: page?.seoTitle ?? 'Editorial Policy',
       description: page?.seoDescription ?? '',
+      seo: page?.seo,
     },
     getBaseSiteSettings(),
   );
