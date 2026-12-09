@@ -8,17 +8,20 @@ import { ToolIcon } from '@/components/tools/ToolIcon';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { SidebarWidgetSkeleton } from '@/components/ui/Skeletons';
+import { ArticleContent } from '@/components/articles/ArticleContent';
 import {
   getCategories,
   getSeoTools,
   getTrendingArticles,
 } from '@/lib/content/repository';
 import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
+import type { ContentBlock } from '@/types/editorial';
 import type { ToolDefinition } from '@/types/tools';
 
 interface ToolPageShellProps {
   tool: ToolDefinition;
   children: React.ReactNode;
+  editorialBlocks?: ContentBlock[];
 }
 
 async function ToolPageSidebar() {
@@ -35,7 +38,7 @@ async function ToolPageSidebar() {
   );
 }
 
-export async function ToolPageShell({ tool, children }: ToolPageShellProps) {
+export async function ToolPageShell({ tool, children, editorialBlocks }: ToolPageShellProps) {
   const allTools = await getSeoTools();
   const relatedTools = allTools.filter((item) => item.slug !== tool.slug);
 
@@ -71,6 +74,12 @@ export async function ToolPageShell({ tool, children }: ToolPageShellProps) {
                   </div>
                 </div>
               </header>
+
+              {editorialBlocks?.length ? (
+                <section className="mt-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
+                  <ArticleContent blocks={editorialBlocks} />
+                </section>
+              ) : null}
 
               {/* Interactive Tool Interface + Results */}
               {children}

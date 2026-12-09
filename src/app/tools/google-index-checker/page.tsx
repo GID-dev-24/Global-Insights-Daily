@@ -6,6 +6,7 @@ import {
   getBaseSiteSettings,
   getPageSeoBySlug,
   getSeoToolBySlug,
+  getStaticPageBySlug,
 } from '@/lib/content/repository';
 import { buildToolMetadata } from '@/lib/seo/metadata';
 import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
@@ -23,9 +24,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function GoogleIndexCheckerPage() {
   const tool = await getSeoToolBySlug('google-index-checker');
   if (!tool) notFound();
+  const page = await getStaticPageBySlug('google-index-checker');
 
   return (
-    <ToolPageShell tool={tool}>
+    <ToolPageShell tool={tool} editorialBlocks={page?.content ?? []}>
       <GoogleIndexCheckerClient sampleInputs={tool.sampleInputs} />
     </ToolPageShell>
   );

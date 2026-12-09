@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
-import { resolveAllowIndexing, siteSettings as defaultSiteSettings } from '@/config/site';
+import {
+  isStagingOrLocalUrl,
+  resolveAllowIndexing,
+  siteSettings as defaultSiteSettings,
+} from '@/config/site';
 import type {
   ArticleDetail,
   ArticleSeoMetadata,
@@ -24,7 +28,11 @@ function resolveEffectiveCanonical(
     const candidateHost = new URL(seo.canonical).hostname.toLowerCase();
     const wpRaw = process.env.WP_BASE_URL?.trim();
     const wpHost = wpRaw ? new URL(wpRaw).hostname.toLowerCase() : null;
-    if (wpHost && candidateHost === wpHost) {
+    if (
+      (wpHost && candidateHost === wpHost) ||
+      candidateHost.startsWith('cms.') ||
+      isStagingOrLocalUrl(seo.canonical)
+    ) {
       return siteCanonical;
     }
     return seo.canonical;
@@ -216,10 +224,23 @@ export function buildHomepageMetadata(
     };
   }
 
+  // Never let CMS-level homepage noindex (e.g. cms.* headless setting) leak to an indexable public homepage.
+  const effectiveSeo: ArticleSeoMetadata =
+    isIndexingEnabled(settings) && seo.robots?.index === false
+      ? {
+          ...seo,
+          robots: {
+            ...seo.robots,
+            index: true,
+            follow: seo.robots.follow ?? true,
+          },
+        }
+      : seo;
+
   return resolveRankMathMetadataFields({
     pathname: '/',
     settings,
-    seo,
+    seo: effectiveSeo,
     fallbackTitle: `${settings.name} — ${settings.tagline}`,
     fallbackDescription: settings.description,
     fallbackOgTitle: settings.name,

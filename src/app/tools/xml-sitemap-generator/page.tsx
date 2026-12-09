@@ -6,6 +6,7 @@ import {
   getBaseSiteSettings,
   getPageSeoBySlug,
   getSeoToolBySlug,
+  getStaticPageBySlug,
 } from '@/lib/content/repository';
 import { buildToolMetadata } from '@/lib/seo/metadata';
 import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
@@ -23,9 +24,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function XmlSitemapGeneratorPage() {
   const tool = await getSeoToolBySlug('xml-sitemap-generator');
   if (!tool) notFound();
+  const page = await getStaticPageBySlug('xml-sitemap-generator');
 
   return (
-    <ToolPageShell tool={tool}>
+    <ToolPageShell tool={tool} editorialBlocks={page?.content ?? []}>
       <XmlSitemapGeneratorClient sampleInputs={tool.sampleInputs} />
     </ToolPageShell>
   );

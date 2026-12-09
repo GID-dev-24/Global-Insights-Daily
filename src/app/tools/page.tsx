@@ -8,11 +8,13 @@ import { TrendingWidget } from '@/components/sidebar/TrendingWidget';
 import { ToolIcon } from '@/components/tools/ToolIcon';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SidebarWidgetSkeleton } from '@/components/ui/Skeletons';
+import { ArticleContent } from '@/components/articles/ArticleContent';
 import {
   getBaseSiteSettings,
   getCategories,
   getPageSeoBySlug,
   getSeoTools,
+  getStaticPageBySlug,
   getToolsOverviewContent,
   getTrendingArticles,
 } from '@/lib/content/repository';
@@ -52,10 +54,12 @@ async function ToolsHubSidebar() {
 }
 
 export default async function ToolsHubPage() {
-  const [overview, tools] = await Promise.all([
+  const [overview, tools, hubPage] = await Promise.all([
     getToolsOverviewContent(),
     getSeoTools(),
+    getStaticPageBySlug('tools'),
   ]);
+  const hubEditorialBlocks = hubPage?.content ?? [];
 
   return (
     <>
@@ -82,6 +86,12 @@ export default async function ToolsHubPage() {
                   {overview.subtitle}
                 </p>
               </header>
+
+              {hubEditorialBlocks.length > 0 ? (
+                <section className="mt-4 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
+                  <ArticleContent blocks={hubEditorialBlocks} />
+                </section>
+              ) : null}
 
               <section aria-label="Available SEO tools" className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 {tools.map((tool) => (

@@ -63,128 +63,129 @@ async function WriteForUsContent() {
               {content.title}
             </h1>
 
-            {/* Introduction to Global Insights Daily */}
-            <div className="mt-5 space-y-4 border-b border-[var(--border-hairline)] pb-6 text-[15.5px] leading-[1.8] text-[var(--ink-secondary)]">
-              {content.introParagraphs.map((paragraph, idx) => (
-                <p key={`intro-${idx}`}>{paragraph}</p>
-              ))}
-            </div>
-
-            {/* Invitation to Writers & Contributors */}
-            <section className="mt-7 space-y-3">
-              <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
-                {content.invitationHeading}
-              </h2>
-              <div className="space-y-3 text-[15.5px] leading-[1.8] text-[var(--ink-secondary)]">
-                {content.invitationParagraphs.map((paragraph, idx) => (
-                  <p key={`invite-${idx}`}>{paragraph}</p>
-                ))}
+            {content.bodyBlocks && content.bodyBlocks.length > 0 ? (
+              <div className="mt-6">
+                <ArticleContent blocks={content.bodyBlocks} />
               </div>
-            </section>
+            ) : (
+              <>
+                {/* Introduction to Global Insights Daily */}
+                <div className="mt-5 space-y-4 border-b border-[var(--border-hairline)] pb-6 text-[15.5px] leading-[1.8] text-[var(--ink-secondary)]">
+                  {content.introParagraphs.map((paragraph, idx) => (
+                    <p key={`intro-${idx}`}>{paragraph}</p>
+                  ))}
+                </div>
 
-            {/* Accepted Categories and Topics */}
-            <section className="mt-8 space-y-4">
-              <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
-                {content.acceptedTopicsHeading}
-              </h2>
-              <p className="text-[15.5px] leading-[1.8] text-[var(--ink-secondary)]">
-                {content.acceptedTopicsIntro}
-              </p>
-              <div className="space-y-4 border-l-2 border-[var(--accent)] pl-4 sm:pl-5">
-                {categories.map((cat) => (
-                  <div key={cat.id}>
-                    <h3 className="font-display text-base font-bold text-[var(--ink-primary)]">
-                      <Link
-                        href={`/category/${cat.slug}`}
-                        className="hover:text-[var(--accent)] hover:underline"
-                      >
-                        {cat.name}
-                      </Link>
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                      {cat.subcategories.map((sub, subIdx) => (
-                        <span key={sub.id}>
-                          {subIdx > 0 ? ', ' : ''}
+                {/* Invitation to Writers & Contributors */}
+                <section className="mt-7 space-y-3">
+                  <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
+                    {content.invitationHeading}
+                  </h2>
+                  <div className="space-y-3 text-[15.5px] leading-[1.8] text-[var(--ink-secondary)]">
+                    {content.invitationParagraphs.map((paragraph, idx) => (
+                      <p key={`invite-${idx}`}>{paragraph}</p>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Accepted Categories and Topics */}
+                <section className="mt-8 space-y-4">
+                  <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
+                    {content.acceptedTopicsHeading}
+                  </h2>
+                  <p className="text-[15.5px] leading-[1.8] text-[var(--ink-secondary)]">
+                    {content.acceptedTopicsIntro}
+                  </p>
+                  <div className="space-y-4 border-l-2 border-[var(--accent)] pl-4 sm:pl-5">
+                    {categories.map((cat) => (
+                      <div key={cat.id}>
+                        <h3 className="font-display text-base font-bold text-[var(--ink-primary)]">
                           <Link
-                            href={`/category/${cat.slug}/${sub.slug}`}
+                            href={`/category/${cat.slug}`}
                             className="hover:text-[var(--accent)] hover:underline"
                           >
-                            {sub.name}
+                            {cat.name}
                           </Link>
-                        </span>
-                      ))}
-                    </p>
+                        </h3>
+                        <p className="mt-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                          {cat.subcategories.map((sub, subIdx) => (
+                            <span key={sub.id}>
+                              {subIdx > 0 ? ', ' : ''}
+                              <Link
+                                href={`/category/${cat.slug}/${sub.slug}`}
+                                className="hover:text-[var(--accent)] hover:underline"
+                              >
+                                {sub.name}
+                              </Link>
+                            </span>
+                          ))}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </section>
+                </section>
 
-            {/* Guest Posting Guidelines */}
-            <section className="mt-8 space-y-3">
-              <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
-                {content.guidelinesHeading}
-              </h2>
-              <ul className="list-disc space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
-                {content.guidelines.map((rule, idx) => (
-                  <li key={`rule-${idx}`}>{rule}</li>
-                ))}
-              </ul>
-            </section>
+                {/* Guest Posting Guidelines */}
+                <section className="mt-8 space-y-3">
+                  <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
+                    {content.guidelinesHeading}
+                  </h2>
+                  <ul className="list-disc space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
+                    {content.guidelines.map((rule, idx) => (
+                      <li key={`rule-${idx}`}>{rule}</li>
+                    ))}
+                  </ul>
+                </section>
 
-            {/* Links and Editorial Requirements */}
-            <section className="mt-8 space-y-3">
-              <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
-                {content.linksHeading}
-              </h2>
-              <ul className="list-disc space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
-                {content.linksRequirements.map((item, idx) => (
-                  <li key={`link-req-${idx}`}>{item}</li>
-                ))}
-              </ul>
-            </section>
+                {/* Links and Editorial Requirements */}
+                <section className="mt-8 space-y-3">
+                  <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
+                    {content.linksHeading}
+                  </h2>
+                  <ul className="list-disc space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
+                    {content.linksRequirements.map((item, idx) => (
+                      <li key={`link-req-${idx}`}>{item}</li>
+                    ))}
+                  </ul>
+                </section>
 
-            {/* Benefits of Contributing */}
-            <section className="mt-8 space-y-3">
-              <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
-                {content.benefitsHeading}
-              </h2>
-              <ul className="list-disc space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
-                {content.benefits.map((item, idx) => (
-                  <li key={`benefit-${idx}`}>{item}</li>
-                ))}
-              </ul>
-            </section>
+                {/* Benefits of Contributing */}
+                <section className="mt-8 space-y-3">
+                  <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
+                    {content.benefitsHeading}
+                  </h2>
+                  <ul className="list-disc space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
+                    {content.benefits.map((item, idx) => (
+                      <li key={`benefit-${idx}`}>{item}</li>
+                    ))}
+                  </ul>
+                </section>
 
-            {/* Content That Will Not Be Accepted */}
-            <section className="mt-8 space-y-3">
-              <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
-                {content.notAcceptedHeading}
-              </h2>
-              <ul className="list-disc space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
-                {content.notAccepted.map((item, idx) => (
-                  <li key={`reject-${idx}`}>{item}</li>
-                ))}
-              </ul>
-            </section>
+                {/* Content That Will Not Be Accepted */}
+                <section className="mt-8 space-y-3">
+                  <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
+                    {content.notAcceptedHeading}
+                  </h2>
+                  <ul className="list-disc space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
+                    {content.notAccepted.map((item, idx) => (
+                      <li key={`reject-${idx}`}>{item}</li>
+                    ))}
+                  </ul>
+                </section>
 
-            {/* How to Submit an Article */}
-            <section className="mt-8 space-y-3">
-              <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
-                {content.howToSubmitHeading}
-              </h2>
-              <ol className="list-decimal space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
-                {content.howToSubmitSteps.map((step, idx) => (
-                  <li key={`step-${idx}`}>{step}</li>
-                ))}
-              </ol>
-            </section>
-
-            {/* Editorial Body Notes (Optional from CMS) */}
-            {content.bodyBlocks && content.bodyBlocks.length > 0 ? (
-              <section className="mt-8 border-t border-[var(--border-hairline)] pt-6">
-                <ArticleContent blocks={content.bodyBlocks} />
-              </section>
-            ) : null}
+                {/* How to Submit an Article */}
+                <section className="mt-8 space-y-3">
+                  <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
+                    {content.howToSubmitHeading}
+                  </h2>
+                  <ol className="list-decimal space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
+                    {content.howToSubmitSteps.map((step, idx) => (
+                      <li key={`step-${idx}`}>{step}</li>
+                    ))}
+                  </ol>
+                </section>
+              </>
+            )}
 
             {/* Contact Editorial Team CTA */}
             <section className="mt-9 border-t border-[var(--border-hairline)] pt-7">

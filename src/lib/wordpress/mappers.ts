@@ -79,9 +79,9 @@ function slugifyHeading(text: string): string {
 }
 
 function extractAttr(attrs: string, name: string): string | undefined {
-  const dq = attrs.match(new RegExp(`${name}\\s*=\\s*"([^"]*)"`, 'i'));
+  const dq = attrs.match(new RegExp(`(?:^|\\s)${name}\\s*=\\s*"([^"]*)"`, 'i'));
   if (dq) return decodeHtmlEntities(dq[1]).trim();
-  const sq = attrs.match(new RegExp(`${name}\\s*=\\s*'([^']*)'`, 'i'));
+  const sq = attrs.match(new RegExp(`(?:^|\\s)${name}\\s*=\\s*'([^']*)'`, 'i'));
   if (sq) return decodeHtmlEntities(sq[1]).trim();
   return undefined;
 }
@@ -422,6 +422,11 @@ export function extractRankMathSeoFromHead(headHtml: string): ArticleSeoMetadata
 
   const robots = parseRobotsDirectives(extractMetaTagContent(headHtml, 'name', 'robots'));
   const canonical = extractCanonicalHref(headHtml);
+
+  // Ignore WordPress 404 head payloads so CMS "Page Not Found" + noindex never leaks onto valid frontend routes.
+  if (!canonical && htmlTitle && /^Page Not Found\b/i.test(htmlTitle) && robots?.index === false) {
+    return undefined;
+  }
 
   if (
     !metaTitle &&

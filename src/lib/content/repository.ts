@@ -830,6 +830,7 @@ export async function getWriteForUsContent(): Promise<WriteForUsEditorialContent
           ? (wpPage.seo.metaDescription ?? '')
           : (wpPage.seoDescription || base.seoDescription),
         ...(wpPage.seo ? { seo: wpPage.seo } : {}),
+        ...(wpPage.content?.length > 0 ? { bodyBlocks: wpPage.content } : {}),
       };
     }
   }
