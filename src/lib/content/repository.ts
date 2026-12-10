@@ -23,16 +23,19 @@ import {
   wpGetArticleSitemapEntries,
   wpGetAuthorBySlug,
   wpGetAuthorSeo,
+  wpGetAuthorSitemapEntries,
   wpGetAuthors,
   wpGetBootstrapLatestArticles,
   wpGetCategories,
   wpGetCategoryBySlug,
   wpGetCategorySeo,
+  wpGetCategorySitemapEntries,
   wpGetContactPageSettings,
   wpGetFlaggedArticles,
   wpGetHomepageCategoryTeasers,
   wpGetHomepageSeo,
   wpGetPageBySlug,
+  wpGetPageSitemapEntries,
   wpGetPaginatedArticles,
   wpGetPaginatedArticlesByCategory,
   wpGetPaginatedArticlesBySubcategory,
@@ -908,6 +911,55 @@ export async function getArticleSitemapEntries(): Promise<
     publishedAt: a.publishedAt,
     ...(a.updatedAt ? { updatedAt: a.updatedAt } : {}),
   }));
+}
+
+export async function getPostSitemapEntries(): Promise<
+  Array<{
+    slug: string;
+    publishedAt: string;
+    updatedAt?: string;
+    featuredImageUrl?: string;
+    featuredImageAlt?: string;
+    featuredImageWidth?: number;
+    featuredImageHeight?: number;
+  }>
+> {
+  if (!isWordPressConfigured()) return [];
+  return wpGetArticleSitemapEntries();
+}
+
+export async function getPageSitemapEntries(): Promise<
+  Array<{
+    slug: string;
+    modifiedAt?: string;
+    title: string;
+    canonical?: string;
+  }>
+> {
+  if (!isWordPressConfigured()) return [];
+  return wpGetPageSitemapEntries();
+}
+
+export async function getCategorySitemapEntries(): Promise<
+  Array<{
+    slug: string;
+    parentSlug?: string;
+    articleCount: number;
+  }>
+> {
+  if (!isWordPressConfigured()) return [];
+  return wpGetCategorySitemapEntries();
+}
+
+export async function getAuthorSitemapEntries(): Promise<
+  Array<{
+    slug: string;
+    articleCount: number;
+    name?: string;
+  }>
+> {
+  if (!isWordPressConfigured()) return [];
+  return wpGetAuthorSitemapEntries();
 }
 
 async function getLocalAllArticleSlugsCached(): Promise<string[]> {

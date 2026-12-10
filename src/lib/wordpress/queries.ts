@@ -1380,7 +1380,15 @@ export async function wpGetPageBySlug(slug: string): Promise<WpStaticPageResolve
 }
 
 export async function wpGetArticleSitemapEntries(): Promise<
-  Array<{ slug: string; publishedAt: string; updatedAt?: string }>
+  Array<{
+    slug: string;
+    publishedAt: string;
+    updatedAt?: string;
+    featuredImageUrl?: string;
+    featuredImageAlt?: string;
+    featuredImageWidth?: number;
+    featuredImageHeight?: number;
+  }>
 > {
   'use cache';
   cacheLife(CACHE_LIFETIMES.articles);
@@ -1392,10 +1400,25 @@ export async function wpGetArticleSitemapEntries(): Promise<
     kind: 'sitemap',
     fetchFresh: async (priority) => {
       const first = await wpPublicRequestPaginated<
-        Pick<WpPostDto, 'slug' | 'date_gmt' | 'modified_gmt'>
+        Pick<
+          WpPostDto,
+          | 'slug'
+          | 'date_gmt'
+          | 'modified_gmt'
+          | 'link'
+          | 'featured_media'
+          | '_embedded'
+        >
       >('/wp/v2/posts', {
-        searchParams: { page: 1, per_page: 50, orderby: 'date', order: 'desc' },
-        fields: ['slug', 'date_gmt', 'modified_gmt'],
+        searchParams: {
+          page: 1,
+          per_page: 50,
+          orderby: 'date',
+          order: 'desc',
+          status: 'publish',
+        },
+        fields: ['slug', 'date_gmt', 'modified_gmt', 'link', 'featured_media'],
+        embed: ['wp:featuredmedia'],
         priority,
       });
 
@@ -1403,22 +1426,337 @@ export async function wpGetArticleSitemapEntries(): Promise<
       const totalPages = Math.min(first.pagination.totalPages || 1, 20);
       for (let page = 2; page <= totalPages; page++) {
         const res = await wpPublicRequestPaginated<
-          Pick<WpPostDto, 'slug' | 'date_gmt' | 'modified_gmt'>
+          Pick<
+            WpPostDto,
+            | 'slug'
+            | 'date_gmt'
+            | 'modified_gmt'
+            | 'link'
+            | 'featured_media'
+            | '_embedded'
+          >
         >('/wp/v2/posts', {
-          searchParams: { page, per_page: 50, orderby: 'date', order: 'desc' },
-          fields: ['slug', 'date_gmt', 'modified_gmt'],
+          searchParams: {
+            page,
+            per_page: 50,
+            orderby: 'date',
+            order: 'desc',
+            status: 'publish',
+          },
+          fields: ['slug', 'date_gmt', 'modified_gmt', 'link', 'featured_media'],
+          embed: ['wp:featuredmedia'],
           priority,
         });
         all.push(...res.items);
       }
 
-      return all.map((p) => ({
-        slug: p.slug,
-        publishedAt: p.date_gmt ? `${p.date_gmt}Z` : '2026-11-28T00:00:00Z',
-        ...(p.modified_gmt ? { updatedAt: `${p.modified_gmt}Z` } : {}),
-      }));
+      const indexableEntries: Array<{
+        slug: string;
+        publishedAt: string;
+        updatedAt?: string;
+        featuredImageUrl?: string;
+        featuredImageAlt?: string;
+        featuredImageWidth?: number;
+        featuredImageHeight?: number;
+      }> = [];
+
+      for (const post of all) {
+        let isNoindex = false;
+        try {
+          const baseUrl = getWordPressBaseUrl();
+          const targetUrl =
+            post.link || (baseUrl ? `${baseUrl}/${post.slug}/` : '');
+          const seo = await fetchRankMathSeoForUrl(
+            targetUrl,
+            'wpGetArticleSitemapEntries:rankmath',
+            `Fetch Rank Math head metadata for post "${post.slug}"`,
+            priority,
+          );
+          if (seo?.robots?.index === false) {
+            isNoindex = true;
+          }
+        } catch {
+          // Fail open: include the post if Rank Math check fails.
+        }
+
+        if (isNoindex) continue;
+
+        const featuredMedia = post._embedded?.['wp:featuredmedia']?.[0];
+        const featuredImageUrl =
+          featuredMedia?.source_url ||
+          (post.featured_media
+            ? post._embedded?.['wp:featuredmedia']?.[0]?.source_url
+            : undefined);
+
+        indexableEntries.push({
+          slug: post.slug,
+          publishedAt: post.date_gmt ? `${post.date_gmt}Z` : '2026-11-28T00:00:00Z',
+          ...(post.modified_gmt ? { updatedAt: `${post.modified_gmt}Z` } : {}),
+          ...(featuredImageUrl
+            ? {
+                featuredImageUrl,
+                ...(featuredMedia?.alt_text ? { featuredImageAlt: featuredMedia.alt_text } : {}),
+                ...(featuredMedia?.media_details?.width
+                  ? { featuredImageWidth: featuredMedia.media_details.width }
+                  : {}),
+                ...(featuredMedia?.media_details?.height
+                  ? { featuredImageHeight: featuredMedia.media_details.height }
+                  : {}),
+              }
+            : {}),
+        });
+      }
+
+      return indexableEntries;
     },
   });
+}
+
+export async function wpGetPageSitemapEntries(): Promise<
+  Array<{
+    slug: string;
+    modifiedAt?: string;
+    title: string;
+    canonical?: string;
+  }>
+> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.pages);
+  cacheTag(CACHE_TAGS.pages, CACHE_TAGS.sitemap);
+
+  return executeStaleFirst({
+    key: 'sitemap:pages',
+    endpoint: '/wp/v2/pages',
+    kind: 'sitemap',
+    fetchFresh: async (priority) => {
+      const { data } = await wpPublicRequest<WpPageDto[]>('/wp/v2/pages', {
+        searchParams: { page: 1, per_page: 100, orderby: 'modified', order: 'desc' },
+        fields: PAGE_FIELDS,
+        embed: ['wp:featuredmedia'],
+        priority,
+      });
+
+      const pages = Array.isArray(data) ? data : [];
+      const baseUrl = getWordPressBaseUrl();
+      const toolChildSlugs = new Set([
+        'da-pa-checker',
+        'google-index-checker',
+        'website-traffic-checker',
+        'xml-sitemap-generator',
+      ]);
+
+      const indexablePages: Array<{
+        slug: string;
+        modifiedAt?: string;
+        title: string;
+        canonical?: string;
+      }> = [];
+
+      // Homepage is included once (it may not exist as a WP page in headless "latest posts" mode).
+      indexablePages.push({
+        slug: '',
+        title: 'Home',
+      });
+
+      for (const page of pages) {
+        if (!page.slug) continue;
+
+        // Exclude non-public utility/API routes
+        if (
+          page.slug.startsWith('api-') ||
+          page.slug.startsWith('wp-') ||
+          page.slug.startsWith('xmlrpc')
+        ) {
+          continue;
+        }
+
+        let isNoindex = false;
+        try {
+          const fallbackPath = toolChildSlugs.has(page.slug)
+            ? `tools/${page.slug}`
+            : page.slug;
+          const targetUrl =
+            page.link || (baseUrl ? `${baseUrl}/${fallbackPath}/` : '');
+          const seo = await fetchRankMathSeoForUrl(
+            targetUrl,
+            'wpGetPageSitemapEntries:rankmath',
+            `Fetch Rank Math head metadata for page "${page.slug}"`,
+            priority,
+          );
+          if (seo?.robots?.index === false) {
+            isNoindex = true;
+          }
+        } catch {
+          // Fail open: include the page if Rank Math check fails.
+        }
+
+        if (isNoindex) continue;
+
+        indexablePages.push({
+          slug: page.slug,
+          ...(page.modified_gmt ? { modifiedAt: `${page.modified_gmt}Z` } : {}),
+          title: decodeHtmlEntities(page.title?.rendered ?? page.slug),
+          ...(page.link ? { canonical: page.link } : {}),
+        });
+      }
+
+      return indexablePages;
+    },
+  });
+}
+
+export async function wpGetCategorySitemapEntries(): Promise<
+  Array<{
+    slug: string;
+    parentSlug?: string;
+    articleCount: number;
+  }>
+> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.categories);
+  cacheTag(CACHE_TAGS.categories, CACHE_TAGS.sitemap);
+
+  const { categories } = mapWpCategoryTree(
+    await wpGetAllCategoriesForSitemap(),
+  );
+
+  const indexable: Array<{
+    slug: string;
+    parentSlug?: string;
+    articleCount: number;
+  }> = [];
+
+  for (const cat of categories) {
+    if (cat.articleCount <= 0) continue;
+
+    let isNoindex = false;
+    try {
+      const baseUrl = getWordPressBaseUrl();
+      if (!baseUrl) continue;
+      const seo = await fetchRankMathSeoForUrl(
+        `${baseUrl}/category/${cat.slug}/`,
+        'wpGetCategorySitemapEntries:rankmath',
+        `Fetch Rank Math head metadata for category "${cat.slug}"`,
+        'background',
+      );
+      if (seo?.robots?.index === false) {
+        isNoindex = true;
+      }
+    } catch {
+      // Fail open: include the category if Rank Math check fails.
+    }
+
+    if (!isNoindex) {
+      indexable.push({
+        slug: cat.slug,
+        articleCount: cat.articleCount,
+      });
+    }
+
+    for (const sub of cat.subcategories) {
+      if (sub.articleCount <= 0) continue;
+
+      let subNoindex = false;
+      try {
+        const baseUrl = getWordPressBaseUrl();
+        if (!baseUrl) continue;
+        const seo = await fetchRankMathSeoForUrl(
+          `${baseUrl}/category/${cat.slug}/${sub.slug}/`,
+          'wpGetCategorySitemapEntries:rankmath',
+          `Fetch Rank Math head metadata for category "${cat.slug}/${sub.slug}"`,
+          'background',
+        );
+        if (seo?.robots?.index === false) {
+          subNoindex = true;
+        }
+      } catch {
+        // Fail open: include the subcategory if Rank Math check fails.
+      }
+
+      if (!subNoindex) {
+        indexable.push({
+          slug: sub.slug,
+          parentSlug: cat.slug,
+          articleCount: sub.articleCount,
+        });
+      }
+    }
+  }
+
+  return indexable;
+}
+
+async function wpGetAllCategoriesForSitemap(): Promise<WpCategoryDto[]> {
+  const first = await wpPublicRequestPaginated<WpCategoryDto>('/wp/v2/categories', {
+    searchParams: { page: 1, per_page: 100, orderby: 'name', order: 'asc', hide_empty: true },
+    fields: CATEGORY_FIELDS,
+    priority: 'background',
+  });
+
+  const all = [...first.items];
+  const totalPages = Math.min(first.pagination.totalPages || 1, 20);
+  for (let page = 2; page <= totalPages; page++) {
+    const res = await wpPublicRequestPaginated<WpCategoryDto>('/wp/v2/categories', {
+      searchParams: { page, per_page: 100, orderby: 'name', order: 'asc', hide_empty: true },
+      fields: CATEGORY_FIELDS,
+      priority: 'background',
+    });
+    all.push(...res.items);
+  }
+
+  return all;
+}
+
+export async function wpGetAuthorSitemapEntries(): Promise<
+  Array<{
+    slug: string;
+    articleCount: number;
+    name?: string;
+  }>
+> {
+  'use cache';
+  cacheLife(CACHE_LIFETIMES.authors);
+  cacheTag(CACHE_TAGS.authors, CACHE_TAGS.sitemap);
+
+  const lookups = await wpGetCatalogLookups();
+  const authors = Array.from(lookups.authorByWpId.values());
+  const baseUrl = getWordPressBaseUrl();
+  const indexable: Array<{
+    slug: string;
+    articleCount: number;
+    name?: string;
+  }> = [];
+
+  for (const author of authors) {
+    if (!author.slug) continue;
+    if (author.articleCount <= 0) continue;
+
+    let isNoindex = false;
+    try {
+      if (!baseUrl) continue;
+      const seo = await fetchRankMathSeoForUrl(
+        `${baseUrl}/authors/${author.slug}/`,
+        'wpGetAuthorSitemapEntries:rankmath',
+        `Fetch Rank Math head metadata for author "${author.slug}"`,
+        'background',
+      );
+      if (seo?.robots?.index === false) {
+        isNoindex = true;
+      }
+    } catch {
+      // Fail open: include the author if Rank Math check fails.
+    }
+
+    if (isNoindex) continue;
+
+    indexable.push({
+      slug: author.slug,
+      articleCount: author.articleCount,
+      ...(author.name ? { name: author.name } : {}),
+    });
+  }
+
+  return indexable;
 }
 
 export async function wpGetHomepageSeo(): Promise<ArticleSeoMetadata | null> {
