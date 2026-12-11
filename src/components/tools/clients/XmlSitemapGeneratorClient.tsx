@@ -4,8 +4,26 @@ import { useEffect, useRef, useState } from 'react';
 import { ToolLoadingPanel } from '@/components/tools/ToolLoadingPanel';
 import { downloadTextFile } from '@/components/tools/downloadFile';
 import { CheckIcon, CopyLinkIcon } from '@/components/ui/icons';
-import { generateDemoXmlSitemap } from '@/lib/tools/seoService';
-import type { SitemapChangeFrequency, XmlSitemapResult } from '@/types/tools';
+import type { SitemapChangeFrequency } from '@/types/tools';
+
+type SitemapSource = 'sitemap' | 'sitemap-index' | 'crawl' | 'none';
+
+interface SitemapApiResponse {
+  xml: string;
+  urls: string[];
+  count: number;
+  source: SitemapSource;
+  sitemapSource: string | null;
+  robotsUrl: string;
+  warnings: string[];
+}
+
+interface SitemapApiError {
+  error: string;
+  message: string;
+  source?: SitemapSource;
+  warnings?: string[];
+}
 
 export function XmlSitemapGeneratorClient({
   sampleInputs,
@@ -17,68 +35,126 @@ export function XmlSitemapGeneratorClient({
   const [priority, setPriority] = useState('0.8');
   const [maxPages, setMaxPages] = useState(25);
   const [error, setError] = useState<string | null>(null);
-  const [progress, setProgress] = useState<number | null>(null);
-  const [result, setResult] = useState<XmlSitemapResult | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<{
+    xml: string;
+    count: number;
+    source: SitemapSource;
+    sitemapSource: string | null;
+    normalizedUrl: string;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const intervalRef = useRef<number | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     return () => {
-      if (intervalRef.current !== null) window.clearInterval(intervalRef.current);
+      if (controllerRef.current !== null) {
+        controllerRef.current.abort();
+      }
     };
   }, []);
 
-  const clearTimer = () => {
-    if (intervalRef.current !== null) {
-      window.clearInterval(intervalRef.current);
-      intervalRef.current = null;
+  const cancelRequest = () => {
+    if (controllerRef.current !== null) {
+      controllerRef.current.abort();
+      controllerRef.current = null;
     }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
-    setCopied(false);
-
-    const preview = generateDemoXmlSitemap({
-      websiteUrl,
-      changeFrequency,
-      priority,
-      maxPages,
-    });
-
-    if (!preview) {
-      setError('Please enter a valid website URL (for example, https://example.com).');
-      setResult(null);
-      return;
-    }
-
-    clearTimer();
+    setWarnings([]);
     setResult(null);
-    setProgress(25);
+    setCopied(false);
+    cancelRequest();
 
-    let step = 25;
-    intervalRef.current = window.setInterval(() => {
-      step += 25;
-      if (step >= 100) {
-        clearTimer();
-        setProgress(null);
-        setResult(preview);
-      } else {
-        setProgress(step);
+    const controller = new AbortController();
+    controllerRef.current = controller;
+
+    setLoading(true);
+
+    try {
+      const response = await fetch('/api/tools/sitemap', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          websiteUrl,
+          maxPages,
+          changeFrequency,
+          priority,
+        }),
+      });
+
+      if (controller.signal.aborted) return;
+
+      const data = (await response.json()) as
+        | SitemapApiResponse
+        | SitemapApiError;
+
+      if (!response.ok) {
+        const errorData = data as SitemapApiError;
+        if (errorData.error === 'no_urls') {
+          setError(errorData.message);
+          setWarnings(errorData.warnings ?? []);
+        } else if (
+          errorData.error === 'invalid_url' ||
+          errorData.error === 'blocked_url'
+        ) {
+          setError(errorData.message);
+        } else if (errorData.error === 'timeout') {
+          setError('The sitemap generation request timed out. Please try again.');
+        } else if (errorData.error === 'rate_limited') {
+          setError('Too many requests. Please wait a moment and try again.');
+        } else {
+          setError(
+            errorData.message || 'Unable to generate sitemap. Please try again later.',
+          );
+        }
+        setLoading(false);
+        return;
       }
-    }, 120);
+
+      if (!('xml' in data) || !data.xml) {
+        setError('No sitemap content was returned.');
+        setLoading(false);
+        return;
+      }
+
+      const responseData = data as SitemapApiResponse;
+      setResult({
+        xml: responseData.xml,
+        count: responseData.count,
+        source: responseData.source,
+        sitemapSource: responseData.sitemapSource,
+        normalizedUrl: new URL(websiteUrl).origin,
+      });
+      setWarnings(responseData.warnings ?? []);
+    } catch {
+      if (controller.signal.aborted) return;
+      setError('Unable to connect to the sitemap service. Please try again later.');
+    } finally {
+      if (!controller.signal.aborted) {
+        setLoading(false);
+        controllerRef.current = null;
+      }
+    }
   };
 
   const handleReset = () => {
-    clearTimer();
+    cancelRequest();
     setWebsiteUrl('');
     setChangeFrequency('weekly');
     setPriority('0.8');
     setMaxPages(25);
     setError(null);
-    setProgress(null);
+    setWarnings([]);
+    setLoading(false);
     setResult(null);
     setCopied(false);
   };
@@ -86,7 +162,7 @@ export function XmlSitemapGeneratorClient({
   const handleCopy = async () => {
     if (!result) return;
     try {
-      await navigator.clipboard.writeText(result.xmlContent);
+      await navigator.clipboard.writeText(result.xml);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -96,8 +172,21 @@ export function XmlSitemapGeneratorClient({
 
   const handleDownload = () => {
     if (!result) return;
-    downloadTextFile('sitemap.xml', result.xmlContent, 'application/xml;charset=utf-8;');
+    downloadTextFile('sitemap.xml', result.xml, 'application/xml;charset=utf-8;');
   };
+
+  const sourceLabel = (() => {
+    switch (result?.source) {
+      case 'sitemap':
+        return 'Discovered from existing sitemap';
+      case 'sitemap-index':
+        return 'Discovered from sitemap index';
+      case 'crawl':
+        return 'Discovered by crawling internal links';
+      default:
+        return 'No URLs discovered';
+    }
+  })();
 
   return (
     <div className="space-y-6">
@@ -192,13 +281,19 @@ export function XmlSitemapGeneratorClient({
             </p>
           ) : null}
 
+          {warnings.length > 0 && !error ? (
+            <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2">
+              {warnings.join(' ')}
+            </p>
+          ) : null}
+
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              disabled={progress !== null}
+              disabled={loading}
               className="rounded-[2px] bg-[var(--accent)] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
             >
-              {progress !== null ? 'Generating Sitemap…' : 'Generate Sitemap'}
+              {loading ? 'Generating Sitemap…' : 'Generate Sitemap'}
             </button>
             <button
               type="button"
@@ -211,22 +306,19 @@ export function XmlSitemapGeneratorClient({
         </form>
       </section>
 
-      {progress !== null ? (
-        <ToolLoadingPanel
-          message="Formatting XML sitemap entries…"
-          progress={progress}
-        />
+      {loading ? (
+        <ToolLoadingPanel message="Discovering pages and generating XML sitemap…" />
       ) : null}
 
-      {result && progress === null ? (
+      {result && !loading ? (
         <section aria-label="Generated XML sitemap" className="space-y-4 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">
-                XML Sitemap ({result.totalUrls} URLs)
+                XML Sitemap ({result.count} URLs)
               </h2>
               <p className="text-xs text-[var(--ink-muted)]">
-                Generated locally for {result.normalizedUrl} using structured editorial paths.
+                {sourceLabel} for {result.normalizedUrl}.
               </p>
             </div>
 
@@ -260,7 +352,7 @@ export function XmlSitemapGeneratorClient({
           </div>
 
           <pre className="max-h-[380px] overflow-auto border border-[var(--border-hairline)] bg-[#1f2024] p-4 font-mono text-xs leading-relaxed text-neutral-100">
-            <code>{result.xmlContent}</code>
+            <code>{result.xml}</code>
           </pre>
 
           <span className="sr-only" aria-live="polite">

@@ -68,9 +68,6 @@ export async function ToolPageShell({ tool, children, editorialBlocks }: ToolPag
                     <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
                       {tool.name}
                     </h1>
-                    <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                      {tool.shortDescription}
-                    </p>
                   </div>
                 </div>
               </header>

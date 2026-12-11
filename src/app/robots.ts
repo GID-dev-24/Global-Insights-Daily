@@ -70,6 +70,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/api/', '/search'],
       },
     ],
-    sitemap: `${base}/sitemap.xml`,
+    sitemap: `${base}/sitemap_index.xml`,
   };
 }

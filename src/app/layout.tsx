@@ -1,13 +1,19 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import Script from "next/script";
 import "./globals.css";
+import { getBaseSiteSettings } from "@/lib/content/repository";
+import { buildSiteMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Your Website",
-  verification: {
-    google: "SO-H6p6rT_MsMcBQ1eMtdb0WS-5z5-vufYy8Dme17eA",
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = getBaseSiteSettings();
+  return buildSiteMetadata(settings);
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({

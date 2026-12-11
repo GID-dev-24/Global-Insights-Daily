@@ -19,6 +19,7 @@ if (rawWpBase) {
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  htmlLimitedBots: /.*/,
   experimental: {
     cpus: 2,
     staticGenerationMaxConcurrency: 2,
