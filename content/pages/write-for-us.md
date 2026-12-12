@@ -16,7 +16,7 @@ introParagraphs:
     technology, business, digital marketing, health, fashion, lifestyle, travel,
     education, real estate, food, and everyday practical insight.
   - >-
-    Our editorial desk welcomes clear, accurate, reader-first journalism and
+    Our editorial team welcomes clear, accurate, reader-first journalism and
     practical guides that help professionals, founders, and everyday readers
     make better-informed decisions.
 invitationHeading: Who We Invite to Contribute

@@ -203,7 +203,7 @@ async function WriteForUsContent() {
                       href={`mailto:${settings.editorialEmail}?subject=${encodeURIComponent('Guest Post Submission – Global Insights Daily')}`}
                       className="inline-flex items-center rounded-[2px] bg-[var(--accent)] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[var(--accent-hover)]"
                     >
-                      Email Editorial Desk ({settings.editorialEmail})
+                      Email Editorial Team ({settings.editorialEmail})
                     </a>
                     <Link
                       href="/editorial-policy"

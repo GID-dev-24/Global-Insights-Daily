@@ -72,12 +72,6 @@ export async function ToolPageShell({ tool, children, editorialBlocks }: ToolPag
                 </div>
               </header>
 
-              {editorialBlocks?.length ? (
-                <section className="mt-6 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
-                  <ArticleContent blocks={editorialBlocks} />
-                </section>
-              ) : null}
-
               {/* Interactive Tool Interface + Results */}
               {children}
 
@@ -130,7 +124,13 @@ export async function ToolPageShell({ tool, children, editorialBlocks }: ToolPag
                 </div>
               </section>
 
-              {/* Related SEO Tools */}
+              {editorialBlocks?.length ? (
+                <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
+                  <ArticleContent blocks={editorialBlocks} />
+                </section>
+              ) : null}
+
+               {/* Related SEO Tools */}
               <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
                 <SectionHeading title="Related SEO Tools" href="/tools" showIcon={false} />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -159,7 +159,7 @@ export async function ToolPageShell({ tool, children, editorialBlocks }: ToolPag
                 </div>
               </section>
             </div>
-
+            
             <Suspense
               fallback={
                 <div className="space-y-6 lg:col-span-4">

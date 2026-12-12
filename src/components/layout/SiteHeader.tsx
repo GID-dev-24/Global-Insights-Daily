@@ -7,6 +7,7 @@ import { HeaderSearchForm } from '@/components/search/HeaderSearchForm';
 import { buildPrimaryNavItems } from '@/config/navigation';
 import { getArticles, getBreakingNews, getCategories, getSiteSettings } from '@/lib/content/repository';
 import { formatMastheadDate } from '@/lib/utils/editorial';
+import { isWordPressConfigured } from '@/lib/wordpress/client';
 import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 function SiteHeaderFallback() {
@@ -46,7 +47,9 @@ async function SiteHeaderContent() {
     getSiteSettings(),
   ]);
 
-  const dateLabel = formatMastheadDate(new Date('2026-11-28T12:00:00Z'));
+  const dateLabel = formatMastheadDate(
+    isWordPressConfigured() ? new Date() : new Date('2026-11-28T12:00:00Z'),
+  );
 
   const breakingItems = breakingNews.map((a) => ({
     id: a.id,

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BoltIcon, ChevronLeftIcon, ChevronRightIcon, PauseIcon, PlayIcon, SocialNetworkIcon } from '@/components/ui/icons';
 import { socialLinks, utilityLinks } from '@/config/navigation';
+import { formatIsoCalendarDate, formatLocalMastheadDate } from '@/lib/utils/editorial';
 
 export interface BreakingItem {
   id: string;
@@ -20,6 +21,34 @@ interface BreakingTickerProps {
 export function BreakingTicker({ items, dateLabel }: BreakingTickerProps) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [liveDateLabel, setLiveDateLabel] = useState(dateLabel);
+  const [liveIsoDate, setLiveIsoDate] = useState('');
+
+  useEffect(() => {
+    let midnightTimer: number | undefined;
+
+    const syncDate = () => {
+      const now = new Date();
+      setLiveDateLabel(formatLocalMastheadDate(now));
+      setLiveIsoDate(formatIsoCalendarDate(now));
+
+      const nextMidnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0,
+        0,
+        1,
+      );
+      const delayMs = Math.max(1_000, nextMidnight.getTime() - now.getTime());
+      midnightTimer = window.setTimeout(syncDate, delayMs);
+    };
+
+    syncDate();
+    return () => {
+      if (midnightTimer !== undefined) window.clearTimeout(midnightTimer);
+    };
+  }, []);
 
   const count = items.length;
   const activeItem = items[index % Math.max(1, count)];
@@ -45,10 +74,10 @@ export function BreakingTicker({ items, dateLabel }: BreakingTickerProps) {
       <div className="editorial-container flex min-h-[38px] items-center justify-between gap-3 py-1">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <time
-            dateTime={dateLabel}
+            dateTime={liveIsoDate || undefined}
             className="hidden shrink-0 font-medium text-[var(--ink-muted)] md:inline-block"
           >
-            {dateLabel}
+            {liveDateLabel}
           </time>
           <span
             className="inline-flex shrink-0 items-center gap-1 rounded-[2px] bg-[var(--accent)] px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-white"

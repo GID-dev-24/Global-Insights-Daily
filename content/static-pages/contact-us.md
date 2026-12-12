@@ -1,6 +1,6 @@
 ---
 slug: contact-us
-title: Contact the Editorial Desk
+title: Contact Our Editorial Team
 seoTitle: Contact Us
 seoDescription: Contact Global Insights Daily for editorial questions, corrections, or guest post inquiries.
 lastUpdated: November 28, 2026

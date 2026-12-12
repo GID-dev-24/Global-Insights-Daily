@@ -18,7 +18,7 @@ A complete, responsive, interactive digital editorial magazine and SEO utilities
   - `/about-us`, `/contact-us`, `/privacy-policy`, `/terms`, `/sitemap.xml`, `/robots.txt`, and custom `not-found.tsx`
 - **Free SEO Tools Hub (`/tools`)**:
   - `/tools/da-pa-checker` — Single & bulk URL checker for simulated Domain Authority, Page Authority, Spam Score, and referring domains with CSV export
-  - `/tools/google-index-checker` — Bulk URL index status simulator with Total/Indexed/Not Indexed summary and CSV export
+  - `/tools/google-index-checker` — Bulk URL Google search diagnostics (Found in Google, Not Found in Search Results, Unable to Verify) with summary counts and CSV export
   - `/tools/website-traffic-checker` — Deterministic monthly visitor estimates, organic vs. paid traffic, traffic sources, top countries, and 6-month trend chart
   - `/tools/xml-sitemap-generator` — Local standards-compliant `sitemap.xml` preview, copy, and download with configurable change frequency, priority, and page limits
 

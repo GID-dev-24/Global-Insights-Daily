@@ -71,6 +71,24 @@ export function formatShortDate(isoDate: string): string {
   return shortDateFormatter.format(date);
 }
 
+const localWeekdayDateFormatter = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+});
+
 export function formatMastheadDate(date: Date = new Date()): string {
   return fullWeekdayDateFormatter.format(date);
+}
+
+export function formatLocalMastheadDate(date: Date = new Date()): string {
+  return localWeekdayDateFormatter.format(date);
+}
+
+export function formatIsoCalendarDate(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }

@@ -6,7 +6,7 @@ seoDescription: How readers can report errors and how Global Insights Daily veri
 lastUpdated: November 28, 2026
 ---
 
-Accuracy is fundamental to Global Insights Daily. When an error occurs in a headline, statistic, attribution, or body paragraph, our editorial desk aims to verify and correct it promptly and transparently.
+Accuracy is fundamental to Global Insights Daily. When an error occurs in a headline, statistic, attribution, or body paragraph, our editorial team aims to verify and correct it promptly and transparently.
 
 ## How We Handle Corrections
 

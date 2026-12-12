@@ -4,6 +4,7 @@ import { CompactHorizontalCard, RankedListCard } from '@/components/articles/Art
 import { BackToTopButton } from '@/components/ui/BackToTopButton';
 import { SocialNetworkIcon } from '@/components/ui/icons';
 import { CookieConsentBanner } from '@/components/layout/CookieConsentBanner';
+import { CopyrightYear } from '@/components/layout/CopyrightYear';
 import { footerLegalLinks, socialLinks, toolNavLinks } from '@/config/navigation';
 import {
   getBaseSiteSettings,
@@ -12,6 +13,7 @@ import {
   getSiteSettings,
   getTrendingArticles,
 } from '@/lib/content/repository';
+import { isWordPressConfigured } from '@/lib/wordpress/client';
 import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 function SiteFooterFallback() {
@@ -21,7 +23,7 @@ function SiteFooterFallback() {
       <div className="bg-[var(--bg-darker)] py-4 text-xs text-neutral-400">
         <div className="editorial-container flex flex-col items-center justify-between gap-3 sm:flex-row">
           <p>
-            &copy; {baseSettings.copyrightYear}{' '}
+            &copy; <CopyrightYear fallbackYear={baseSettings.copyrightYear} />{' '}
             <a
               href="https://globalinsightsdaily.com"
               className="transition-colors hover:text-white"
@@ -176,7 +178,12 @@ async function SiteFooterContent() {
       <div className="bg-[var(--bg-darker)] py-4 text-xs text-neutral-400">
         <div className="editorial-container flex flex-col items-center justify-between gap-3 sm:flex-row">
           <p>
-            &copy; {settings.copyrightYear}{' '}
+            &copy;{' '}
+            <CopyrightYear
+              fallbackYear={
+                isWordPressConfigured() ? new Date().getFullYear() : settings.copyrightYear
+              }
+            />{' '}
             <a
               href="https://globalinsightsdaily.com"
               className="transition-colors hover:text-white"

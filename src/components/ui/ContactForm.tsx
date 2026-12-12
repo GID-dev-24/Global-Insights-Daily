@@ -70,7 +70,7 @@ export function ContactForm({ config, editorialEmail }: ContactFormProps) {
     config?.subject_field?.placeholder || 'Editorial tip, correction, or inquiry…';
   const messageLabel = config?.message_field?.label || 'Message';
   const messagePlaceholder =
-    config?.message_field?.placeholder || 'Share your feedback or question with the editorial desk…';
+    config?.message_field?.placeholder || 'Share your feedback or question with our editorial team…';
   const submitButtonText = config?.submit_button_text || 'Send Inquiry';
   const successHeading = config?.success_heading || 'Inquiry Submitted';
 

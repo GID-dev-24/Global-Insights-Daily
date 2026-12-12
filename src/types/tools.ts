@@ -37,21 +37,39 @@ export interface DaPaResultRow {
   referringDomains: number;
 }
 
+export type GoogleIndexStatus = 'Found in Google' | 'Not Found in Search Results' | 'Unable to Verify';
+
 export interface GoogleIndexResultRow {
   id: string;
   url: string;
   domain: string;
-  status: 'Indexed' | 'Not Indexed';
-  lastCheckedLabel: string;
+  status: GoogleIndexStatus;
 }
 
 export interface GoogleIndexReport {
   rows: GoogleIndexResultRow[];
   summary: {
     total: number;
-    indexed: number;
-    notIndexed: number;
+    found: number;
+    notFound: number;
+    unableVerify: number;
   };
+}
+
+export interface BrightDataResultItem {
+  rank: number;
+  title: string;
+  link: string | null;
+  displayUrl: string;
+  description: string;
+}
+
+export interface BrightDataCheckResult {
+  checkedUrl: string;
+  query: string;
+  indexed: boolean;
+  count: number;
+  results: BrightDataResultItem[];
 }
 
 export interface TrafficSourceShare {

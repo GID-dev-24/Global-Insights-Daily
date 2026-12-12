@@ -16,10 +16,12 @@
     "test:load-mock": "node --conditions=react-server --import ./tests/ts-loader.mjs --test tests/load-mock/*.test.mjs"
   },
   "dependencies": {
+    "@types/react-google-recaptcha": "^2.1.9",
     "gray-matter": "^4.0.3",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-google-recaptcha": "^3.1.0",
     "server-only": "^0.0.1"
   },
   "devDependencies": {

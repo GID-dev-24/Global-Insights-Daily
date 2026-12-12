@@ -51,10 +51,10 @@ export const seoToolsCatalog: ToolDefinition[] = [
     name: 'Google Index Checker',
     shortName: 'Google Index Checker',
     shortDescription:
-      'Run browser-based index status diagnostics across up to 25 article or landing-page URLs with summary counts and CSV export.',
-    seoTitle: 'Google Index Checker — Bulk URL Index Diagnostic',
+      'Run Google search-based index status diagnostics across up to 25 article or landing-page URLs with summary counts and CSV export.',
+    seoTitle: 'Google Index Checker — Bulk URL Search Diagnostics',
     seoDescription:
-      'Review Indexed vs. Not Indexed status diagnostics across up to 25 URLs in one pass and export a structured CSV summary.',
+      'Check whether submitted URLs appear in Google search results (Found in Google, Not Found in Search Results, or Unable to Verify) across up to 25 URLs in one pass and export a structured CSV summary.',
     iconKey: 'index',
     sampleInputs: [
       'https://example.com/',
@@ -64,24 +64,29 @@ export const seoToolsCatalog: ToolDefinition[] = [
     ],
     howToUse: [
       'Enter one or more full page URLs (one per line, up to 25 unique URLs) or load the example set.',
-      'Click "Check Index Status" to evaluate every valid URL in the list.',
-      'Review the summary cards for Total URLs Checked, Indexed, and Not Indexed counts alongside the status table.',
+      'Click "Check Index Status" to query Google search for each URL sequentially.',
+      'Review the summary cards for Total URLs Checked, Found in Google, Not Found in Search Results, and Unable to Verify counts alongside the status table.',
       'Click "Export CSV" to download a copy of the report.',
     ],
     purpose: [
-      'Verifying whether published articles, section archives, and policy pages remain eligible for search indexing is an essential step in technical site maintenance.',
+      'Verifying whether published articles, section archives, and policy pages are discoverable in Google search results is an essential step in technical site maintenance.',
       'Reviewing multiple URLs together makes it easier to spot draft or staging paths, accidental noindex tags, canonical mismatches, and crawl bottlenecks.',
     ],
     faqs: [
       {
         question: 'Does this diagnostic connect to Google Search Console?',
         answer:
-          'No. It evaluates submitted URL patterns directly in your browser without external Search Console credentials or automated scraping.',
+          'No. It uses public Google search results to estimate discoverability. Results are estimates, not official Google Search Console inspection results.',
       },
       {
-        question: 'Why are live pages sometimes excluded from search indexes?',
+        question: 'Why are live pages sometimes reported as Not Found in Search Results?',
         answer:
-          'Common reasons include robots.txt disallow rules, meta noindex headers, canonical tags pointing to another URL, duplicate content, or recent publication awaiting a crawl.',
+          'A normal Google search response that does not list the URL means the URL did not appear in the search results for that query at check time. This is not proof that the page is not indexed.',
+      },
+      {
+        question: 'What happens when Google blocks or rate-limits a request?',
+        answer:
+          'The URL is reported as Unable to Verify rather than guessed, so blocked or inconclusive checks never produce a false Found or Not Found result.',
       },
       {
         question: 'Can I test URLs from more than one website at the same time?',

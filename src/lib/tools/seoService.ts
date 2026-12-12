@@ -101,35 +101,6 @@ export function runDemoDaPaCheck(
   });
 }
 
-export function runDemoGoogleIndexCheck(
-  items: Array<{ url: string; domain: string }>,
-): GoogleIndexReport {
-  const rows: GoogleIndexResultRow[] = items.map((item, idx) => {
-    const seed = hashString(item.url);
-    const isDraftOrTest =
-      item.url.includes('draft') || item.url.includes('staging') || item.url.includes('preview');
-    const indexed = !isDraftOrTest && seed % 5 !== 0;
-
-    return {
-      id: `idx-${idx}-${seed}`,
-      url: item.url,
-      domain: item.domain,
-      status: indexed ? 'Indexed' : 'Not Indexed',
-      lastCheckedLabel: 'Nov 28, 2026',
-    };
-  });
-
-  const indexedCount = rows.filter((r) => r.status === 'Indexed').length;
-  return {
-    rows,
-    summary: {
-      total: rows.length,
-      indexed: indexedCount,
-      notIndexed: rows.length - indexedCount,
-    },
-  };
-}
-
 export function runDemoTrafficCheck(item: {
   url: string;
   domain: string;
@@ -344,9 +315,32 @@ export function buildDaPaCsv(rows: DaPaResultRow[]): string {
 }
 
 export function buildGoogleIndexCsv(rows: GoogleIndexResultRow[]): string {
-  const header = ['URL', 'Domain', 'Index Status', 'Checked Note'];
-  const body = rows.map((r) =>
-    [r.url, r.domain, r.status, r.lastCheckedLabel].map(escapeCsvCell).join(','),
-  );
+  const header = ['URL', 'Domain', 'Status'];
+  const body = rows.map((r) => [r.url, r.domain, r.status].map(escapeCsvCell).join(','));
   return [header.join(','), ...body].join('\n');
+}
+
+export async function checkGoogleIndexStatus(
+  items: Array<{ url: string; domain: string }>,
+): Promise<GoogleIndexReport> {
+  const res = await fetch('/api/tools/google-index', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ urls: items.map((item) => item.url) }),
+  });
+
+  if (!res.ok) {
+    let message = 'Index check request failed';
+    try {
+      const data = (await res.json()) as { error?: string };
+      if (data && typeof data.error === 'string') {
+        message = data.error;
+      }
+    } catch {
+      // ignore body parse errors
+    }
+    throw new Error(message);
+  }
+
+  return (await res.json()) as GoogleIndexReport;
 }
