@@ -28,6 +28,7 @@ import {
   wpGetBootstrapLatestArticles,
   wpGetCategories,
   wpGetCategoryBySlug,
+  wpGetCategoryGroupedPostSitemapEntries,
   wpGetCategorySeo,
   wpGetCategorySitemapEntries,
   wpGetContactPageSettings,
@@ -940,15 +941,34 @@ export async function getPageSitemapEntries(): Promise<
   return wpGetPageSitemapEntries();
 }
 
+export async function getCategoryGroupedPostSitemapEntries() {
+  if (!isWordPressConfigured()) return [];
+  return wpGetCategoryGroupedPostSitemapEntries();
+}
+
 export async function getCategorySitemapEntries(): Promise<
   Array<{
     slug: string;
     parentSlug?: string;
     articleCount: number;
+    lastmod?: string;
   }>
 > {
   if (!isWordPressConfigured()) return [];
   return wpGetCategorySitemapEntries();
+}
+
+export async function getSubcategorySitemapEntries(): Promise<
+  Array<{
+    slug: string;
+    parentSlug?: string;
+    articleCount: number;
+    lastmod?: string;
+  }>
+> {
+  if (!isWordPressConfigured()) return [];
+  const all = await wpGetCategorySitemapEntries();
+  return all.filter((entry) => Boolean(entry.parentSlug));
 }
 
 export async function getAuthorSitemapEntries(): Promise<
@@ -956,6 +976,7 @@ export async function getAuthorSitemapEntries(): Promise<
     slug: string;
     articleCount: number;
     name?: string;
+    lastmod?: string;
   }>
 > {
   if (!isWordPressConfigured()) return [];

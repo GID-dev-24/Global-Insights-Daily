@@ -1,63 +1,40 @@
 import { getCategorySitemapEntries } from '@/lib/content/repository';
-
-const FRONTEND_BASE = 'https://globalinsightsdaily.com';
+import {
+  escapeXml,
+  getFrontendBase,
+  sitemapErrorResponse,
+  sitemapXmlResponse,
+} from '@/lib/sitemap-xml';
+import { isWordPressConfigured } from '@/lib/wordpress/client';
 
 export async function GET() {
-  let entries: Array<{
-    slug: string;
-    parentSlug?: string;
-    articleCount: number;
-  }> = [];
+  if (!isWordPressConfigured()) {
+    return sitemapErrorResponse('cms_not_configured', 503);
+  }
 
+  let entries;
   try {
     entries = await getCategorySitemapEntries();
   } catch {
-    entries = [];
+    return sitemapErrorResponse('wp_unavailable', 503);
   }
 
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? FRONTEND_BASE).replace(
-    /\/+$/,
-    '',
-  );
-
+  const base = getFrontendBase();
   const seen = new Set<string>();
   const urlXml = entries
+    .filter((e) => !e.parentSlug)
     .filter((e) => {
-      const key = e.parentSlug
-        ? `${e.parentSlug}/${e.slug}`
-        : e.slug;
-      if (seen.has(key)) return false;
-      seen.add(key);
+      if (seen.has(e.slug)) return false;
+      seen.add(e.slug);
       return true;
     })
     .map((e) => {
-      const loc = e.parentSlug
-        ? `${base}/category/${e.parentSlug}/${e.slug}/`
-        : `${base}/category/${e.slug}/`;
-      const changefreq = e.parentSlug ? 'weekly' : 'daily';
-      const priority = e.parentSlug ? 0.6 : 0.8;
-      return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+      const loc = `${base}/category/${e.slug}/`;
+      const lastmod = e.lastmod ? `\n    <lastmod>${escapeXml(e.lastmod)}</lastmod>` : '';
+      return `  <url>\n    <loc>${escapeXml(loc)}</loc>${lastmod}\n    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>`;
     })
     .join('\n');
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urlXml}
-</urlset>`;
-
-  return new Response(xml, {
-    headers: {
-      'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
-    },
-  });
-}
-
-function escapeXml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlXml}\n</urlset>`;
+  return sitemapXmlResponse(xml);
 }

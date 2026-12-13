@@ -26,6 +26,25 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const rawHost = (
+    request.headers.get('x-forwarded-host') ||
+    request.headers.get('host') ||
+    request.nextUrl.hostname ||
+    ''
+  )
+    .split(',')[0]
+    .trim()
+    .replace(/:\d+$/, '')
+    .toLowerCase();
+
+  if (rawHost === 'www.globalinsightsdaily.com') {
+    const target = new URL(
+      `${request.nextUrl.pathname}${request.nextUrl.search}`,
+      'https://globalinsightsdaily.com',
+    );
+    return NextResponse.redirect(target, 301);
+  }
+
   const pathname = request.nextUrl.pathname;
   const match = SINGLE_SEGMENT_SLUG_RE.exec(pathname);
 

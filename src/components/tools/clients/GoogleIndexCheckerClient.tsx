@@ -1,13 +1,15 @@
 'use client';
 
-import ReCAPTCHA from 'react-google-recaptcha';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ToolLoadingPanel } from '@/components/tools/ToolLoadingPanel';
 import { ToolStatCard } from '@/components/tools/ToolStatCard';
+import {
+  GoogleRecaptcha,
+  type GoogleRecaptchaHandle,
+} from '@/components/ui/GoogleRecaptcha';
 import { validateIndexCheckerUrl } from '@/lib/index-checker/url';
 import type { BrightDataCheckResult } from '@/types/tools';
 
-const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
 const STORAGE_KEY = 'google_index_checker_used';
 
 function hasAlreadyUsed(): boolean {
@@ -53,8 +55,15 @@ export function GoogleIndexCheckerClient({ sampleInputs }: { sampleInputs: strin
   const [alreadyUsed, setAlreadyUsed] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [result, setResult] = useState<BrightDataCheckResult | null>(null);
-  const recaptchaRef = useRef<ReCAPTCHA>(null);
+  const recaptchaRef = useRef<GoogleRecaptchaHandle>(null);
   const submittingRef = useRef(false);
+
+  const handleCaptchaTokenChange = useCallback((token: string | null) => {
+    setCaptchaToken(token);
+    if (token) {
+      setError((prev) => (prev && prev.includes('reCAPTCHA') ? null : prev));
+    }
+  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -178,30 +187,12 @@ export function GoogleIndexCheckerClient({ sampleInputs }: { sampleInputs: strin
             className="w-full rounded-[2px] border border-[var(--border-strong)] bg-white p-3 font-mono text-[13px] text-[var(--ink-primary)] focus:border-[var(--accent)] disabled:bg-[var(--bg-subtle)] disabled:opacity-70"
           />
 
-          {siteKey ? (
-            <div className="my-5 flex justify-center">
-              <ReCAPTCHA
-                ref={recaptchaRef}
-                sitekey={siteKey}
-                onChange={(token) => {
-                  setCaptchaToken(token);
-                  if (error) setError(null);
-                }}
-                onExpired={() => {
-                  setCaptchaToken(null);
-                  setError('reCAPTCHA expired. Please verify again.');
-                }}
-                onErrored={() => {
-                  setCaptchaToken(null);
-                  setError('reCAPTCHA failed to load. Please try again.');
-                }}
-              />
-            </div>
-          ) : (
-            <p className="text-sm text-red-600">
-              Google reCAPTCHA site key is missing. Please configure NEXT_PUBLIC_RECAPTCHA_SITE_KEY.
-            </p>
-          )}
+          <GoogleRecaptcha
+            ref={recaptchaRef}
+            onTokenChange={handleCaptchaTokenChange}
+            onExpired={() => setError('reCAPTCHA expired. Please verify again.')}
+            onError={() => setError('reCAPTCHA failed to load. Please try again.')}
+          />
 
           {alreadyUsed ? (
             <p role="status" className="text-xs font-medium text-[var(--ink-secondary)]">

@@ -56,6 +56,14 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return [
+      {
+        source: "/post-sitemap-:slug.xml",
+        destination: "/api/post-sitemap/:slug",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

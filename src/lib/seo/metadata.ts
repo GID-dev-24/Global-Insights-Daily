@@ -397,7 +397,7 @@ export function buildToolMetadata(
     fallbackOgTitle: tool.seoTitle,
     fallbackOgDescription: tool.seoDescription,
     ogType: 'website',
-    defaultRobots: { index: false, follow: false },
+    defaultRobots: { index: true, follow: true },
   });
 }
 

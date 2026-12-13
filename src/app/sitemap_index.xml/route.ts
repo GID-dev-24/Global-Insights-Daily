@@ -1,46 +1,93 @@
-import { getWordPressBaseUrl } from '@/lib/wordpress/client';
-import { fetchCmsSitemapIndex, rewriteLocUrls } from '@/lib/sitemap-proxy';
+import {
+  getAuthorSitemapEntries,
+  getCategoryGroupedPostSitemapEntries,
+  getCategorySitemapEntries,
+  getPageSitemapEntries,
+} from '@/lib/content/repository';
+import {
+  buildSitemapIndexXml,
+  getFrontendBase,
+  groupPostsByCategoryAndChunk,
+  sitemapErrorResponse,
+  sitemapXmlResponse,
+} from '@/lib/sitemap-xml';
+import { isWordPressConfigured } from '@/lib/wordpress/client';
+
+function latestTimestamp(values: Array<string | undefined>): string | undefined {
+  return values.reduce<string | undefined>((latest, val) => {
+    if (!val) return latest;
+    if (!latest || val > latest) return val;
+    return latest;
+  }, undefined);
+}
 
 export async function GET() {
-  let cmsBase: string | null;
+  if (!isWordPressConfigured()) {
+    return sitemapErrorResponse('cms_not_configured', 503);
+  }
+
+  let posts;
+  let pages;
+  let categories;
+  let authors;
+
   try {
-    cmsBase = getWordPressBaseUrl();
+    [posts, pages, categories, authors] = await Promise.all([
+      getCategoryGroupedPostSitemapEntries(),
+      getPageSitemapEntries(),
+      getCategorySitemapEntries(),
+      getAuthorSitemapEntries(),
+    ]);
   } catch {
-    cmsBase = null;
+    return sitemapErrorResponse('wp_unavailable', 503);
   }
 
-  if (!cmsBase) {
-    return new Response('', {
-      status: 503,
-      headers: {
-        'Content-Type': 'application/xml; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'X-Sitemap-Error': 'cms_not_configured',
-      },
+  const base = getFrontendBase();
+  const postChunks = groupPostsByCategoryAndChunk(posts);
+  const indexItems: Array<{ loc: string; lastmod?: string }> = [];
+
+  for (const chunk of postChunks) {
+    indexItems.push({
+      loc: `${base}/${chunk.filename}`,
+      ...(chunk.lastmod ? { lastmod: chunk.lastmod } : {}),
     });
   }
 
-  let xml: string;
-  try {
-    xml = await fetchCmsSitemapIndex(cmsBase);
-  } catch (err) {
-    return new Response('', {
-      status: 502,
-      headers: {
-        'Content-Type': 'application/xml; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'X-Sitemap-Error': err instanceof Error ? err.message : 'cms_fetch_failed',
-      },
+  const parentCategories = categories.filter((c) => !c.parentSlug);
+  const subcategories = categories.filter((c) => Boolean(c.parentSlug));
+
+  if (parentCategories.length > 0) {
+    const catLastmod = latestTimestamp(parentCategories.map((c) => c.lastmod));
+    indexItems.push({
+      loc: `${base}/category-sitemap.xml`,
+      ...(catLastmod ? { lastmod: catLastmod } : {}),
     });
   }
 
-  const rewrittenXml = rewriteLocUrls(xml, cmsBase);
+  if (subcategories.length > 0) {
+    const subLastmod = latestTimestamp(subcategories.map((c) => c.lastmod));
+    indexItems.push({
+      loc: `${base}/subcategory-sitemap.xml`,
+      ...(subLastmod ? { lastmod: subLastmod } : {}),
+    });
+  }
 
-  return new Response(rewrittenXml, {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
-    },
-  });
+  if (pages.length > 0) {
+    const pageLastmod = latestTimestamp(pages.map((p) => p.modifiedAt));
+    indexItems.push({
+      loc: `${base}/page-sitemap.xml`,
+      ...(pageLastmod ? { lastmod: pageLastmod } : {}),
+    });
+  }
+
+  if (authors.length > 0) {
+    const authorLastmod = latestTimestamp(authors.map((a) => a.lastmod));
+    indexItems.push({
+      loc: `${base}/author-sitemap.xml`,
+      ...(authorLastmod ? { lastmod: authorLastmod } : {}),
+    });
+  }
+
+  const xml = buildSitemapIndexXml(indexItems);
+  return sitemapXmlResponse(xml);
 }

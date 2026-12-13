@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: overview.title || 'Editorial & SEO Tools',
       description: overview.subtitle,
       seo,
-      defaultRobots: { index: false, follow: false },
+      defaultRobots: { index: true, follow: true },
     },
     getBaseSiteSettings(),
   );

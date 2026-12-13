@@ -37,6 +37,21 @@ export interface DaPaResultRow {
   referringDomains: number;
 }
 
+export interface DaPaMetricItem {
+  domain: string;
+  domain_authority: number | null;
+  home_page_authority: number | null;
+  linking_root_domains: number | null;
+  ranking_keywords: number | null;
+  spam_score: number | null;
+  link: string | null;
+}
+
+export interface DaPaCheckResponse {
+  results: DaPaMetricItem[];
+  cachedCount: number;
+}
+
 export type GoogleIndexStatus = 'Found in Google' | 'Not Found in Search Results' | 'Unable to Verify';
 
 export interface GoogleIndexResultRow {
@@ -89,6 +104,82 @@ export interface TrafficTrendPoint {
   visitors: number;
   organic: number;
   paid: number;
+}
+
+export interface TrafficMonthlyPoint {
+  date: string;
+  visits: number;
+}
+
+export interface TrafficCountryRank {
+  Country: string | null;
+  CountryCode: string | null;
+  Rank: number | null;
+}
+
+export interface TrafficTopCountryShare {
+  country: string;
+  countryCode: string | null;
+  sharePercent: number;
+}
+
+export interface TrafficTopKeyword {
+  keyword: string;
+  volume: number | null;
+  cpc: number | null;
+  estimatedValue: number | null;
+}
+
+export interface TrafficAiSource {
+  name: string;
+  visits: number | null;
+  sharePercent: number | null;
+}
+
+export interface TrafficAiOverview {
+  available: boolean;
+  visits: number | null;
+  sharePercent: number | null;
+  sources: TrafficAiSource[];
+  prompts: string[];
+}
+
+export interface TrafficChannelsPercent {
+  organicSearch: number | null;
+  paidSearch: number | null;
+  direct: number | null;
+  referral: number | null;
+  social: number | null;
+  email: number | null;
+  aiReferrals: number | null;
+}
+
+export interface TrafficCheckItem {
+  domain: string;
+  title: string | null;
+  description: string | null;
+  category: string | null;
+  globalRank: number | null;
+  countryRank: TrafficCountryRank | null;
+  categoryRank: number | null;
+  visits: number | null;
+  bounceRatePercent: number | null;
+  pagesPerVisit: number | null;
+  timeOnSiteSeconds: number | null;
+  estimatedMonthlyVisits: TrafficMonthlyPoint[];
+  trafficSources: TrafficChannelsPercent;
+  topCountryShares: TrafficTopCountryShare[];
+  topKeywords: TrafficTopKeyword[];
+  keywordVolumes: Record<string, number>;
+  aiTraffic: TrafficAiOverview | null;
+  snapshotDate: string | null;
+  dataAvailable: boolean;
+  isDataFromGA: boolean;
+}
+
+export interface TrafficCheckResponse {
+  results: TrafficCheckItem[];
+  cachedCount: number;
 }
 
 export interface WebsiteTrafficReport {
