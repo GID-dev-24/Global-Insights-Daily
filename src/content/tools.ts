@@ -141,37 +141,100 @@ export const seoToolsCatalog: ToolDefinition[] = [
     name: 'XML Sitemap Generator',
     shortName: 'XML Sitemap Generator',
     shortDescription:
-      'Build, preview, copy, and download a valid XML sitemap locally with custom change frequency, default priority, and page limits.',
-    seoTitle: 'XML Sitemap Generator — Structured Sitemap Builder',
+      'Create an XML sitemap online with our free generator. Choose change frequency, priority, and page limits, then preview, copy, or download your sitemap.',
+    seoTitle: 'XML Sitemap Generator – Create XML Sitemaps Online Free',
     seoDescription:
-      'Generate a UTF-8 sitemap.xml locally with custom changefreq, priority weights, and 10–100 URL limits, ready to copy or download.',
+      'Create an XML sitemap online with our free generator. Choose change frequency, priority, and page limits, then preview, copy, or download your sitemap.',
     iconKey: 'sitemap',
     sampleInputs: ['https://example.com'],
     howToUse: [
-      'Enter your website URL (with https:// or as a bare domain).',
-      'Choose a Change Frequency, Default Priority, and Maximum Pages limit (10, 25, 50, or 100).',
-      'Click "Generate Sitemap" to render the formatted XML output.',
-      'Use "Copy XML" to copy the markup or "Download XML" to save a sitemap.xml file.',
+      'Step 1: Enter your website URL (for example, https://example.com) using HTTPS and your preferred www or non-www format.',
+      'Step 2: Choose the Change Frequency (Daily, Weekly, or Monthly) that best describes how often the relevant pages are expected to change.',
+      'Step 3: Select the Default Priority value (0.5 – Archive, 0.6 – Moderate, 0.8 – Standard, or 1.0 – Highest) for the generated URL entries.',
+      'Step 4: Set the Maximum Pages limit (10, 25, 50, or 100 pages) for the generated sitemap.',
+      'Step 5: Click Generate Sitemap to produce the XML output and review the generated markup before using it on your website.',
+      'Step 6: Use Copy XML to copy the generated markup, Download XML to save it as sitemap.xml, or Reset to clear the current input and selections.',
     ],
     purpose: [
-      'An XML sitemap gives search crawlers a structured index of canonical URLs, update cadence, and relative priority across a publication.',
-      'Generating and reviewing clean <urlset> markup locally lets publishers confirm tag formatting before deploying or submitting sitemaps in production.',
+      'An XML sitemap helps search engines discover the important URLs you want them to consider when crawling your website. If you need a simple way to create a sitemap file, the Global Insights Daily XML Sitemap Generator lets you enter your website domain, configure sitemap settings, and generate downloadable XML markup.',
+      'You can choose a change frequency, set a default priority value, and control the maximum number of URL entries included in the generated file. Once the XML is ready, you can preview it, copy the markup, or download it as sitemap.xml.',
+      'Important: This tool builds an XML sitemap using your entered domain and predefined editorial URL patterns. It does not crawl your live website, discover all existing pages, or verify whether the generated URLs actually exist. Review the URLs before uploading or submitting the file.',
     ],
     faqs: [
       {
-        question: 'Does the generator crawl live pages on my server?',
+        question: '1. What is an XML Sitemap Generator?',
         answer:
-          'No. It constructs a standards-compliant XML sitemap locally from your entered domain and structured editorial path patterns.',
+          'An XML Sitemap Generator is a tool that creates an XML file containing website URLs in a structured format. Website owners can use the file to help search engines discover the pages they want considered for crawling.',
       },
       {
-        question: 'What does the Maximum Pages option control?',
+        question: '2. Is this XML Sitemap Generator free?',
         answer:
-          'It limits how many URL entries (10, 25, 50, or 100) are included in the preview and downloaded sitemap.xml file.',
+          'Yes. The Global Insights Daily XML Sitemap Generator is available as a free online SEO tool.',
       },
       {
-        question: 'Does the output follow the standard XML sitemap schema?',
+        question: '3. Does this tool crawl my website?',
         answer:
-          'Yes. Every file uses UTF-8 encoding and the sitemaps.org 0.9 namespace with escaped <loc>, <lastmod>, <changefreq>, and <priority> elements.',
+          'No. It does not crawl your live website or discover all its pages. It creates XML locally using your entered domain and predefined editorial URL patterns. You should verify the generated URLs before submitting the file.',
+      },
+      {
+        question: '4. How many pages can I generate?',
+        answer:
+          'You can choose from four output limits: 10, 25, 50, or 100 URL entries.',
+      },
+      {
+        question: '5. What does Change Frequency mean?',
+        answer:
+          'Change Frequency describes how often a page is expected to change. The available options are Daily, Weekly, and Monthly. Google ignores the changefreq value, so it should not be treated as a way to control crawling frequency.',
+      },
+      {
+        question: '6. What does Default Priority mean?',
+        answer:
+          'Default Priority is a relative value assigned to sitemap URLs. Your tool offers 0.5, 0.6, 0.8, and 1.0. Google ignores this value for crawling and ranking purposes.',
+      },
+      {
+        question: '7. Does a sitemap improve Google rankings?',
+        answer:
+          'A sitemap is not a direct ranking factor. It can help search engines discover URLs, but submitting a sitemap does not guarantee indexing or improved rankings.',
+      },
+      {
+        question: '8. Can I use this tool for a WordPress website?',
+        answer:
+          'You can enter a WordPress domain, but this generator does not connect to WordPress or automatically retrieve its posts and pages. WordPress users may prefer a sitemap automatically maintained by their SEO plugin or CMS.',
+      },
+      {
+        question: '9. Can I use this tool for an e-commerce website?',
+        answer:
+          'You can use it to create an XML sitemap draft, but it does not discover product or category URLs. For a large store, use your platform’s sitemap feature or a crawler to identify and validate the appropriate URLs.',
+      },
+      {
+        question: '10. How do I download my sitemap?',
+        answer:
+          'Enter your domain, select your settings, and click Generate Sitemap. When the XML output is available, use the Download XML option to save the file as sitemap.xml.',
+      },
+      {
+        question: '11. Where should I upload sitemap.xml?',
+        answer:
+          'For a typical website, upload the file to the root directory so it can be accessed at https://example.com/sitemap.xml. Make sure the file is publicly accessible.',
+      },
+      {
+        question: '12. How do I submit my sitemap to Google?',
+        answer:
+          'Open Google Search Console, select your verified website property, navigate to Sitemaps, enter the sitemap URL, and submit it.',
+      },
+      {
+        question: '13. What is the difference between an XML sitemap and robots.txt?',
+        answer:
+          'An XML sitemap lists URLs that you want search engines to discover. A robots.txt file provides crawler instructions and can include a reference to your sitemap. Neither replaces the other.',
+      },
+      {
+        question: '14. Does every website need an XML sitemap?',
+        answer:
+          'Not necessarily. Google can often discover and index pages through normal links. However, a sitemap can be useful for new, large, complex, or frequently updated websites.',
+      },
+      {
+        question: '15. What happens if my sitemap contains broken URLs?',
+        answer:
+          'Search engines may encounter errors when trying to fetch those URLs. Review the sitemap, remove invalid entries, and submit an updated version.',
       },
     ],
   },
