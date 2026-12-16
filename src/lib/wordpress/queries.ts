@@ -1729,32 +1729,29 @@ export async function wpGetPageSitemapEntries(): Promise<
           continue;
         }
 
-        const isToolPage = page.slug === 'tools' || toolChildSlugs.has(page.slug);
         const mappedSlug = toolChildSlugs.has(page.slug)
           ? `tools/${page.slug}`
           : page.slug;
 
         if (seenPaths.has(mappedSlug)) continue;
 
-        if (!isToolPage) {
-          let isNoindex = false;
-          try {
-            const targetUrl =
-              page.link || (baseUrl ? `${baseUrl}/${mappedSlug}/` : '');
-            const seo = await fetchRankMathSeoForUrl(
-              targetUrl,
-              'wpGetPageSitemapEntries:rankmath',
-              `Fetch Rank Math head metadata for page "${page.slug}"`,
-              priority,
-            );
-            if (seo?.robots?.index === false) {
-              isNoindex = true;
-            }
-          } catch {
-            // Fail open: include the page if Rank Math check fails.
+        let isNoindex = false;
+        try {
+          const targetUrl =
+            page.link || (baseUrl ? `${baseUrl}/${mappedSlug}/` : '');
+          const seo = await fetchRankMathSeoForUrl(
+            targetUrl,
+            'wpGetPageSitemapEntries:rankmath',
+            `Fetch Rank Math head metadata for page "${page.slug}"`,
+            priority,
+          );
+          if (seo?.robots?.index === false) {
+            isNoindex = true;
           }
-          if (isNoindex) continue;
+        } catch {
+          // Fail open: include the page if Rank Math check fails.
         }
+        if (isNoindex) continue;
 
         seenPaths.add(mappedSlug);
         indexablePages.push({
@@ -1765,7 +1762,8 @@ export async function wpGetPageSitemapEntries(): Promise<
         });
       }
 
-      // Ensure tools hub and all 4 tool pages are always present with canonical /tools/* paths.
+      // Include tool fallback entries only when no corresponding WP page exists (respecting Rank Math noindex when present).
+      const wpSlugsPresent = new Set(pages.map((p) => p.slug).filter(Boolean));
       const requiredTools: Array<{ wpSlug: string; path: string; title: string }> = [
         { wpSlug: 'tools', path: 'tools', title: 'SEO Tools' },
         { wpSlug: 'da-pa-checker', path: 'tools/da-pa-checker', title: 'DA / PA Checker' },
@@ -1774,7 +1772,7 @@ export async function wpGetPageSitemapEntries(): Promise<
         { wpSlug: 'xml-sitemap-generator', path: 'tools/xml-sitemap-generator', title: 'XML Sitemap Generator' },
       ];
       for (const tool of requiredTools) {
-        if (!seenPaths.has(tool.path)) {
+        if (!wpSlugsPresent.has(tool.wpSlug) && !seenPaths.has(tool.path)) {
           seenPaths.add(tool.path);
           const modifiedAt = wpModifiedBySlug.get(tool.wpSlug);
           indexablePages.push({

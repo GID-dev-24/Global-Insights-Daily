@@ -309,6 +309,24 @@ function extractCanonicalHref(headHtml: string): string | undefined {
   return undefined;
 }
 
+function extractRankMathJsonLdBlocks(headHtml: string): Record<string, unknown>[] {
+  const blocks: Record<string, unknown>[] = [];
+  const scriptMatches = headHtml.matchAll(
+    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+  );
+  for (const match of scriptMatches) {
+    try {
+      const parsed = JSON.parse(match[1]) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        blocks.push(parsed as Record<string, unknown>);
+      }
+    } catch {
+      // Ignore malformed JSON-LD script blocks.
+    }
+  }
+  return blocks;
+}
+
 function extractRankMathJsonLdTitle(headHtml: string): string | undefined {
   const scriptRe = /<script\b([^>]*?)type=["']application\/ld\+json["']([^>]*?)>([\s\S]*?)<\/script>/gi;
   const pageTypes = new Set([
@@ -422,6 +440,7 @@ export function extractRankMathSeoFromHead(headHtml: string): ArticleSeoMetadata
 
   const robots = parseRobotsDirectives(extractMetaTagContent(headHtml, 'name', 'robots'));
   const canonical = extractCanonicalHref(headHtml);
+  const schemaJsonLd = extractRankMathJsonLdBlocks(headHtml);
 
   // Ignore WordPress 404 head payloads so CMS "Page Not Found" + noindex never leaks onto valid frontend routes.
   if (!canonical && htmlTitle && /^Page Not Found\b/i.test(htmlTitle) && robots?.index === false) {
@@ -437,7 +456,8 @@ export function extractRankMathSeoFromHead(headHtml: string): ArticleSeoMetadata
     !twitterDescription &&
     !ogImageUrl &&
     !robots &&
-    !canonical
+    !canonical &&
+    schemaJsonLd.length === 0
   ) {
     return undefined;
   }
@@ -464,6 +484,7 @@ export function extractRankMathSeoFromHead(headHtml: string): ArticleSeoMetadata
     ...(twitterCard ? { twitterCard } : {}),
     ...(robots ? { robots } : {}),
     ...(canonical ? { canonical } : {}),
+    ...(schemaJsonLd.length > 0 ? { schemaJsonLd } : {}),
   };
 }
 

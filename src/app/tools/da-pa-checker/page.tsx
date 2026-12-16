@@ -27,7 +27,7 @@ export default async function DaPaCheckerPage() {
   const page = await getStaticPageBySlug('da-pa-checker');
 
   return (
-    <ToolPageShell tool={tool} editorialBlocks={page?.content ?? []}>
+    <ToolPageShell tool={tool} editorialBlocks={page?.content ?? []} seo={page?.seo}>
       <DaPaCheckerClient sampleInputs={tool.sampleInputs} />
     </ToolPageShell>
   );

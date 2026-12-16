@@ -27,7 +27,7 @@ export default async function WebsiteTrafficCheckerPage() {
   const page = await getStaticPageBySlug('website-traffic-checker');
 
   return (
-    <ToolPageShell tool={tool} editorialBlocks={page?.content ?? []}>
+    <ToolPageShell tool={tool} editorialBlocks={page?.content ?? []} seo={page?.seo}>
       <WebsiteTrafficCheckerClient sampleInputs={tool.sampleInputs} />
     </ToolPageShell>
   );

@@ -9,19 +9,22 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { SidebarWidgetSkeleton } from '@/components/ui/Skeletons';
 import { ArticleContent } from '@/components/articles/ArticleContent';
+import { RankMathSchemaScript } from '@/components/seo/RankMathSchemaScript';
 import {
+  getBaseSiteSettings,
   getCategories,
   getSeoTools,
   getTrendingArticles,
 } from '@/lib/content/repository';
 import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
-import type { ContentBlock } from '@/types/editorial';
+import type { ArticleSeoMetadata, ContentBlock } from '@/types/editorial';
 import type { ToolDefinition } from '@/types/tools';
 
 interface ToolPageShellProps {
   tool: ToolDefinition;
   children: React.ReactNode;
   editorialBlocks?: ContentBlock[];
+  seo?: ArticleSeoMetadata | null;
 }
 
 async function ToolPageSidebar() {
@@ -38,12 +41,14 @@ async function ToolPageSidebar() {
   );
 }
 
-export async function ToolPageShell({ tool, children, editorialBlocks }: ToolPageShellProps) {
+export async function ToolPageShell({ tool, children, editorialBlocks, seo }: ToolPageShellProps) {
   const allTools = await getSeoTools();
   const relatedTools = allTools.filter((item) => item.slug !== tool.slug);
+  const settings = getBaseSiteSettings();
 
   return (
     <>
+      <RankMathSchemaScript seo={seo} settings={settings} stripTypes={['Article', 'Person']} />
       <SiteHeader />
 
       <main id="main-content" className="flex-1 py-6">

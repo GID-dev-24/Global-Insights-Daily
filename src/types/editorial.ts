@@ -135,6 +135,7 @@ export interface ArticleSeoMetadata {
   twitterCard?: 'summary' | 'summary_large_image';
   robots?: SeoRobotsDirectives;
   canonical?: string;
+  schemaJsonLd?: Record<string, unknown>[];
   /** True when metadata was parsed from WordPress Rank Math getHead output. */
   fromRankMath?: boolean;
 }

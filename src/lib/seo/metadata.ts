@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import {
   isStagingOrLocalUrl,
   resolveAllowIndexing,
+  resolveDeploymentUrl,
   siteSettings as defaultSiteSettings,
 } from '@/config/site';
 import type {
@@ -25,7 +26,8 @@ function resolveEffectiveCanonical(
   if (!seo?.canonical) return siteCanonical;
 
   try {
-    const candidateHost = new URL(seo.canonical).hostname.toLowerCase();
+    const parsed = new URL(seo.canonical);
+    const candidateHost = parsed.hostname.toLowerCase();
     const wpRaw = process.env.WP_BASE_URL?.trim();
     const wpHost = wpRaw ? new URL(wpRaw).hostname.toLowerCase() : null;
     if (
@@ -33,6 +35,18 @@ function resolveEffectiveCanonical(
       candidateHost.startsWith('cms.') ||
       isStagingOrLocalUrl(seo.canonical)
     ) {
+      const normalizedCandidatePath = parsed.pathname.replace(/\/+$/, '') || '/';
+      const normalizedRoutePath =
+        (pathname.startsWith('/') ? pathname : `/${pathname}`).replace(/\/+$/, '') || '/';
+      if (
+        normalizedRoutePath.startsWith('/author/') &&
+        normalizedCandidatePath === `/authors/${normalizedRoutePath.slice('/author/'.length)}`
+      ) {
+        return siteCanonical;
+      }
+      if (normalizedCandidatePath !== normalizedRoutePath) {
+        return buildCanonical(normalizedCandidatePath, settings);
+      }
       return siteCanonical;
     }
     return seo.canonical;
@@ -463,4 +477,106 @@ export function serializeJsonLd(data: unknown): string {
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026');
+}
+
+function rewriteCmsUrlForSchema(value: string, frontendOrigin: string): string {
+  try {
+    const parsed = new URL(value);
+    const host = parsed.hostname.toLowerCase();
+    const wpRaw = process.env.WP_BASE_URL?.trim();
+    const wpHost = wpRaw ? new URL(wpRaw).hostname.toLowerCase() : null;
+    if (
+      ((wpHost && host === wpHost) || host.startsWith('cms.')) &&
+      !parsed.pathname.startsWith('/wp-content/')
+    ) {
+      const normalizedPath = parsed.pathname.replace(/\/+$/, '') || '';
+      return `${frontendOrigin}${normalizedPath}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    // Non-URL strings are left unchanged.
+  }
+  return value;
+}
+
+function rewriteSchemaValue(node: unknown, frontendOrigin: string): unknown {
+  if (typeof node === 'string') {
+    return rewriteCmsUrlForSchema(node, frontendOrigin);
+  }
+  if (Array.isArray(node)) {
+    return node.map((item) => rewriteSchemaValue(item, frontendOrigin));
+  }
+  if (node && typeof node === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(node)) {
+      out[k] = rewriteSchemaValue(v, frontendOrigin);
+    }
+    return out;
+  }
+  return node;
+}
+
+function nodeMatchesType(node: unknown, stripSet: Set<string>): boolean {
+  if (!node || typeof node !== 'object') return false;
+  const rawType = (node as Record<string, unknown>)['@type'];
+  if (typeof rawType === 'string') return stripSet.has(rawType);
+  if (Array.isArray(rawType)) {
+    const types = rawType.filter((t): t is string => typeof t === 'string');
+    if (types.length === 0) return false;
+    // Rank Math models the site publisher as ["Person", "Organization"];
+    // do not strip it when only standalone Person (e.g. page author) is stripped.
+    if (types.includes('Organization') && !stripSet.has('Organization')) {
+      return false;
+    }
+    return types.some((t) => stripSet.has(t));
+  }
+  return false;
+}
+
+export function sanitizeRankMathJsonLd(
+  blocks: Record<string, unknown>[] | undefined,
+  settings: SiteSettings = defaultSiteSettings,
+  options?: { stripTypes?: string[] },
+): Record<string, unknown>[] {
+  if (!blocks || blocks.length === 0) return [];
+  const frontendOrigin = (
+    settings.siteUrl ||
+    resolveDeploymentUrl() ||
+    'https://globalinsightsdaily.com'
+  ).replace(/\/+$/, '');
+  const stripSet = new Set(options?.stripTypes ?? []);
+  const seenIds = new Set<string>();
+  const sanitized: Record<string, unknown>[] = [];
+
+  for (const block of blocks) {
+    const rewritten = rewriteSchemaValue(block, frontendOrigin) as Record<string, unknown>;
+    if (Array.isArray(rewritten['@graph'])) {
+      const filteredGraph = rewritten['@graph'].filter((node) => {
+        if (stripSet.size > 0 && nodeMatchesType(node, stripSet)) {
+          return false;
+        }
+        if (node && typeof node === 'object') {
+          const id = (node as Record<string, unknown>)['@id'];
+          if (typeof id === 'string' && id.length > 0) {
+            if (seenIds.has(id)) return false;
+            seenIds.add(id);
+          }
+        }
+        return true;
+      });
+      if (filteredGraph.length === 0) continue;
+      sanitized.push({ ...rewritten, '@graph': filteredGraph });
+      continue;
+    }
+    if (stripSet.size > 0 && nodeMatchesType(rewritten, stripSet)) {
+      continue;
+    }
+    const topId = rewritten['@id'];
+    if (typeof topId === 'string' && topId.length > 0) {
+      if (seenIds.has(topId)) continue;
+      seenIds.add(topId);
+    }
+    sanitized.push(rewritten);
+  }
+
+  return sanitized;
 }
