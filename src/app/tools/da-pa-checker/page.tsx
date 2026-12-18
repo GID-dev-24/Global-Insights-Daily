@@ -1,7 +1,9 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ToolPageShell } from '@/components/tools/ToolPageShell';
 import { DaPaCheckerClient } from '@/components/tools/clients/DaPaCheckerClient';
+import { ArticleDetailSkeleton } from '@/components/ui/Skeletons';
 import {
   getBaseSiteSettings,
   getPageSeoBySlug,
@@ -9,10 +11,8 @@ import {
   getStaticPageBySlug,
 } from '@/lib/content/repository';
 import { buildToolMetadata } from '@/lib/seo/metadata';
-import { deferBuildToRequestWhenWordPressConfigured } from '@/lib/wordpress/runtime';
 
 export async function generateMetadata(): Promise<Metadata> {
-  await deferBuildToRequestWhenWordPressConfigured();
   const [tool, seo] = await Promise.all([
     getSeoToolBySlug('da-pa-checker'),
     getPageSeoBySlug('da-pa-checker'),
@@ -21,14 +21,30 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildToolMetadata(tool, getBaseSiteSettings(), seo);
 }
 
-export default async function DaPaCheckerPage() {
-  const tool = await getSeoToolBySlug('da-pa-checker');
+async function DaPaCheckerContent() {
+  const [tool, page] = await Promise.all([
+    getSeoToolBySlug('da-pa-checker'),
+    getStaticPageBySlug('da-pa-checker'),
+  ]);
   if (!tool) notFound();
-  const page = await getStaticPageBySlug('da-pa-checker');
 
   return (
-    <ToolPageShell tool={tool} editorialBlocks={page?.content ?? []} seo={page?.seo}>
+    <ToolPageShell
+      tool={tool}
+      editorialBlocks={page?.content ?? []}
+      seo={page?.seo}
+      heading={page?.title}
+      hideDefaultSections
+    >
       <DaPaCheckerClient sampleInputs={tool.sampleInputs} />
     </ToolPageShell>
+  );
+}
+
+export default function DaPaCheckerPage() {
+  return (
+    <Suspense fallback={<ArticleDetailSkeleton />}>
+      <DaPaCheckerContent />
+    </Suspense>
   );
 }

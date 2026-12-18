@@ -29,7 +29,13 @@ async function GoogleIndexCheckerContent() {
   if (!tool) notFound();
 
   return (
-    <ToolPageShell tool={tool} editorialBlocks={page?.content ?? []} seo={page?.seo}>
+    <ToolPageShell
+      tool={tool}
+      editorialBlocks={page?.content ?? []}
+      seo={page?.seo}
+      heading={page?.title}
+      hideDefaultSections
+    >
       <GoogleIndexCheckerClient sampleInputs={tool.sampleInputs} />
     </ToolPageShell>
   );

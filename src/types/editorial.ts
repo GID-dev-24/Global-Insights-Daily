@@ -99,6 +99,16 @@ export type ContentBlock =
       type: 'list';
       ordered?: boolean;
       items: string[];
+    }
+  | {
+      type: 'table';
+      headers: string[];
+      rows: string[][];
+    }
+  | {
+      type: 'cardGrid';
+      layout: 'grid' | 'list';
+      items: Array<{ title: string; description: string }>;
     };
 
 export interface ArticleFlags {

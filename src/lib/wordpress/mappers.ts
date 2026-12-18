@@ -127,12 +127,92 @@ export function parseWordPressHtmlToBlocks(rawHtml: string): ContentBlock[] {
   const blocks: ContentBlock[] = [];
   const usedHeadingIds = new Set<string>();
   const tokenRe =
-    /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>|<figure\b[^>]*>([\s\S]*?)<\/figure>|<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>|<(ul|ol)\b[^>]*>([\s\S]*?)<\/\5>|<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+    /<section\b([^>]*\bgid-card-grid\b[^>]*)>([\s\S]*?)<\/section>|<(h[1-6])\b[^>]*>([\s\S]*?)<\/\3>|<figure\b[^>]*>([\s\S]*?)<\/figure>|<table\b[^>]*>([\s\S]*?)<\/table>|<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>|<(ul|ol)\b[^>]*>([\s\S]*?)<\/\8>|<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+
+  function parseTableBlock(tableInner: string): ContentBlock | null {
+    const trRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+    const theadMatch = tableInner.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i);
+    const tbodyMatch = tableInner.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i);
+
+    const extractCells = (rowHtml: string) => {
+      const cells: string[] = [];
+      const cellRe = /<(th|td)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+      let cellMatch: RegExpExecArray | null;
+      while ((cellMatch = cellRe.exec(rowHtml)) !== null) {
+        cells.push(htmlFragmentToInlineMarkdown(cellMatch[2]));
+      }
+      return cells;
+    };
+
+    const headers: string[] = [];
+    const rows: string[][] = [];
+
+    if (theadMatch) {
+      let trMatch: RegExpExecArray | null;
+      while ((trMatch = trRe.exec(theadMatch[1])) !== null) {
+        const cells = extractCells(trMatch[1]);
+        if (cells.length > 0 && headers.length === 0) {
+          headers.push(...cells);
+        }
+      }
+      trRe.lastIndex = 0;
+    }
+
+    const bodySource = tbodyMatch ? tbodyMatch[1] : tableInner.replace(/<thead\b[^>]*>[\s\S]*?<\/thead>/gi, '');
+    let trMatch: RegExpExecArray | null;
+    while ((trMatch = trRe.exec(bodySource)) !== null) {
+      const cells = extractCells(trMatch[1]);
+      if (cells.length === 0) continue;
+      if (headers.length === 0 && /<th\b/i.test(trMatch[1])) {
+        headers.push(...cells);
+      } else {
+        rows.push(cells);
+      }
+    }
+
+    if (headers.length === 0 && rows.length === 0) return null;
+    return { type: 'table', headers, rows };
+  }
 
   let match: RegExpExecArray | null;
   while ((match = tokenRe.exec(html)) !== null) {
-    const [, headingTag, headingInner, figureInner, quoteInner, listTag, listInner, paraInner] =
-      match;
+    const [
+      ,
+      sectionAttrs,
+      sectionInner,
+      headingTag,
+      headingInner,
+      figureInner,
+      tableInner,
+      quoteInner,
+      listTag,
+      listInner,
+      paraInner,
+    ] = match;
+
+    if (sectionAttrs !== undefined && sectionInner !== undefined) {
+      const isList = /\bgid-card-list\b/i.test(sectionAttrs);
+      const cards: Array<{ title: string; description: string }> = [];
+      const cardRe = /<div\b[^>]*class="[^"]*\bgid-card\b[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
+      let cardMatch: RegExpExecArray | null;
+      while ((cardMatch = cardRe.exec(sectionInner)) !== null) {
+        const titleMatch = cardMatch[1].match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i);
+        const descMatch = cardMatch[1].match(/<p\b[^>]*>([\s\S]*?)<\/p>/i);
+        const title = titleMatch ? stripHtmlToText(titleMatch[1]) : '';
+        const description = descMatch ? htmlFragmentToInlineMarkdown(descMatch[1]) : '';
+        if (title || description) {
+          cards.push({ title, description });
+        }
+      }
+      if (cards.length > 0) {
+        blocks.push({
+          type: 'cardGrid',
+          layout: isList ? 'list' : 'grid',
+          items: cards,
+        });
+      }
+      continue;
+    }
 
     if (headingTag && headingInner !== undefined) {
       const levelNum = Number.parseInt(headingTag.slice(1), 10);
@@ -157,6 +237,12 @@ export function parseWordPressHtmlToBlocks(rawHtml: string): ContentBlock[] {
     }
 
     if (figureInner !== undefined) {
+      const figureTableMatch = figureInner.match(/<table\b[^>]*>([\s\S]*?)<\/table>/i);
+      if (figureTableMatch) {
+        const tableBlock = parseTableBlock(figureTableMatch[1]);
+        if (tableBlock) blocks.push(tableBlock);
+        continue;
+      }
       const imgMatch = figureInner.match(/<img\b([^>]*)>/i);
       if (!imgMatch) continue;
       const fullFigureOpen = match[0].match(/^<figure\b([^>]*)>/i)?.[1] ?? '';
@@ -200,6 +286,12 @@ export function parseWordPressHtmlToBlocks(rawHtml: string): ContentBlock[] {
         ...(align ? { align } : {}),
         ...(linkUrl ? { linkUrl } : {}),
       });
+      continue;
+    }
+
+    if (tableInner !== undefined) {
+      const tableBlock = parseTableBlock(tableInner);
+      if (tableBlock) blocks.push(tableBlock);
       continue;
     }
 

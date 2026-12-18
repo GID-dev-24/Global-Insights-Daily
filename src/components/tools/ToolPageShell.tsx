@@ -25,6 +25,8 @@ interface ToolPageShellProps {
   children: React.ReactNode;
   editorialBlocks?: ContentBlock[];
   seo?: ArticleSeoMetadata | null;
+  heading?: string;
+  hideDefaultSections?: boolean;
 }
 
 async function ToolPageSidebar() {
@@ -41,7 +43,14 @@ async function ToolPageSidebar() {
   );
 }
 
-export async function ToolPageShell({ tool, children, editorialBlocks, seo }: ToolPageShellProps) {
+export async function ToolPageShell({
+  tool,
+  children,
+  editorialBlocks,
+  seo,
+  heading,
+  hideDefaultSections,
+}: ToolPageShellProps) {
   const allTools = await getSeoTools();
   const relatedTools = allTools.filter((item) => item.slug !== tool.slug);
   const settings = getBaseSiteSettings();
@@ -71,7 +80,7 @@ export async function ToolPageShell({ tool, children, editorialBlocks, seo }: To
                   </div>
                   <div className="min-w-0 flex-1">
                     <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
-                      {tool.name}
+                      {heading ?? tool.name}
                     </h1>
                   </div>
                 </div>
@@ -81,53 +90,57 @@ export async function ToolPageShell({ tool, children, editorialBlocks, seo }: To
               {children}
 
               {/* How to Use This Tool */}
-              <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
-                <SectionHeading title={`How to Use ${tool.shortName}`} showIcon={false} />
-                <ol className="space-y-3">
-                  {tool.howToUse.map((step, idx) => (
-                    <li key={`step-${idx}`} className="flex items-start gap-3 text-sm text-[var(--ink-secondary)]">
-                      <span
-                        aria-hidden="true"
-                        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-bold text-white tabular-nums"
-                      >
-                        {idx + 1}
-                      </span>
-                      <span className="leading-relaxed">{step}</span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
+              {!hideDefaultSections && (
+                <>
+                  <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
+                    <SectionHeading title={`How to Use ${tool.shortName}`} showIcon={false} />
+                    <ol className="space-y-3">
+                      {tool.howToUse.map((step, idx) => (
+                        <li key={`step-${idx}`} className="flex items-start gap-3 text-sm text-[var(--ink-secondary)]">
+                          <span
+                            aria-hidden="true"
+                            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-bold text-white tabular-nums"
+                          >
+                            {idx + 1}
+                          </span>
+                          <span className="leading-relaxed">{step}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
 
-              {/* Purpose & Explanation */}
-              <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
-                <SectionHeading title="Purpose & Editorial Context" showIcon={false} />
-                <div className="space-y-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  {tool.purpose.map((paragraph, idx) => (
-                    <p key={`purpose-${idx}`}>{paragraph}</p>
-                  ))}
-                </div>
-              </section>
+                  {/* Purpose & Explanation */}
+                  <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
+                    <SectionHeading title="Purpose & Editorial Context" showIcon={false} />
+                    <div className="space-y-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                      {tool.purpose.map((paragraph, idx) => (
+                        <p key={`purpose-${idx}`}>{paragraph}</p>
+                      ))}
+                    </div>
+                  </section>
 
-              {/* Frequently Asked Questions */}
-              <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
-                <SectionHeading title="Frequently Asked Questions" showIcon={false} />
-                <div className="divide-y divide-[var(--border-hairline)]">
-                  {tool.faqs.map((faq, idx) => (
-                    <details
-                      key={`faq-${idx}`}
-                      className="group py-3.5 first:pt-1 last:pb-1"
-                      open={idx === 0}
-                    >
-                      <summary className="cursor-pointer list-none font-display text-[15px] font-bold text-[var(--ink-primary)] transition-colors hover:text-[var(--accent)]">
-                        {faq.question}
-                      </summary>
-                      <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
-                        {faq.answer}
-                      </p>
-                    </details>
-                  ))}
-                </div>
-              </section>
+                  {/* Frequently Asked Questions */}
+                  <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
+                    <SectionHeading title="Frequently Asked Questions" showIcon={false} />
+                    <div className="divide-y divide-[var(--border-hairline)]">
+                      {tool.faqs.map((faq, idx) => (
+                        <details
+                          key={`faq-${idx}`}
+                          className="group py-3.5 first:pt-1 last:pb-1"
+                          open={idx === 0}
+                        >
+                          <summary className="cursor-pointer list-none font-display text-[15px] font-bold text-[var(--ink-primary)] transition-colors hover:text-[var(--accent)]">
+                            {faq.question}
+                          </summary>
+                          <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
+                            {faq.answer}
+                          </p>
+                        </details>
+                      ))}
+                    </div>
+                  </section>
+                </>
+              )}
 
               {editorialBlocks?.length ? (
                 <section className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
