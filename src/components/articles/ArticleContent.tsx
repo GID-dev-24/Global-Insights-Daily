@@ -395,9 +395,19 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
                       key={`cg-item-${cIdx}`}
                       className="flex items-start gap-3.5 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5"
                     >
-                      <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                        <CardGridIcon kind={kind} className="h-5 w-5 text-[var(--accent)]" />
-                      </div>
+                      {item.image ? (
+                        <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:h-[68px] sm:w-24">
+                          <EditorialImage
+                            asset={item.image}
+                            sizes="(max-width: 640px) 80px, 96px"
+                            variant="thumbnail"
+                          />
+                        </div>
+                      ) : (
+                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+                          <CardGridIcon kind={kind} className="h-5 w-5 text-[var(--accent)]" />
+                        </div>
+                      )}
                       <div className="min-w-0 flex-1">
                         {item.title && (
                           <h3 className="font-display text-[15px] font-bold text-[var(--ink-primary)]">

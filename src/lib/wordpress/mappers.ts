@@ -192,16 +192,38 @@ export function parseWordPressHtmlToBlocks(rawHtml: string): ContentBlock[] {
 
     if (sectionAttrs !== undefined && sectionInner !== undefined) {
       const isList = /\bgid-card-list\b/i.test(sectionAttrs);
-      const cards: Array<{ title: string; description: string }> = [];
+      const cards: Array<{ title: string; description: string; image?: MediaAsset }> = [];
       const cardRe = /<div\b[^>]*class="[^"]*\bgid-card\b[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
       let cardMatch: RegExpExecArray | null;
       while ((cardMatch = cardRe.exec(sectionInner)) !== null) {
         const titleMatch = cardMatch[1].match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i);
         const descMatch = cardMatch[1].match(/<p\b[^>]*>([\s\S]*?)<\/p>/i);
+        const imgMatch = cardMatch[1].match(/<img\b([^>]*)>/i);
         const title = titleMatch ? stripHtmlToText(titleMatch[1]) : '';
         const description = descMatch ? htmlFragmentToInlineMarkdown(descMatch[1]) : '';
+        const imgSrc = imgMatch ? extractAttr(imgMatch[1], 'src') : undefined;
+        const imgAlt =
+          (imgMatch ? extractAttr(imgMatch[1], 'alt') : undefined) ||
+          title ||
+          'Editorial illustration';
+        const imgW = imgMatch
+          ? Number.parseInt(extractAttr(imgMatch[1], 'width') || '400', 10) || 400
+          : 400;
+        const imgH = imgMatch
+          ? Number.parseInt(extractAttr(imgMatch[1], 'height') || '300', 10) || 300
+          : 300;
+        const image: MediaAsset | undefined = imgSrc
+          ? {
+              id: `wp-card-${blocks.length + 1}-${cards.length + 1}`,
+              url: sanitizeImageUrl(imgSrc),
+              fallbackUrl: DEFAULT_FALLBACK_IMAGE,
+              alt: imgAlt,
+              width: imgW,
+              height: imgH,
+            }
+          : undefined;
         if (title || description) {
-          cards.push({ title, description });
+          cards.push({ title, description, ...(image ? { image } : {}) });
         }
       }
       if (cards.length > 0) {
