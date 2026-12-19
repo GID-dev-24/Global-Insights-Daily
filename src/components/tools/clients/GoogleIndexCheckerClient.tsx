@@ -1,8 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ToolLoadingPanel } from '@/components/tools/ToolLoadingPanel';
 import { ToolStatCard } from '@/components/tools/ToolStatCard';
+import {
+  OneTimeUsageNotice,
+  formatToolCooldownNotice,
+  useOneTimeToolUsage,
+} from '@/components/tools/useOneTimeToolUsage';
 import {
   GoogleRecaptcha,
   type GoogleRecaptchaHandle,
@@ -11,28 +16,6 @@ import { validateIndexCheckerUrl } from '@/lib/index-checker/url';
 import type { BrightDataCheckResult } from '@/types/tools';
 
 const STORAGE_KEY = 'google_index_checker_used';
-
-function hasAlreadyUsed(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return (
-      window.localStorage.getItem(STORAGE_KEY) === 'true' ||
-      window.sessionStorage.getItem(STORAGE_KEY) === 'true'
-    );
-  } catch {
-    return false;
-  }
-}
-
-function markAsUsed(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, 'true');
-  } catch {}
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY, 'true');
-  } catch {}
-}
 
 function isValidCheckResult(data: unknown): data is BrightDataCheckResult {
   if (!data || typeof data !== 'object') return false;
@@ -52,11 +35,15 @@ export function GoogleIndexCheckerClient({ sampleInputs }: { sampleInputs: strin
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [alreadyUsed, setAlreadyUsed] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [result, setResult] = useState<BrightDataCheckResult | null>(null);
   const recaptchaRef = useRef<GoogleRecaptchaHandle>(null);
   const submittingRef = useRef(false);
+
+  const { alreadyUsed, nextAvailableAt, checkUsedNow, markAsUsed } = useOneTimeToolUsage(
+    STORAGE_KEY,
+    { toolSlug: 'google-index-checker' },
+  );
 
   const handleCaptchaTokenChange = useCallback((token: string | null) => {
     setCaptchaToken(token);
@@ -65,19 +52,13 @@ export function GoogleIndexCheckerClient({ sampleInputs }: { sampleInputs: strin
     }
   }, []);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAlreadyUsed(hasAlreadyUsed());
-  }, []);
-
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submittingRef.current || loading) return;
 
     setError(null);
 
-    if (alreadyUsed || hasAlreadyUsed()) {
-      setAlreadyUsed(true);
+    if (checkUsedNow()) {
       return;
     }
 
@@ -110,7 +91,15 @@ export function GoogleIndexCheckerClient({ sampleInputs }: { sampleInputs: strin
       if (!response.ok) {
         let message = 'Index check request failed';
         try {
-          const data = (await response.json()) as { error?: string };
+          const data = (await response.json()) as {
+            error?: string;
+            code?: string;
+            nextAvailableAt?: number | null;
+          };
+          if (data?.code === 'tool_cooldown') {
+            markAsUsed(data.nextAvailableAt ?? undefined);
+            return;
+          }
           if (data && typeof data.error === 'string' && data.error.trim()) {
             message = data.error;
           }
@@ -129,8 +118,8 @@ export function GoogleIndexCheckerClient({ sampleInputs }: { sampleInputs: strin
         throw new Error('Unexpected response from server. Please try again.');
       }
 
-      markAsUsed();
-      setAlreadyUsed(true);
+      const nextAvailable = (data as { nextAvailableAt?: number }).nextAvailableAt;
+      markAsUsed(nextAvailable);
       setResult(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Network error. Please try again.');
@@ -145,6 +134,9 @@ export function GoogleIndexCheckerClient({ sampleInputs }: { sampleInputs: strin
   const handleReset = () => {
     setInput('');
     setError(null);
+    if (checkUsedNow()) {
+      return;
+    }
     setResult(null);
     recaptchaRef.current?.reset();
     setCaptchaToken(null);
@@ -194,11 +186,10 @@ export function GoogleIndexCheckerClient({ sampleInputs }: { sampleInputs: strin
             onError={() => setError('reCAPTCHA failed to load. Please try again.')}
           />
 
-          {alreadyUsed ? (
-            <p role="status" className="text-xs font-medium text-[var(--ink-secondary)]">
-              You have already used your free index check.
-            </p>
-          ) : null}
+          <OneTimeUsageNotice
+            show={alreadyUsed}
+            message={formatToolCooldownNotice('index check', nextAvailableAt)}
+          />
 
           {error ? (
             <p id="index-error" role="alert" className="text-xs font-medium text-[var(--accent)]">

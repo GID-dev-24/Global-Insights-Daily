@@ -4,17 +4,13 @@ import { getCachedDaPaMetric, setCachedDaPaMetric } from '@/lib/da-pa/cache';
 import { MAX_DA_PA_DOMAINS, normalizeDaPaDomain } from '@/lib/da-pa/domains';
 import { checkDaPaRateLimit } from '@/lib/da-pa/rateLimit';
 import { verifyRecaptcha } from '@/lib/index-checker/recaptcha';
+import {
+  checkToolUsageLimit,
+  createToolCooldownResponse,
+  extractToolClientIp,
+  recordToolUsage,
+} from '@/lib/tools/usageLimit';
 import type { DaPaMetricItem } from '@/types/tools';
-
-function extractClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = req.headers.get('x-real-ip')?.trim();
-  return realIp || 'unknown';
-}
 
 function hasAnyMetric(item: DaPaMetricItem): boolean {
   return (
@@ -82,7 +78,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const clientIp = extractClientIp(req);
+  const clientIp = extractToolClientIp(req);
   const rate = checkDaPaRateLimit(clientIp);
   if (!rate.allowed) {
     return NextResponse.json(
@@ -92,6 +88,11 @@ export async function POST(req: NextRequest) {
         headers: { 'Retry-After': String(rate.retryAfterSec) },
       },
     );
+  }
+
+  const cooldown = checkToolUsageLimit(req, 'da-pa-checker');
+  if (!cooldown.allowed) {
+    return createToolCooldownResponse('da-pa-checker', cooldown);
   }
 
   const secret = process.env.RECAPTCHA_SECRET_KEY ?? '';
@@ -131,10 +132,19 @@ export async function POST(req: NextRequest) {
     }
 
     const results = uniqueDomains.map((domain) => cachedByDomain.get(domain)!);
-    return NextResponse.json({
+    const res = NextResponse.json({
       results,
       cachedCount: uniqueDomains.length - missingDomains.length,
     });
+    const recorded = recordToolUsage(req, res, 'da-pa-checker');
+    return NextResponse.json(
+      {
+        results,
+        cachedCount: uniqueDomains.length - missingDomains.length,
+        nextAvailableAt: recorded.nextAvailableAt,
+      },
+      { headers: res.headers },
+    );
   } catch (err) {
     if (err instanceof DaPaProviderError) {
       console.error('da-pa-check: provider error', err.status, err.message);

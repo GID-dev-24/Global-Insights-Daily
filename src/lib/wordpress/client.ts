@@ -6,6 +6,12 @@ import {
   DEFAULT_PAGE_SIZE,
 } from '@/lib/wordpress/cache';
 import {
+  MAX_PROXY_IMAGE_BYTES,
+  hasValidImageSignature,
+  normalizeUpstreamImageMime,
+  validateUploadPathSegments,
+} from '@/lib/wordpress/media-proxy';
+import {
   RateLimitedError,
   WordPressCircuitOpenError,
   WordPressConfigError,
@@ -1384,6 +1390,205 @@ export async function wpPrivateRequest<T>(
     options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     { caller: options.caller, purpose: options.purpose, retryTransient: method === 'GET' },
   );
+}
+
+export type WpMediaFetchResult =
+  | {
+      ok: true;
+      status: 200;
+      contentType: string;
+      contentLength: number | null;
+      bytes: Uint8Array | null;
+      etag: string | null;
+      lastModified: string | null;
+    }
+  | {
+      ok: false;
+      status: 404 | 502 | 504;
+      reason: string;
+    };
+
+async function readImageBodyWithinLimit(
+  response: Response,
+  maxBytes: number,
+): Promise<Uint8Array | null> {
+  if (!response.body) {
+    const ab = await response.arrayBuffer();
+    if (ab.byteLength > maxBytes) return null;
+    return new Uint8Array(ab);
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value || value.byteLength === 0) continue;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+/**
+ * Fetch a validated static image from the configured WordPress `/wp-content/uploads/`
+ * origin without forwarding client credentials or following arbitrary redirects.
+ */
+export async function wpFetchUploadMedia(
+  encodedUploadPath: string,
+  method: 'GET' | 'HEAD' = 'GET',
+): Promise<WpMediaFetchResult> {
+  const baseUrl = requireWordPressBaseUrl();
+  const baseParsed = new URL(baseUrl);
+  const uploadPrefix = `${baseParsed.pathname.replace(/\/+$/, '')}/wp-content/uploads/`;
+  let targetUrl = new URL(`${uploadPrefix}${encodedUploadPath}`, baseParsed.origin);
+
+  if (targetUrl.origin !== baseParsed.origin || targetUrl.search || targetUrl.hash) {
+    return { ok: false, status: 502, reason: 'invalid_upstream_target' };
+  }
+
+  const fetchImpl = getFetchImpl();
+  const controller = new AbortController();
+  const timeoutTimer = setTimeout(() => controller.abort(), 15_000);
+
+  try {
+    let upstream: Response | null = null;
+
+    for (let hop = 0; hop < 2; hop += 1) {
+      upstream = await fetchImpl(targetUrl.toString(), {
+        method,
+        redirect: 'manual',
+        cache: 'no-store',
+        signal: controller.signal,
+        headers: {
+          Accept: 'image/jpeg,image/png,image/gif,image/webp,image/avif,*/*;q=0.5',
+          'User-Agent': 'GlobalInsightsDaily-MediaProxy/1.0',
+        },
+      });
+
+      if (upstream.status >= 300 && upstream.status < 400) {
+        const location = upstream.headers.get('location');
+        await upstream.body?.cancel().catch(() => {});
+        if (!location || hop === 1) {
+          return { ok: false, status: 502, reason: 'unsafe_redirect' };
+        }
+        let nextUrl: URL;
+        try {
+          nextUrl = new URL(location, targetUrl);
+        } catch {
+          return { ok: false, status: 502, reason: 'invalid_redirect_url' };
+        }
+        if (
+          nextUrl.origin !== baseParsed.origin ||
+          !nextUrl.pathname.startsWith(uploadPrefix) ||
+          nextUrl.search ||
+          nextUrl.hash
+        ) {
+          return { ok: false, status: 502, reason: 'cross_origin_redirect_blocked' };
+        }
+        let decodedSegments: string[];
+        try {
+          decodedSegments = nextUrl.pathname
+            .slice(uploadPrefix.length)
+            .split('/')
+            .map((seg) => decodeURIComponent(seg));
+        } catch {
+          return { ok: false, status: 502, reason: 'invalid_redirect_encoding' };
+        }
+        const revalidated = validateUploadPathSegments(decodedSegments);
+        if (!revalidated.valid) {
+          return { ok: false, status: 502, reason: 'unsafe_redirect_target' };
+        }
+        targetUrl = new URL(`${uploadPrefix}${revalidated.encodedPath}`, baseParsed.origin);
+        continue;
+      }
+      break;
+    }
+
+    if (!upstream) {
+      return { ok: false, status: 502, reason: 'missing_upstream_response' };
+    }
+
+    if (upstream.status === 404 || upstream.status === 410) {
+      await upstream.body?.cancel().catch(() => {});
+      return { ok: false, status: 404, reason: 'not_found' };
+    }
+
+    if (!upstream.ok) {
+      await upstream.body?.cancel().catch(() => {});
+      return { ok: false, status: 502, reason: `upstream_http_${upstream.status}` };
+    }
+
+    const contentType = normalizeUpstreamImageMime(upstream.headers.get('content-type'));
+    if (!contentType) {
+      await upstream.body?.cancel().catch(() => {});
+      return { ok: false, status: 502, reason: 'disallowed_upstream_mime' };
+    }
+
+    const contentLengthHeader = upstream.headers.get('content-length');
+    const declaredLength = contentLengthHeader ? Number.parseInt(contentLengthHeader, 10) : null;
+    if (
+      declaredLength !== null &&
+      (!Number.isFinite(declaredLength) || declaredLength < 0 || declaredLength > MAX_PROXY_IMAGE_BYTES)
+    ) {
+      await upstream.body?.cancel().catch(() => {});
+      return { ok: false, status: 502, reason: 'image_too_large' };
+    }
+
+    const etag = upstream.headers.get('etag');
+    const lastModified = upstream.headers.get('last-modified');
+
+    if (method === 'HEAD') {
+      await upstream.body?.cancel().catch(() => {});
+      return {
+        ok: true,
+        status: 200,
+        contentType,
+        contentLength: declaredLength,
+        bytes: null,
+        etag,
+        lastModified,
+      };
+    }
+
+    const bytes = await readImageBodyWithinLimit(upstream, MAX_PROXY_IMAGE_BYTES);
+    if (!bytes) {
+      return { ok: false, status: 502, reason: 'image_exceeded_byte_limit' };
+    }
+
+    if (!hasValidImageSignature(bytes, contentType)) {
+      return { ok: false, status: 502, reason: 'invalid_image_magic_bytes' };
+    }
+
+    return {
+      ok: true,
+      status: 200,
+      contentType,
+      contentLength: bytes.byteLength,
+      bytes,
+      etag,
+      lastModified,
+    };
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return { ok: false, status: 504, reason: 'upstream_timeout' };
+    }
+    return { ok: false, status: 502, reason: 'upstream_fetch_error' };
+  } finally {
+    clearTimeout(timeoutTimer);
+  }
 }
 
 /**

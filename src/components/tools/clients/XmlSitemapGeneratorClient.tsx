@@ -3,8 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { ToolLoadingPanel } from '@/components/tools/ToolLoadingPanel';
 import { downloadTextFile } from '@/components/tools/downloadFile';
+import {
+  OneTimeUsageNotice,
+  formatToolCooldownNotice,
+  useOneTimeToolUsage,
+} from '@/components/tools/useOneTimeToolUsage';
 import { CheckIcon, CopyLinkIcon } from '@/components/ui/icons';
 import type { SitemapChangeFrequency } from '@/types/tools';
+
+const STORAGE_KEY = 'xml_sitemap_generator_used';
 
 type SitemapSource = 'sitemap' | 'sitemap-index' | 'crawl' | 'none';
 
@@ -16,11 +23,14 @@ interface SitemapApiResponse {
   sitemapSource: string | null;
   robotsUrl: string;
   warnings: string[];
+  nextAvailableAt?: number;
 }
 
 interface SitemapApiError {
   error: string;
+  code?: string;
   message: string;
+  nextAvailableAt?: number | null;
   source?: SitemapSource;
   warnings?: string[];
 }
@@ -47,6 +57,10 @@ export function XmlSitemapGeneratorClient({
   const [copied, setCopied] = useState(false);
 
   const controllerRef = useRef<AbortController | null>(null);
+  const { alreadyUsed, nextAvailableAt, checkUsedNow, markAsUsed } = useOneTimeToolUsage(
+    STORAGE_KEY,
+    { toolSlug: 'xml-sitemap-generator' },
+  );
 
   useEffect(() => {
     return () => {
@@ -65,6 +79,9 @@ export function XmlSitemapGeneratorClient({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (checkUsedNow()) {
+      return;
+    }
     setError(null);
     setWarnings([]);
     setResult(null);
@@ -99,6 +116,11 @@ export function XmlSitemapGeneratorClient({
 
       if (!response.ok) {
         const errorData = data as SitemapApiError;
+        if (errorData.code === 'tool_cooldown') {
+          markAsUsed(errorData.nextAvailableAt ?? undefined);
+          setLoading(false);
+          return;
+        }
         if (errorData.error === 'no_urls') {
           setError(errorData.message);
           setWarnings(errorData.warnings ?? []);
@@ -127,12 +149,19 @@ export function XmlSitemapGeneratorClient({
       }
 
       const responseData = data as SitemapApiResponse;
+      let normalizedUrl = websiteUrl;
+      try {
+        normalizedUrl = new URL(websiteUrl).origin;
+      } catch {
+        // Preserve raw URL fallback when bare domain was normalized server-side
+      }
+      markAsUsed(responseData.nextAvailableAt);
       setResult({
         xml: responseData.xml,
         count: responseData.count,
         source: responseData.source,
         sitemapSource: responseData.sitemapSource,
-        normalizedUrl: new URL(websiteUrl).origin,
+        normalizedUrl,
       });
       setWarnings(responseData.warnings ?? []);
     } catch {
@@ -155,8 +184,11 @@ export function XmlSitemapGeneratorClient({
     setError(null);
     setWarnings([]);
     setLoading(false);
-    setResult(null);
     setCopied(false);
+    if (checkUsedNow()) {
+      return;
+    }
+    setResult(null);
   };
 
   const handleCopy = async () => {
@@ -205,10 +237,11 @@ export function XmlSitemapGeneratorClient({
               type="url"
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
+              disabled={alreadyUsed}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? 'sitemap-error' : undefined}
               placeholder="https://example.com…"
-              className="h-11 w-full rounded-[2px] border border-[var(--border-strong)] bg-white px-3.5 text-sm text-[var(--ink-primary)] focus:border-[var(--accent)]"
+              className="h-11 w-full rounded-[2px] border border-[var(--border-strong)] bg-white px-3.5 text-sm text-[var(--ink-primary)] focus:border-[var(--accent)] disabled:bg-[var(--bg-subtle)] disabled:opacity-70"
             />
           </div>
 
@@ -223,10 +256,11 @@ export function XmlSitemapGeneratorClient({
               <select
                 id="sitemap-freq"
                 value={changeFrequency}
+                disabled={alreadyUsed}
                 onChange={(e) =>
                   setChangeFrequency(e.target.value as SitemapChangeFrequency)
                 }
-                className="h-10 w-full rounded-[2px] border border-[var(--border-strong)] bg-white px-3 text-sm text-[var(--ink-primary)] focus:border-[var(--accent)]"
+                className="h-10 w-full rounded-[2px] border border-[var(--border-strong)] bg-white px-3 text-sm text-[var(--ink-primary)] focus:border-[var(--accent)] disabled:bg-[var(--bg-subtle)] disabled:opacity-70"
               >
                 <option value="daily">Daily</option>
                 <option value="weekly">Weekly</option>
@@ -244,8 +278,9 @@ export function XmlSitemapGeneratorClient({
               <select
                 id="sitemap-priority"
                 value={priority}
+                disabled={alreadyUsed}
                 onChange={(e) => setPriority(e.target.value)}
-                className="h-10 w-full rounded-[2px] border border-[var(--border-strong)] bg-white px-3 text-sm text-[var(--ink-primary)] focus:border-[var(--accent)]"
+                className="h-10 w-full rounded-[2px] border border-[var(--border-strong)] bg-white px-3 text-sm text-[var(--ink-primary)] focus:border-[var(--accent)] disabled:bg-[var(--bg-subtle)] disabled:opacity-70"
               >
                 <option value="1.0">1.0 (Highest)</option>
                 <option value="0.8">0.8 (Standard)</option>
@@ -264,8 +299,9 @@ export function XmlSitemapGeneratorClient({
               <select
                 id="sitemap-max"
                 value={maxPages}
+                disabled={alreadyUsed}
                 onChange={(e) => setMaxPages(Number(e.target.value))}
-                className="h-10 w-full rounded-[2px] border border-[var(--border-strong)] bg-white px-3 text-sm text-[var(--ink-primary)] focus:border-[var(--accent)]"
+                className="h-10 w-full rounded-[2px] border border-[var(--border-strong)] bg-white px-3 text-sm text-[var(--ink-primary)] focus:border-[var(--accent)] disabled:bg-[var(--bg-subtle)] disabled:opacity-70"
               >
                 <option value={10}>10 pages</option>
                 <option value={25}>25 pages</option>
@@ -274,6 +310,11 @@ export function XmlSitemapGeneratorClient({
               </select>
             </div>
           </div>
+
+          <OneTimeUsageNotice
+            show={alreadyUsed}
+            message={formatToolCooldownNotice('XML sitemap generator', nextAvailableAt)}
+          />
 
           {error ? (
             <p id="sitemap-error" role="alert" className="text-xs font-medium text-[var(--accent)]">
@@ -290,7 +331,7 @@ export function XmlSitemapGeneratorClient({
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || alreadyUsed}
               className="rounded-[2px] bg-[var(--accent)] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
             >
               {loading ? 'Generating Sitemap…' : 'Generate Sitemap'}
@@ -298,7 +339,8 @@ export function XmlSitemapGeneratorClient({
             <button
               type="button"
               onClick={handleReset}
-              className="rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              disabled={loading}
+              className="rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-60"
             >
               Reset
             </button>

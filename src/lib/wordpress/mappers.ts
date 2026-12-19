@@ -106,11 +106,13 @@ function htmlFragmentToInlineMarkdown(fragment: string): string {
     return clean ? `*${clean}*` : '';
   });
   out = out.replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, (_, inner: string) => {
-    const clean = stripHtmlToText(inner);
+    const clean = stripHtmlToText(inner).replace(/</g, '\u0000LT\u0000').replace(/>/g, '\u0000GT\u0000');
     return clean ? `\`${clean}\`` : '';
   });
 
-  return decodeHtmlEntities(out.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+  return decodeHtmlEntities(out.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())
+    .replace(/\u0000LT\u0000/g, '<')
+    .replace(/\u0000GT\u0000/g, '>');
 }
 
 /**
@@ -192,15 +194,38 @@ export function parseWordPressHtmlToBlocks(rawHtml: string): ContentBlock[] {
 
     if (sectionAttrs !== undefined && sectionInner !== undefined) {
       const isList = /\bgid-card-list\b/i.test(sectionAttrs);
-      const cards: Array<{ title: string; description: string; image?: MediaAsset }> = [];
+      const cards: Array<{
+        title: string;
+        description: string;
+        image?: MediaAsset;
+        link?: { label: string; href: string };
+      }> = [];
       const cardRe = /<div\b[^>]*class="[^"]*\bgid-card\b[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
       let cardMatch: RegExpExecArray | null;
       while ((cardMatch = cardRe.exec(sectionInner)) !== null) {
         const titleMatch = cardMatch[1].match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i);
-        const descMatch = cardMatch[1].match(/<p\b[^>]*>([\s\S]*?)<\/p>/i);
+        const paraMatches = [...cardMatch[1].matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)];
+        const descParts: string[] = [];
+        let cardLink: { label: string; href: string } | undefined;
+
+        for (const pMatch of paraMatches) {
+          const inner = pMatch[1].trim();
+          const soloLinkMatch = inner.match(/^<a\b([^>]*)>([\s\S]*?)<\/a>$/i);
+          if (soloLinkMatch && !cardLink) {
+            const href = extractAttr(soloLinkMatch[1], 'href') ?? '';
+            const label = stripHtmlToText(soloLinkMatch[2]);
+            if (label && /^(https?:\/\/|\/(?!\/))/i.test(href)) {
+              cardLink = { label, href };
+              continue;
+            }
+          }
+          const md = htmlFragmentToInlineMarkdown(inner);
+          if (md) descParts.push(md);
+        }
+
         const imgMatch = cardMatch[1].match(/<img\b([^>]*)>/i);
         const title = titleMatch ? stripHtmlToText(titleMatch[1]) : '';
-        const description = descMatch ? htmlFragmentToInlineMarkdown(descMatch[1]) : '';
+        const description = descParts.join(' ');
         const imgSrc = imgMatch ? extractAttr(imgMatch[1], 'src') : undefined;
         const imgAlt =
           (imgMatch ? extractAttr(imgMatch[1], 'alt') : undefined) ||
@@ -222,8 +247,13 @@ export function parseWordPressHtmlToBlocks(rawHtml: string): ContentBlock[] {
               height: imgH,
             }
           : undefined;
-        if (title || description) {
-          cards.push({ title, description, ...(image ? { image } : {}) });
+        if (title || description || cardLink) {
+          cards.push({
+            title,
+            description,
+            ...(image ? { image } : {}),
+            ...(cardLink ? { link: cardLink } : {}),
+          });
         }
       }
       if (cards.length > 0) {

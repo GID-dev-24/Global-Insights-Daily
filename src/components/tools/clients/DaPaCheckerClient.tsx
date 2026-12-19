@@ -1,9 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ToolDataTable } from '@/components/tools/ToolDataTable';
 import { ToolLoadingPanel } from '@/components/tools/ToolLoadingPanel';
 import { downloadTextFile } from '@/components/tools/downloadFile';
+import {
+  OneTimeUsageNotice,
+  formatToolCooldownNotice,
+  useOneTimeToolUsage,
+} from '@/components/tools/useOneTimeToolUsage';
 import {
   GoogleRecaptcha,
   type GoogleRecaptchaHandle,
@@ -12,28 +17,6 @@ import { MAX_DA_PA_DOMAINS, parseDaPaDomainInput } from '@/lib/da-pa/domains';
 import type { DaPaCheckResponse, DaPaMetricItem } from '@/types/tools';
 
 const STORAGE_KEY = 'da_pa_checker_used';
-
-function hasAlreadyUsed(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return (
-      window.localStorage.getItem(STORAGE_KEY) === 'true' ||
-      window.sessionStorage.getItem(STORAGE_KEY) === 'true'
-    );
-  } catch {
-    return false;
-  }
-}
-
-function markAsUsed(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, 'true');
-  } catch {}
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY, 'true');
-  } catch {}
-}
 
 interface DaPaCheckerClientProps {
   sampleInputs: string[];
@@ -82,16 +65,15 @@ export function DaPaCheckerClient({ sampleInputs }: DaPaCheckerClientProps) {
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [alreadyUsed, setAlreadyUsed] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [results, setResults] = useState<DaPaMetricItem[] | null>(null);
   const recaptchaRef = useRef<GoogleRecaptchaHandle>(null);
   const submittingRef = useRef(false);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAlreadyUsed(hasAlreadyUsed());
-  }, []);
+  const { alreadyUsed, nextAvailableAt, checkUsedNow, markAsUsed } = useOneTimeToolUsage(
+    STORAGE_KEY,
+    { toolSlug: 'da-pa-checker' },
+  );
 
   const handleCaptchaTokenChange = useCallback((token: string | null) => {
     setCaptchaToken(token);
@@ -107,8 +89,7 @@ export function DaPaCheckerClient({ sampleInputs }: DaPaCheckerClientProps) {
     setError(null);
     setWarning(null);
 
-    if (alreadyUsed || hasAlreadyUsed()) {
-      setAlreadyUsed(true);
+    if (checkUsedNow()) {
       return;
     }
 
@@ -153,7 +134,15 @@ export function DaPaCheckerClient({ sampleInputs }: DaPaCheckerClientProps) {
       if (!response.ok) {
         let message = 'DA/PA check request failed.';
         try {
-          const errData = (await response.json()) as { error?: string };
+          const errData = (await response.json()) as {
+            error?: string;
+            code?: string;
+            nextAvailableAt?: number | null;
+          };
+          if (errData?.code === 'tool_cooldown') {
+            markAsUsed(errData.nextAvailableAt ?? undefined);
+            return;
+          }
           if (errData && typeof errData.error === 'string' && errData.error.trim()) {
             message = errData.error;
           }
@@ -161,13 +150,12 @@ export function DaPaCheckerClient({ sampleInputs }: DaPaCheckerClientProps) {
         throw new Error(message);
       }
 
-      const data = (await response.json()) as DaPaCheckResponse;
+      const data = (await response.json()) as DaPaCheckResponse & { nextAvailableAt?: number };
       if (!data || !Array.isArray(data.results)) {
         throw new Error('Unexpected response from server. Please try again.');
       }
 
-      markAsUsed();
-      setAlreadyUsed(true);
+      markAsUsed(data.nextAvailableAt);
       setResults(data.results);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to check DA/PA metrics. Please try again.');
@@ -184,8 +172,7 @@ export function DaPaCheckerClient({ sampleInputs }: DaPaCheckerClientProps) {
     setError(null);
     setWarning(null);
 
-    if (alreadyUsed || hasAlreadyUsed()) {
-      setAlreadyUsed(true);
+    if (checkUsedNow()) {
       return;
     }
     setResults(null);
@@ -245,11 +232,10 @@ export function DaPaCheckerClient({ sampleInputs }: DaPaCheckerClientProps) {
             onError={() => setError('reCAPTCHA failed to load. Please try again.')}
           />
 
-          {alreadyUsed ? (
-            <p role="status" className="text-xs font-medium text-[var(--ink-secondary)]">
-              You have already used your free DA/PA check.
-            </p>
-          ) : null}
+          <OneTimeUsageNotice
+            show={alreadyUsed}
+            message={formatToolCooldownNotice('DA/PA check', nextAvailableAt)}
+          />
 
           {error ? (
             <p id="dapa-error" role="alert" className="text-xs font-medium text-[var(--accent)]">

@@ -1,51 +1,90 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import {
+  TOOL_COOLDOWN_DAYS,
+  TOOL_COOLDOWN_MS,
+  formatToolCooldownNotice,
+  getToolUsageCooldown,
+  hasUsedToolStorage,
+  markToolUsedStorage,
+} from '@/lib/tools/clientCooldown';
+import type { ToolQuotaSlug } from '@/lib/tools/usageLimit';
 
-export function hasUsedToolStorage(storageKey: string): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return (
-      window.localStorage.getItem(storageKey) === 'true' ||
-      window.sessionStorage.getItem(storageKey) === 'true'
-    );
-  } catch {
-    return false;
-  }
-}
+export {
+  TOOL_COOLDOWN_DAYS,
+  TOOL_COOLDOWN_MS,
+  formatToolCooldownNotice,
+  getToolUsageCooldown,
+  hasUsedToolStorage,
+  markToolUsedStorage,
+};
 
-export function markToolUsedStorage(storageKey: string): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(storageKey, 'true');
-  } catch {}
-  try {
-    window.sessionStorage.setItem(storageKey, 'true');
-  } catch {}
-}
-
-export function useOneTimeToolUsage(storageKey: string) {
+export function useOneTimeToolUsage(
+  storageKey: string,
+  options?: { toolSlug?: ToolQuotaSlug },
+) {
   const [alreadyUsed, setAlreadyUsed] = useState(false);
+  const [nextAvailableAt, setNextAvailableAt] = useState<number | null>(null);
+  const toolSlug = options?.toolSlug;
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAlreadyUsed(hasUsedToolStorage(storageKey));
-  }, [storageKey]);
+    const localState = getToolUsageCooldown(storageKey);
+    if (localState.used) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAlreadyUsed(true);
+      setNextAvailableAt(localState.nextAvailableAt);
+      return;
+    }
+
+    if (!toolSlug) return;
+
+    let cancelled = false;
+    fetch(`/api/tools/usage?tool=${encodeURIComponent(toolSlug)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { allowed?: boolean; nextAvailableAt?: number | null } | null) => {
+        if (cancelled || !data || data.allowed !== false || !data.nextAvailableAt) return;
+        markToolUsedStorage(storageKey, data.nextAvailableAt, data.nextAvailableAt - TOOL_COOLDOWN_MS);
+        setAlreadyUsed(true);
+        setNextAvailableAt(data.nextAvailableAt);
+      })
+      .catch(() => {
+        // Ignore transient offline errors on initial sync
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [storageKey, toolSlug]);
 
   const checkUsedNow = useCallback((): boolean => {
-    const used = alreadyUsed || hasUsedToolStorage(storageKey);
-    if (used && !alreadyUsed) {
+    const state = getToolUsageCooldown(storageKey);
+    if (state.used) {
       setAlreadyUsed(true);
+      setNextAvailableAt(state.nextAvailableAt);
+      return true;
     }
-    return used;
+    if (alreadyUsed) {
+      setAlreadyUsed(false);
+      setNextAvailableAt(null);
+    }
+    return false;
   }, [alreadyUsed, storageKey]);
 
-  const markAsUsed = useCallback(() => {
-    markToolUsedStorage(storageKey);
-    setAlreadyUsed(true);
-  }, [storageKey]);
+  const markAsUsed = useCallback(
+    (customNextAvailableAt?: number) => {
+      const saved = markToolUsedStorage(
+        storageKey,
+        customNextAvailableAt,
+        customNextAvailableAt ? customNextAvailableAt - TOOL_COOLDOWN_MS : undefined,
+      );
+      setAlreadyUsed(true);
+      setNextAvailableAt(saved.expiresAt);
+    },
+    [storageKey],
+  );
 
-  return { alreadyUsed, checkUsedNow, markAsUsed };
+  return { alreadyUsed, nextAvailableAt, checkUsedNow, markAsUsed };
 }
 
 export function OneTimeUsageNotice({

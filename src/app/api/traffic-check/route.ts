@@ -9,17 +9,13 @@ import {
 } from '@/lib/traffic/cache';
 import { fetchTrafficMetricsFromMeka, TrafficProviderError } from '@/lib/traffic/meka';
 import { checkTrafficRateLimit } from '@/lib/traffic/rateLimit';
+import {
+  checkToolUsageLimit,
+  createToolCooldownResponse,
+  extractToolClientIp,
+  recordToolUsage,
+} from '@/lib/tools/usageLimit';
 import type { TrafficCheckItem } from '@/types/tools';
-
-function extractClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = req.headers.get('x-real-ip')?.trim();
-  return realIp || 'unknown';
-}
 
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -74,7 +70,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const clientIp = extractClientIp(req);
+  const clientIp = extractToolClientIp(req);
   const rate = checkTrafficRateLimit(clientIp);
   if (!rate.allowed) {
     return NextResponse.json(
@@ -84,6 +80,11 @@ export async function POST(req: NextRequest) {
         headers: { 'Retry-After': String(rate.retryAfterSec) },
       },
     );
+  }
+
+  const cooldown = checkToolUsageLimit(req, 'website-traffic-checker');
+  if (!cooldown.allowed) {
+    return createToolCooldownResponse('website-traffic-checker', cooldown);
   }
 
   const secret = process.env.RECAPTCHA_SECRET_KEY ?? '';
@@ -156,7 +157,12 @@ export async function POST(req: NextRequest) {
     );
 
     const results = uniqueDomains.map((domain) => resolvedByDomain.get(domain)!);
-    return NextResponse.json({ results, cachedCount });
+    const res = NextResponse.json({ results, cachedCount });
+    const recorded = recordToolUsage(req, res, 'website-traffic-checker');
+    return NextResponse.json(
+      { results, cachedCount, nextAvailableAt: recorded.nextAvailableAt },
+      { headers: res.headers },
+    );
   } catch (err) {
     if (err instanceof TrafficProviderError) {
       console.error('[traffic-check] provider error', err.status, err.message);

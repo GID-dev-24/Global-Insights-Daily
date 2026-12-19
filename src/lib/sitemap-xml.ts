@@ -1,3 +1,5 @@
+import { rewriteSitemapImageUrl } from '@/lib/wordpress/media-proxy';
+
 export const PRODUCTION_SITE_URL = 'https://globalinsightsdaily.com';
 export const POSTS_PER_SITEMAP = 1000;
 
@@ -112,9 +114,10 @@ export function buildPostUrlSetXml(entries: PostSitemapItem[], base: string): st
     .map((e) => {
       const lastmod = e.updatedAt ?? e.publishedAt;
       const loc = `${base}/${e.slug}/`;
-      const imageBlock = e.featuredImageUrl
+      const resolvedImageUrl = rewriteSitemapImageUrl(e.featuredImageUrl, base);
+      const imageBlock = resolvedImageUrl
         ? `    <image:image>\n      <image:loc>${escapeXml(
-            e.featuredImageUrl,
+            resolvedImageUrl,
           )}</image:loc>\n${
             e.featuredImageAlt
               ? `      <image:title>${escapeXml(e.featuredImageAlt)}</image:title>\n`

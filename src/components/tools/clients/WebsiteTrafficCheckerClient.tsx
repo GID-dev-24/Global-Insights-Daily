@@ -7,6 +7,7 @@ import { ToolStatCard } from '@/components/tools/ToolStatCard';
 import { downloadTextFile } from '@/components/tools/downloadFile';
 import {
   OneTimeUsageNotice,
+  formatToolCooldownNotice,
   useOneTimeToolUsage,
 } from '@/components/tools/useOneTimeToolUsage';
 import {
@@ -62,7 +63,10 @@ export function WebsiteTrafficCheckerClient({
   const recaptchaRef = useRef<GoogleRecaptchaHandle>(null);
   const submittingRef = useRef(false);
 
-  const { alreadyUsed, checkUsedNow, markAsUsed } = useOneTimeToolUsage(STORAGE_KEY);
+  const { alreadyUsed, nextAvailableAt, checkUsedNow, markAsUsed } = useOneTimeToolUsage(
+    STORAGE_KEY,
+    { toolSlug: 'website-traffic-checker' },
+  );
 
   const handleCaptchaTokenChange = useCallback((token: string | null) => {
     setCaptchaToken(token);
@@ -123,7 +127,15 @@ export function WebsiteTrafficCheckerClient({
       if (!response.ok) {
         let message = 'Traffic check request failed.';
         try {
-          const errData = (await response.json()) as { error?: string };
+          const errData = (await response.json()) as {
+            error?: string;
+            code?: string;
+            nextAvailableAt?: number | null;
+          };
+          if (errData?.code === 'tool_cooldown') {
+            markAsUsed(errData.nextAvailableAt ?? undefined);
+            return;
+          }
           if (errData && typeof errData.error === 'string' && errData.error.trim()) {
             message = errData.error;
           }
@@ -131,12 +143,12 @@ export function WebsiteTrafficCheckerClient({
         throw new Error(message);
       }
 
-      const data = (await response.json()) as TrafficCheckResponse;
+      const data = (await response.json()) as TrafficCheckResponse & { nextAvailableAt?: number };
       if (!data || !Array.isArray(data.results)) {
         throw new Error('Unexpected response from server. Please try again.');
       }
 
-      markAsUsed();
+      markAsUsed(data.nextAvailableAt);
       setResults(data.results);
     } catch (err) {
       setError(
@@ -154,6 +166,9 @@ export function WebsiteTrafficCheckerClient({
     setInput('');
     setError(null);
     setWarning(null);
+    if (checkUsedNow()) {
+      return;
+    }
     setResults(null);
     recaptchaRef.current?.reset();
     setCaptchaToken(null);
@@ -214,7 +229,7 @@ export function WebsiteTrafficCheckerClient({
 
           <OneTimeUsageNotice
             show={alreadyUsed}
-            message="You have already used your free traffic check."
+            message={formatToolCooldownNotice('traffic check', nextAvailableAt)}
           />
 
           {error ? (

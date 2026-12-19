@@ -23,6 +23,11 @@ import {
   validateRedirectTarget,
   type RobotsTxtResult,
 } from '@/lib/tools/sitemap-security';
+import {
+  checkToolUsageLimit,
+  createToolCooldownResponse,
+  recordToolUsage,
+} from '@/lib/tools/usageLimit';
 
 // Allowed page count choices (preserved from existing UI).
 const ALLOWED_PAGE_COUNTS = new Set([10, 25, 50, 100]);
@@ -524,6 +529,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     const parsedOrigin = new URL(websiteUrl).origin;
 
+    const cooldown = checkToolUsageLimit(req, 'xml-sitemap-generator');
+    if (!cooldown.allowed) {
+      return createToolCooldownResponse('xml-sitemap-generator', cooldown);
+    }
+
     // Validate maxPages.
     let maxPages = body.maxPages ?? DEFAULT_PAGE_COUNT;
     if (!Number.isFinite(maxPages) || !ALLOWED_PAGE_COUNTS.has(maxPages)) {
@@ -686,17 +696,23 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     xmlLines.push('</urlset>');
     const xmlContent = xmlLines.join('\n');
 
+    const payload = {
+      xml: xmlContent,
+      urls: dedupedUrls.map((e) => e.loc),
+      count: dedupedUrls.length,
+      source,
+      sitemapSource: sitemapSource || null,
+      robotsUrl,
+      warnings,
+    };
+    const res = NextResponse.json(payload, {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+    const recorded = recordToolUsage(req, res, 'xml-sitemap-generator');
     return NextResponse.json(
-      {
-        xml: xmlContent,
-        urls: dedupedUrls.map((e) => e.loc),
-        count: dedupedUrls.length,
-        source,
-        sitemapSource: sitemapSource || null,
-        robotsUrl,
-        warnings,
-      },
-      { status: 200, headers: { 'Content-Type': 'application/json' } },
+      { ...payload, nextAvailableAt: recorded.nextAvailableAt },
+      { status: 200, headers: res.headers },
     );
   } catch (err) {
     // Never expose internal details.

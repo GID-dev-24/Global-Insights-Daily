@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { EditorialImage } from '@/components/ui/EditorialImage';
 import type { ContentBlock } from '@/types/editorial';
 
-function CardGridIcon({ kind, className }: { kind: 'globe' | 'file' | 'alert' | 'links' | 'search' | 'building' | 'pen' | 'briefcase' | 'trending' | 'chart'; className: string }) {
+function CardGridIcon({ kind, className }: { kind: 'globe' | 'file' | 'alert' | 'links' | 'search' | 'building' | 'pen' | 'briefcase' | 'trending' | 'chart' | 'ga4' | 'gsc'; className: string }) {
   const props = {
     viewBox: '0 0 24 24',
     fill: 'none',
@@ -94,6 +94,24 @@ function CardGridIcon({ kind, className }: { kind: 'globe' | 'file' | 'alert' | 
           <line x1="18" y1="20" x2="18" y2="10" />
           <line x1="12" y1="20" x2="12" y2="4" />
           <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+      );
+    case 'ga4':
+      return (
+        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+          <rect x="16" y="3" width="4.5" height="18" rx="2.25" fill="#F9AB00" />
+          <rect x="9.75" y="9" width="4.5" height="12" rx="2.25" fill="#E37400" />
+          <circle cx="5.75" cy="18.75" r="2.25" fill="#E37400" />
+        </svg>
+      );
+    case 'gsc':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <rect x="4" y="13" width="3" height="6" rx="1" fill="#4285F4" />
+          <rect x="8.5" y="9" width="3" height="10" rx="1" fill="#34A853" />
+          <rect x="13" y="6" width="3" height="13" rx="1" fill="#FBBC05" />
+          <circle cx="15.5" cy="14.5" r="5" stroke="#5F6368" strokeWidth="1.8" fill="#ffffff" fillOpacity="0.85" />
+          <path d="M19.2 18.2L22 21" stroke="#5F6368" strokeWidth="2" strokeLinecap="round" />
         </svg>
       );
   }
@@ -389,11 +407,16 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
             return (
               <div key={`cg-${idx}`} className="my-5 space-y-3">
                 {block.items.map((item, cIdx) => {
-                  const kind = audienceKinds[cIdx % audienceKinds.length];
+                  const titleLower = item.title.toLowerCase();
+                  const kind = titleLower.includes('analytics')
+                    ? ('ga4' as const)
+                    : titleLower.includes('search console')
+                      ? ('gsc' as const)
+                      : audienceKinds[cIdx % audienceKinds.length];
                   return (
                     <div
                       key={`cg-item-${cIdx}`}
-                      className="flex items-start gap-3.5 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5"
+                      className="flex items-start gap-4 border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4"
                     >
                       {item.image ? (
                         <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:h-[68px] sm:w-24">
@@ -404,8 +427,11 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
                           />
                         </div>
                       ) : (
-                        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                          <CardGridIcon kind={kind} className="h-5 w-5 text-[var(--accent)]" />
+                        <div className="mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-xs">
+                          <CardGridIcon
+                            kind={kind}
+                            className={kind === 'ga4' || kind === 'gsc' ? 'h-7 w-7' : 'h-5 w-5 text-[var(--accent)]'}
+                          />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
@@ -417,6 +443,27 @@ export function ArticleContent({ blocks }: { blocks: ContentBlock[] }) {
                         {item.description && (
                           <p className="mt-1 text-[14px] leading-relaxed text-[#2c2f34]">
                             {renderInlineMarkdown(item.description)}
+                          </p>
+                        )}
+                        {item.link && (
+                          <p className="mt-2 text-sm">
+                            {/^(\/(?!\/)|#)/.test(item.link.href) ? (
+                              <Link
+                                href={item.link.href}
+                                className="font-semibold text-[var(--accent)] underline decoration-dotted underline-offset-4 hover:text-[var(--accent-hover)]"
+                              >
+                                {item.link.label}
+                              </Link>
+                            ) : (
+                              <a
+                                href={item.link.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-semibold text-[var(--accent)] underline decoration-dotted underline-offset-4 hover:text-[var(--accent-hover)]"
+                              >
+                                {item.link.label}
+                              </a>
+                            )}
                           </p>
                         )}
                       </div>

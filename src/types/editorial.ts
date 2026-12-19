@@ -108,7 +108,12 @@ export type ContentBlock =
   | {
       type: 'cardGrid';
       layout: 'grid' | 'list';
-      items: Array<{ title: string; description: string; image?: MediaAsset }>;
+      items: Array<{
+        title: string;
+        description: string;
+        image?: MediaAsset;
+        link?: { label: string; href: string };
+      }>;
     };
 
 export interface ArticleFlags {
